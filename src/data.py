@@ -142,6 +142,41 @@ class UppercasePageIndex:
                     all_labels.append(letter_to_idx[letter])
         return torch.stack(all_fragments, dim=0), torch.tensor(all_labels, dtype=torch.long)
 
+    def load_all_fragments_with_metadata(
+        self,
+        max_pages: int | None = None,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, object]]:
+        records = self.records[:max_pages] if max_pages is not None else self.records
+        style_names = sorted({record.style for record in self.records})
+        style_to_idx = {style: idx for idx, style in enumerate(style_names)}
+        all_fragments: List[torch.Tensor] = []
+        all_labels: List[int] = []
+        all_styles: List[int] = []
+        all_paths: List[str] = []
+        letter_to_idx = {letter: idx for idx, letter in enumerate(string.ascii_uppercase)}
+        for record in records:
+            with Image.open(record.path) as img:
+                for pos, letter in enumerate(record.letters):
+                    x0 = pos * self.fragment_len
+                    fragment = img.crop((x0, 0, x0 + self.fragment_len, img.height))
+                    all_fragments.append(_pil_to_v3_tensor(fragment))
+                    all_labels.append(letter_to_idx[letter])
+                    all_styles.append(style_to_idx[record.style])
+                    all_paths.append(str(record.path))
+        metadata = {
+            "style_to_idx": style_to_idx,
+            "idx_to_style": {str(idx): style for style, idx in style_to_idx.items()},
+            "page_count": len(records),
+            "fragment_count": len(all_fragments),
+            "page_paths": sorted({path for path in all_paths}),
+        }
+        return (
+            torch.stack(all_fragments, dim=0),
+            torch.tensor(all_labels, dtype=torch.long),
+            torch.tensor(all_styles, dtype=torch.long),
+            metadata,
+        )
+
 
 class AdditionTripletDataset(Dataset):
     def __init__(
@@ -190,6 +225,61 @@ class AdditionTripletDataset(Dataset):
         return item
 
 
+class V3PageDataset(Dataset):
+    def __init__(
+        self,
+        letter_dir: str | Path,
+        fragment_len: int = 32,
+        n_fragments: int = 26,
+        deterministic: bool = False,
+        sample_seed: int = 0,
+    ):
+        if not 1 <= int(n_fragments) <= 26:
+            raise ValueError("n_fragments must be in [1, 26] for uppercase V3 page samples.")
+        self.page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
+        self.fragment_len = int(fragment_len)
+        self.n_fragments = int(n_fragments)
+        self.deterministic = bool(deterministic)
+        self.sample_seed = int(sample_seed)
+        self.letter_to_idx = {letter: idx for idx, letter in enumerate(string.ascii_uppercase)}
+        self.style_to_idx = {style: idx for idx, style in enumerate(STYLE_NAMES)}
+
+    def __len__(self) -> int:
+        return len(self.page_index)
+
+    def _start_for_index(self, idx: int) -> int:
+        max_start = 26 - self.n_fragments
+        if max_start <= 0:
+            return 0
+        if self.deterministic:
+            rng = random.Random(self.sample_seed + idx * 1009)
+            return rng.randrange(max_start + 1)
+        return random.randrange(max_start + 1)
+
+    def __getitem__(self, idx: int):
+        record = self.page_index.records[idx]
+        start = self._start_for_index(idx)
+        stop = start + self.n_fragments
+        fragments: List[torch.Tensor] = []
+        with Image.open(record.path) as img:
+            for pos in range(start, stop):
+                x0 = pos * self.fragment_len
+                fragment = img.crop((x0, 0, x0 + self.fragment_len, img.height))
+                fragments.append(_pil_to_v3_tensor(fragment))
+        content_labels = torch.tensor([self.letter_to_idx[letter] for letter in record.letters[start:stop]], dtype=torch.long)
+        style_idx = self.style_to_idx.get(record.style)
+        if style_idx is None:
+            raise ValueError(f"Unknown uppercase style {record.style!r} in {record.path}")
+        style_labels = torch.full((self.n_fragments,), int(style_idx), dtype=torch.long)
+        return {
+            "images": torch.stack(fragments, dim=0),
+            "content_labels": content_labels,
+            "style_labels": style_labels,
+            "style_name": record.style,
+            "page_path": str(record.path),
+        }
+
+
 def make_triplet_loader(
     triplets: Sequence[Triplet],
     letter_dir: str | Path,
@@ -200,6 +290,8 @@ def make_triplet_loader(
     sample_seed: int = 0,
     shuffle: bool = False,
     num_workers: int = 0,
+    pin_memory: bool = False,
+    prefetch_factor: int | None = None,
 ) -> DataLoader:
     dataset = AdditionTripletDataset(
         triplets=triplets,
@@ -209,13 +301,47 @@ def make_triplet_loader(
         deterministic=deterministic,
         sample_seed=sample_seed,
     )
-    return DataLoader(
-        dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        persistent_workers=num_workers > 0,
+    loader_kwargs = {
+        "batch_size": batch_size,
+        "shuffle": shuffle,
+        "num_workers": num_workers,
+        "persistent_workers": num_workers > 0,
+        "pin_memory": pin_memory,
+    }
+    if num_workers > 0 and prefetch_factor is not None:
+        loader_kwargs["prefetch_factor"] = int(prefetch_factor)
+    return DataLoader(dataset, **loader_kwargs)
+
+
+def make_v3_page_loader(
+    letter_dir: str | Path,
+    batch_size: int,
+    fragment_len: int = 32,
+    n_fragments: int = 26,
+    deterministic: bool = False,
+    sample_seed: int = 0,
+    shuffle: bool = False,
+    num_workers: int = 0,
+    pin_memory: bool = False,
+    prefetch_factor: int | None = None,
+) -> DataLoader:
+    dataset = V3PageDataset(
+        letter_dir=letter_dir,
+        fragment_len=fragment_len,
+        n_fragments=n_fragments,
+        deterministic=deterministic,
+        sample_seed=sample_seed,
     )
+    loader_kwargs = {
+        "batch_size": batch_size,
+        "shuffle": shuffle,
+        "num_workers": num_workers,
+        "persistent_workers": num_workers > 0,
+        "pin_memory": pin_memory,
+    }
+    if num_workers > 0 and prefetch_factor is not None:
+        loader_kwargs["prefetch_factor"] = int(prefetch_factor)
+    return DataLoader(dataset, **loader_kwargs)
 
 
 def iter_batches_forever(loader: DataLoader) -> Iterable[dict]:

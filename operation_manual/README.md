@@ -2,24 +2,40 @@
 
 This directory records how to run the first V5 uppercase multi-style addition experiment.
 
+Config documentation lives in [CONFIG_REFERENCE.md](CONFIG_REFERENCE.md). Every
+code change that adds, removes, renames, or changes the meaning of a config key
+must update that reference in the same change.
+
 ## Resource rule
 
-Do not run training or heavy recomputation on the login node. Request one GPU first:
+Do not run training or heavy recomputation on the login node. Start training through a
+SLURM GPU job step. On this cluster, use `salloc` plus `srun`; a plain
+`salloc ... bash -lc` shell can allocate a GPU node while still leaving CUDA
+invisible inside Python.
 
 ```bash
-salloc -N 1 --gres=gpu:1 --mem=32G
-conda activate xuanjie
-```
+salloc -p ws-ia -N 1 --gres=gpu:nvidia-rtx-5000-ada-generation:1 --mem=32G srun bash -lc '
+  set -euo pipefail
+  source ~/miniconda3/etc/profile.d/conda.sh
+  conda activate xuanjie
+  cd /home/xuanjie.liu/Projects/v5
 
-Release the interactive allocation when the runs finish:
+  python - <<'"'"'PY'"'"'
+import torch
+print("cuda_available", torch.cuda.is_available())
+if torch.cuda.is_available():
+    print("cuda_device", torch.cuda.get_device_name(0))
+else:
+    raise SystemExit("No CUDA visible; aborting.")
+PY
 
-```bash
-exit
+  python -m src.train --config configs/label_free_direct_vq_plus_mse_ste.yaml
+'
 ```
 
 ## Experiment
 
-Goal: freeze a pretrained V3 uppercase encoder/VQ/decoder and train only a content-space ELPIS-style addition module on mixed-style uppercase letter triplets.
+Goal: train label-free content-space addition on V3 uppercase representations. Most baselines freeze V3; SSJ-VQ+ jointly trains V3 on same-style page samples while synchronizing addition triples within each page.
 
 Defaults:
 
@@ -32,7 +48,7 @@ Defaults:
 
 Self-supervised boundary:
 
-- The training loss may use only the perceptual triplet images `(x_a, x_b, x_c)` and their frozen V3 content/VQ representations.
+- The training loss may use only observed perceptual images, same-style V3 page samples, and V3 content/VQ representations from those observations.
 - Numeric/letter ids are allowed for constructing the synthetic perceptual triplet stream and for diagnostics.
 - Numeric/letter ids must not define the loss target, a canonical target code, or extra same-class positives.
 - `number_accuracy`, heatmaps, confusion plots, and V3 code-to-letter mappings are labelled probes, not training signals.
@@ -47,6 +63,7 @@ Main label-free config families:
 - `configs/label_free_learned_d8_recon_mse_ste.yaml`
 - `configs/label_free_vq_ce_hard.yaml`
 - `configs/label_free_vq_ce_soft.yaml`
+- `configs/ssj_vq_plus_h4096x4_lr3e4_msel1_100k.yaml`
 
 Config switches:
 
@@ -56,8 +73,78 @@ Config switches:
 - `prediction_mode: content|code_logits` selects MSE+STE content prediction or direct VQ-code logits.
 - `target_vq_ce_loss_weight` enables CE against the V3 VQ index of the observed target image `x_c`.
 - `target_vq_ce_mode: hard|soft` selects exact target-index CE or codebook-distance soft CE.
+- `train_input_mode: v3_page_sync` enables SSJ-VQ+ same-style page training for joint V3 runs.
 - `plus_hidden_dim`, `plus_hidden_layers`, `learning_rate`, and `max_steps` are the first knobs for bigger-net, LR, and longer overfit sweeps.
 - `vis_sample_seed` controls reproducible random sampling for `triplet_grid_step_<N>.png`; if omitted, `seed` is used.
+- `triplet_grid_keep_last` controls how many `triplet_grid_step_<N>.png` files to keep per run; default is `3`, and `0` means keep all.
+
+## Current Joint Framework
+
+The current joint V3 plus addition framework is named **Style-Synchronous Joint VQ-Plus**,
+abbreviated **SSJ-VQ+**.
+
+- Style-Synchronous: each train sample is a same-style V3 page with content-varying fragments.
+- Joint: the same page batch trains V3 and the plus-net in one backward pass.
+- VQ-Plus: plus-net output is snapped through the V3 content VQ codebook with STE.
+
+The paper-style architecture figure is stored at:
+
+![Style-Synchronous Joint VQ-Plus architecture](figures/style_synchronous_joint_vq_plus.png)
+
+Markdown model diagram:
+
+```mermaid
+flowchart TD
+    Loader["V3 page loader"] --> Page["same-style page batch: [B, 26, C, H, W]"]
+    Page --> V3Enc["trainable V3 encoder"]
+    V3Enc --> VQ["trainable content VQ"]
+    V3Enc --> Style["style codes"]
+    VQ --> AllCodes["content VQ for all fragments"]
+    AllCodes --> V3Dec["V3 decoder"]
+    Style --> V3Dec
+    V3Dec --> V3Loss["full original V3 loss"]
+
+    Page --> Labels["content labels for gather only"]
+    Labels --> Gather["sample valid (a,b,c) within same page"]
+    AllCodes --> Gather
+    Gather --> CA["c_a"]
+    Gather --> CB["c_b"]
+    Gather --> CC["stopgrad c_c"]
+    CA --> Plus["ContentPlusNet"]
+    CB --> Plus
+    Plus --> Raw["pred_raw"]
+    Raw --> PredVQ["nearest V3 VQ + STE"]
+    PredVQ --> Pred["pred_vq"]
+    Pred --> AddLoss["L_add = MSE + L1(pred_vq, stopgrad c_c) + commit"]
+    CC --> AddLoss
+
+    V3Loss --> Total["total loss"]
+    AddLoss --> Total
+    Total --> Update["AdamW updates plus-net LR and V3 LR param groups"]
+```
+
+Current stabilized SSJ-VQ+ config:
+
+- `configs/ssj_vq_plus_h4096x4_lr3e4_msel1_staged_predvq.yaml`
+- `train_input_mode: v3_page_sync`
+- `use_symmetry: false`
+- `plus_hidden_dim: 4096`
+- `plus_hidden_layers: 4`
+- `learning_rate: 0.0003`
+- `v3_learning_rate: 0.000003`
+- `v3_loss_weight: 30.0`
+- `addition_triplets_per_page: 8`
+- `pred_freeze_codebook: false`
+- `pred_codebook_update_start_step: 10000`
+- `pred_codebook_update_interval: 10`
+- `pred_codebook_ema_update_weight: 0.02`
+- `pred_codebook_max_l2_from_init: 10.0`
+
+Notes:
+
+- Joint V3 training must use `v3_page_sync`; random-style triplet batches violate the V3 sample assumption.
+- Addition triples are gathered from within each same-style page, not loaded as independent random-style fragments.
+- Labels, numbers, letters, and style names are allowed for construction and diagnostics only; they are not loss targets.
 
 ## Run Naming
 
@@ -94,20 +181,95 @@ Rationale:
 
 ## Commands
 
-From an allocated GPU shell:
+Use timestamp-first run names:
 
 ```bash
-cd /home/xuanjie.liu/Projects/v5
-python -m src.train --config configs/label_free_pca_d2_mse_ste.yaml
-python -m src.train --config configs/label_free_vq_ce_hard.yaml
+RUN_NAME="$(date +%Y%m%d-%H%M)__short_experiment_slug"
+```
+
+Launch a full run:
+
+```bash
+RUN_NAME="$(date +%Y%m%d-%H%M)__dvq_ratio1_h4096_c01_lr1e3"
+
+salloc -p ws-ia -N 1 --gres=gpu:nvidia-rtx-5000-ada-generation:1 --mem=32G srun bash -lc '
+  set -euo pipefail
+  source ~/miniconda3/etc/profile.d/conda.sh
+  conda activate xuanjie
+  cd /home/xuanjie.liu/Projects/v5
+
+  python - <<'"'"'PY'"'"'
+import torch
+print("cuda_available", torch.cuda.is_available())
+if torch.cuda.is_available():
+    print("cuda_device", torch.cuda.get_device_name(0))
+else:
+    raise SystemExit("No CUDA visible; aborting.")
+PY
+
+  python -m src.train \
+    --config configs/label_free_direct_vq_plus_mse_ste.yaml \
+    --max_steps 5000 \
+    --device cuda \
+    --run_name '"$RUN_NAME"' \
+    2>&1 | tee runs/'"$RUN_NAME"'/train.log
+'
+```
+
+Common overrides:
+
+```bash
+--batch_size 64
+--eval_interval 200
+--learning_rate 0.0001
+--plus_hidden_dim 4096
+--plus_hidden_layers 4
+--train_ratio 1.0
+--triplet_split_mode all
+--pred_commit_loss_weight 0.1
 ```
 
 Short GPU smoke:
 
 ```bash
-cd /home/xuanjie.liu/Projects/v5
-python -m src.train --config configs/label_free_pca_d2_mse_ste.yaml --run_name smoke_pca_d2 --max_steps 5 --eval_interval 5 --batch_size 4
-python -m src.train --config configs/label_free_vq_ce_hard.yaml --run_name smoke_vq_ce --max_steps 5 --eval_interval 5 --batch_size 4
+RUN_NAME="$(date +%Y%m%d-%H%M)__smoke_dvq"
+
+salloc -p ws-ia -N 1 --gres=gpu:nvidia-rtx-5000-ada-generation:1 --mem=32G srun bash -lc '
+  set -euo pipefail
+  source ~/miniconda3/etc/profile.d/conda.sh
+  conda activate xuanjie
+  cd /home/xuanjie.liu/Projects/v5
+
+  python -m src.train \
+    --config configs/label_free_direct_vq_plus_mse_ste.yaml \
+    --run_name '"$RUN_NAME"' \
+    --max_steps 5 \
+    --eval_interval 5 \
+    --batch_size 4 \
+    --device cuda
+'
+```
+
+Resume an interrupted run:
+
+```bash
+RUN_NAME="20260628-1200__ssj_vq_plus_h4096x4_lr3e4_msel1_100k"
+
+salloc -p ws-ia -N 1 --gres=gpu:nvidia-rtx-5000-ada-generation:1 --mem=32G srun bash -lc '
+  set -euo pipefail
+  source ~/miniconda3/etc/profile.d/conda.sh
+  conda activate xuanjie
+  cd /home/xuanjie.liu/Projects/v5
+
+  python -m src.train \
+    --config configs/ssj_vq_plus_h4096x4_lr3e4_msel1_100k.yaml \
+    --max_steps 100000 \
+    --device cuda \
+    --run_name '"$RUN_NAME"' \
+    --resume_checkpoint runs/'"$RUN_NAME"'/latest.pt \
+    --resume_optimizer \
+    2>&1 | tee -a runs/'"$RUN_NAME"'/train.log
+'
 ```
 
 ## Outputs
@@ -129,6 +291,7 @@ Key files:
 - `latest.pt`
 - `best_1.pt`
 - `vis/metrics.png`
+- `vis/v3_diagnostics.png`
 - `vis/train_addition_heatmap.png`
 - `vis/eval_addition_heatmap.png`
 - `vis/eval_confusion.png`

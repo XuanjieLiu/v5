@@ -88,6 +88,7 @@ def _empty_eval_accumulators() -> dict:
         "pred_number_correct": 0,
         "loss_total_sum": 0.0,
         "plus_loss_sum": 0.0,
+        "plus_l1_loss_sum": 0.0,
         "raw_plus_loss_sum": 0.0,
         "ce_loss_sum": 0.0,
         "projector_recon_loss_sum": 0.0,
@@ -107,6 +108,7 @@ def _finalize_eval(acc: dict) -> Dict[str, object]:
     return {
         "loss": acc["loss_total_sum"] / denom,
         "plus_loss": acc["plus_loss_sum"] / denom,
+        "plus_l1_loss": acc["plus_l1_loss_sum"] / denom,
         "raw_plus_loss": acc["raw_plus_loss_sum"] / denom,
         "target_vq_ce_loss": acc["ce_loss_sum"] / denom,
         "projector_recon_loss": acc["projector_recon_loss_sum"] / denom,
@@ -132,6 +134,7 @@ def _accumulate_addition_eval(
     code_to_number: Dict[int, int],
     use_symmetry: bool,
     plus_loss_weight: float,
+    plus_l1_loss_weight: float,
     raw_plus_loss_weight: float,
     symmetry_loss_weight: float,
     pred_commit_loss_weight: float,
@@ -147,6 +150,7 @@ def _accumulate_addition_eval(
     c = content_vq[:, 2]
     pred_raw, pred_vq, pred_indices, pred_commit = addition_model.plus_content(v3_wrapper, a, b)
     plus_loss = F.mse_loss(pred_vq, c)
+    plus_l1_loss = F.l1_loss(pred_vq, c)
     raw_plus_loss = torch.zeros((), device=v3_wrapper.device)
     if raw_plus_loss_weight > 0 and pred_raw.shape == c.shape:
         raw_plus_loss = F.mse_loss(pred_raw, c)
@@ -177,6 +181,7 @@ def _accumulate_addition_eval(
     commit_loss = pred_commit + symmetry_commit
     total_loss = (
         plus_loss_weight * plus_loss
+        + plus_l1_loss_weight * plus_l1_loss
         + raw_plus_loss_weight * raw_plus_loss
         + target_vq_ce_loss_weight * ce_loss
         + projector_recon_loss_weight * projector_recon_loss
@@ -188,6 +193,7 @@ def _accumulate_addition_eval(
     acc["total"] += batch_size
     acc["loss_total_sum"] += float(total_loss.item()) * batch_size
     acc["plus_loss_sum"] += float(plus_loss.item()) * batch_size
+    acc["plus_l1_loss_sum"] += float(plus_l1_loss.item()) * batch_size
     acc["raw_plus_loss_sum"] += float(raw_plus_loss.item()) * batch_size
     acc["ce_loss_sum"] += float(ce_loss.item()) * batch_size
     acc["projector_recon_loss_sum"] += float(projector_recon_loss.item()) * batch_size
@@ -232,6 +238,7 @@ def evaluate_loader(
     target_vq_soft_temperature: float = 1.0,
     target_vq_soft_top_k: int = 0,
     projector_recon_loss_weight: float = 0.0,
+    plus_l1_loss_weight: float = 0.0,
 ) -> Dict[str, object]:
     addition_model.eval()
     acc = _empty_eval_accumulators()
@@ -250,6 +257,7 @@ def evaluate_loader(
             code_to_number=code_to_number,
             use_symmetry=use_symmetry,
             plus_loss_weight=plus_loss_weight,
+            plus_l1_loss_weight=plus_l1_loss_weight,
             raw_plus_loss_weight=raw_plus_loss_weight,
             symmetry_loss_weight=symmetry_loss_weight,
             pred_commit_loss_weight=pred_commit_loss_weight,
@@ -282,6 +290,7 @@ def evaluate_fixed_codes(
     target_vq_soft_top_k: int = 0,
     projector_recon_loss_weight: float = 0.0,
     batch_size: int = 128,
+    plus_l1_loss_weight: float = 0.0,
 ) -> Dict[str, object]:
     addition_model.eval()
     acc = _empty_eval_accumulators()
@@ -301,6 +310,7 @@ def evaluate_fixed_codes(
             code_to_number=code_to_number,
             use_symmetry=use_symmetry,
             plus_loss_weight=plus_loss_weight,
+            plus_l1_loss_weight=plus_l1_loss_weight,
             raw_plus_loss_weight=raw_plus_loss_weight,
             symmetry_loss_weight=symmetry_loss_weight,
             pred_commit_loss_weight=pred_commit_loss_weight,
@@ -312,3 +322,25 @@ def evaluate_fixed_codes(
             projector_recon_loss_weight=projector_recon_loss_weight,
         )
     return _finalize_eval(acc)
+
+
+@torch.no_grad()
+def evaluate_v3_reconstruction(v3_wrapper, loader) -> Dict[str, object]:
+    was_training = v3_wrapper.model.training
+    v3_wrapper.eval()
+    total = 0
+    loss_sum = 0.0
+    for batch in loader:
+        images = batch["images"].to(v3_wrapper.device, non_blocking=True)
+        _, emb_s, content_vq, _, _ = v3_wrapper.encode_and_quantize(images, freeze_codebook=True)
+        recon = v3_wrapper.reconstruct(content_vq, emb_s)
+        batch_loss = F.mse_loss(recon, images)
+        batch_size = int(images.size(0))
+        total += batch_size
+        loss_sum += float(batch_loss.item()) * batch_size
+    if was_training:
+        v3_wrapper.train()
+    return {
+        "v3_recon_loss": loss_sum / max(total, 1),
+        "count": total,
+    }

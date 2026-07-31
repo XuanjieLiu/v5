@@ -19,9 +19,9 @@ V5 的目标：把 ELPIS 的 triplet addition data + latent symmetry constraints
 - `ELPIS_CODEMAP.md`: ELPIS 训练入口、dataset、model、loss、eval 的代码地图。
 - `V3_CODEMAP.md`: V3 encoder/decoder、V3Loss、dataloader、checkpoint 的代码地图。
 - `V5_INTEGRATION_SKETCH.md`: V5 初步拼接方案、可复用代码、待决策点。
+- Current joint framework: **Style-Synchronous Joint VQ-Plus (SSJ-VQ+)**. See `operation_manual/README.md` and `operation_manual/figures/style_synchronous_joint_vq_plus.png`.
 
 已确认的 baseline 信号：
 
 - ELPIS 指定 Fullsymm setting 在 `PIPELINE_EVAL/all_results_summary.json` 中，20 个 sub-exp 的 `eval_set_one2n_accu` 和 `eval_set_one2one_accu` 都是 `1.0 +/- 0.0`。
 - 单个 sub-exp `1/plus_eval.txt` 后期记录中，train/eval plus accuracy、embedding consistency、matching rate、NNA score 都达到 `1.0`。
-

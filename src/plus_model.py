@@ -138,8 +138,14 @@ def commit_loss_mean(commit_loss: torch.Tensor | float | int) -> torch.Tensor:
 def quantize_content_ste(
     v3_wrapper,
     raw_content: torch.Tensor,
+    freeze_codebook: bool = True,
+    ema_update_weight: float | torch.Tensor | None = None,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    quantized_hard, indices, _ = v3_wrapper.quantize_content(raw_content)
+    quantized_hard, indices, _ = v3_wrapper.quantize_content(
+        raw_content,
+        freeze_codebook=freeze_codebook,
+        ema_update_weight=ema_update_weight,
+    )
     commit_loss = F.mse_loss(raw_content, quantized_hard.detach())
     quantized = raw_content + (quantized_hard - raw_content).detach()
     return quantized, indices, commit_loss
@@ -159,6 +165,8 @@ class AdditionModel(nn.Module):
         v3_wrapper,
         left_content: torch.Tensor,
         right_content: torch.Tensor,
+        freeze_codebook: bool = True,
+        ema_update_weight: float | torch.Tensor | None = None,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         left_op = self.projector.encode(left_content)
         right_op = self.projector.encode(right_content)
@@ -174,7 +182,12 @@ class AdditionModel(nn.Module):
             return raw_pred, quantized, indices, commit_loss
 
         raw_content = self.projector.decode(raw_pred)
-        quantized, indices, commit_loss = quantize_content_ste(v3_wrapper, raw_content)
+        quantized, indices, commit_loss = quantize_content_ste(
+            v3_wrapper,
+            raw_content,
+            freeze_codebook=freeze_codebook,
+            ema_update_weight=ema_update_weight,
+        )
         return raw_content, quantized, indices, commit_loss
 
     def projector_recon_loss(self, content: torch.Tensor) -> torch.Tensor:

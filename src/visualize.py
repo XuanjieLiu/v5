@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import random
+import re
 from pathlib import Path
 from typing import Dict
 
@@ -27,7 +28,7 @@ def plot_metrics(metrics_csv: Path, output_path: Path) -> None:
     if not rows:
         return
     steps = [int(row["step"]) for row in rows]
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
     for key in ["train_loss", "eval_loss", "train_plus_loss", "eval_plus_loss"]:
         if key in rows[0]:
             axes[0].plot(steps, [float(row[key]) for row in rows], label=key)
@@ -41,8 +42,112 @@ def plot_metrics(metrics_csv: Path, output_path: Path) -> None:
     axes[1].set_xlabel("step")
     axes[1].set_ylim(0, 1.05)
     axes[1].legend(fontsize=8)
+    has_weighted_loss = False
+    for key in ["optim_weighted_addition_loss", "optim_weighted_v3_loss"]:
+        if key not in rows[0]:
+            continue
+        values = _metric_values(rows, key)
+        if _has_finite(values):
+            axes[2].plot(steps, values, label=key)
+            has_weighted_loss = True
+    axes[2].set_title("Weighted optimizer losses")
+    axes[2].set_xlabel("step")
+    if has_weighted_loss:
+        axes[2].legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(output_path, dpi=160)
+    plt.close(fig)
+
+
+def _metric_values(rows: list[dict], key: str) -> list[float]:
+    values = []
+    for row in rows:
+        value = row.get(key)
+        if value in {None, "", "None", "nan", "NaN"}:
+            values.append(float("nan"))
+            continue
+        try:
+            values.append(float(value))
+        except ValueError:
+            values.append(float("nan"))
+    return values
+
+
+def _has_finite(values: list[float]) -> bool:
+    return bool(np.isfinite(np.asarray(values, dtype=float)).any())
+
+
+def plot_v3_diagnostics(metrics_csv: Path, output_path: Path) -> None:
+    if not metrics_csv.exists():
+        return
+    with metrics_csv.open("r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or "v3_diag_one_to_one_score" not in rows[0]:
+        return
+    steps = [int(row["step"]) for row in rows]
+    panels = [
+        (
+            "One-to-one mapping",
+            [
+                ("v3_diag_one_to_one_score", "one-to-one score"),
+                ("v3_diag_one_to_one_label_fraction", "unique-label fraction"),
+                ("v3_diag_unique_majority_code_fraction", "unique-code fraction"),
+            ],
+            (0, 1.05),
+        ),
+        (
+            "Letter/code purity",
+            [
+                ("v3_diag_label_majority_micro_purity", "label -> code purity"),
+                ("v3_diag_code_majority_micro_purity", "code -> label purity"),
+                ("v3_diag_label_coverage", "label coverage"),
+            ],
+            (0, 1.05),
+        ),
+        (
+            "Style leakage and codebook drift",
+            [
+                ("v3_diag_content_style_leakage_over_chance", "style leakage"),
+                ("v3_diag_codebook_l2_from_init", "codebook L2 from init"),
+                ("optim_codebook_l2_from_init", "optimizer codebook L2"),
+            ],
+            None,
+        ),
+        (
+            "Prediction codebook update",
+            [
+                ("optim_pred_codebook_update_enabled", "update enabled"),
+                ("optim_pred_codebook_ema_update_weight", "EMA update weight"),
+            ],
+            None,
+        ),
+    ]
+    fig, axes = plt.subplots(len(panels), 1, figsize=(9, 12), sharex=True)
+    if len(panels) == 1:
+        axes = [axes]
+    any_plotted = False
+    for ax, (title, series, ylim) in zip(axes, panels):
+        has_series = False
+        for key, label in series:
+            if key not in rows[0]:
+                continue
+            values = _metric_values(rows, key)
+            if not _has_finite(values):
+                continue
+            ax.plot(steps, values, marker="o", linewidth=1.8, markersize=4, label=label)
+            any_plotted = True
+            has_series = True
+        ax.set_title(title)
+        ax.set_ylabel("value")
+        if ylim is not None:
+            ax.set_ylim(*ylim)
+        ax.grid(True, alpha=0.25)
+        if has_series:
+            ax.legend(fontsize=8)
+    axes[-1].set_xlabel("step")
+    if any_plotted:
+        fig.tight_layout()
+        fig.savefig(output_path, dpi=160)
     plt.close(fig)
 
 
@@ -83,6 +188,23 @@ def plot_confusion(matrix: np.ndarray, output_path: Path) -> None:
     fig.tight_layout()
     fig.savefig(output_path, dpi=160)
     plt.close(fig)
+
+
+def _triplet_grid_step(path: Path) -> int:
+    match = re.fullmatch(r"triplet_grid_step_(\d+)\.png", path.name)
+    if match is None:
+        return -1
+    return int(match.group(1))
+
+
+def prune_triplet_grids(vis_dir: Path, keep_last: int) -> None:
+    keep_last = int(keep_last)
+    if keep_last <= 0:
+        return
+    paths = [path for path in vis_dir.glob("triplet_grid_step_*.png") if _triplet_grid_step(path) >= 0]
+    paths.sort(key=_triplet_grid_step)
+    for path in paths[:-keep_last]:
+        path.unlink(missing_ok=True)
 
 
 def _to_image(tensor: torch.Tensor) -> np.ndarray:
@@ -154,10 +276,12 @@ def write_visuals(
     step: int,
     num_examples: int,
     sample_seed: int,
+    triplet_grid_keep_last: int = 3,
 ) -> None:
     vis_dir = run_dir / "vis"
     _ensure_dir(vis_dir)
     plot_metrics(metrics_csv, vis_dir / "metrics.png")
+    plot_v3_diagnostics(metrics_csv, vis_dir / "v3_diagnostics.png")
     plot_heatmap(
         train_eval["heatmap"],
         vis_dir / "train_addition_heatmap.png",
@@ -180,3 +304,4 @@ def write_visuals(
         sample_seed=sample_seed,
         step=step,
     )
+    prune_triplet_grids(vis_dir, keep_last=triplet_grid_keep_last)

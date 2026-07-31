@@ -1,0 +1,73 @@
+run_name: ssj_vq_plus_h4096x4_lr3e4_msel1_open_codebook
+output_root: runs
+device: cuda
+seed: 0
+
+v3_root: ../variance-versus-invariance
+v3_config: ../variance-versus-invariance/logs/uppercase_letters_run2_batch32_resume/config.yaml
+v3_checkpoint: ../variance-versus-invariance/logs/uppercase_letters_run2_batch32_resume/cp_epoch304.pt
+
+letter_train_dir: ../data/UppercaseLetters/train
+letter_val_dir: ../data/UppercaseLetters/val
+letter_eval_dir: ../data/UppercaseLetters/test
+triplet_split_mode: all
+train_ratio: 1.0
+split_seed: 0
+number_min: 0
+number_max: 20
+fragment_len: 32
+v3_n_fragments: 26
+
+batch_size: 8
+eval_batch_size: 128
+v3_eval_batch_size: 8
+v3_eval_max_batches: 32
+num_workers: 2
+pin_memory: true
+dataloader_prefetch_factor: 2
+train_input_mode: v3_page_sync
+max_steps: 100000
+eval_interval: 1000
+learning_rate: 0.0003
+weight_decay: 0.0
+save_top_k: 1
+
+train_v3: true
+v3_learning_rate: 0.000003
+v3_weight_decay: 0.0
+v3_freeze_codebook: false
+v3_loss_weight: 30.0
+v3_recon_loss_weight: 0.0
+pred_freeze_codebook: false
+
+content_dim: 512
+plus_hidden_dim: 4096
+plus_hidden_layers: 4
+plus_operator: mlp
+addition_triplets_per_page: 8
+
+operation_space: identity
+operation_dim: 512
+prediction_mode: content
+projector_fit_max_pages: 512
+projector_hidden_dim: 1024
+projector_hidden_layers: 1
+projector_recon_loss_weight: 0.0
+
+use_symmetry: false
+plus_loss_weight: 1.0
+plus_l1_loss_weight: 1.0
+raw_plus_loss_weight: 0.0
+target_vq_ce_loss_weight: 0.0
+target_vq_ce_temperature: 1.0
+target_vq_ce_mode: hard
+target_vq_soft_temperature: 1.0
+target_vq_soft_top_k: 0
+symmetry_loss_weight: 0.0
+pred_commit_loss_weight: 0.1
+
+mapping_max_pages: 512
+v3_diag_interval: 5000
+v3_diag_max_pages: 512
+vis_num_examples: 8
+triplet_grid_keep_last: 3

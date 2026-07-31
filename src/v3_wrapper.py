@@ -109,16 +109,18 @@ class FrozenV3:
         v3_config_path: str | Path,
         v3_checkpoint_path: str | Path,
         device: torch.device,
+        trainable: bool = False,
+        freeze_codebook: bool = True,
     ):
         self.v3_root = Path(v3_root).resolve()
         self.v3_config_path = Path(v3_config_path).resolve()
         self.v3_checkpoint_path = Path(v3_checkpoint_path).resolve()
         self.device = device
+        self.trainable = bool(trainable)
+        self.freeze_codebook = bool(freeze_codebook)
         self.config = load_yaml(self.v3_config_path)
         self.model = self._build_and_load_model()
-        self.model.eval()
-        for param in self.model.parameters():
-            param.requires_grad_(False)
+        self.set_trainable(self.trainable)
 
     def _build_and_load_model(self):
         with prepend_sys_path(self.v3_root):
@@ -134,25 +136,61 @@ class FrozenV3:
     def content_dim(self) -> int:
         return int(self.config["model_config"]["d_emb_c"])
 
-    @torch.no_grad()
+    def set_trainable(self, trainable: bool) -> None:
+        self.trainable = bool(trainable)
+        self.model.train(self.trainable)
+        for param in self.model.parameters():
+            param.requires_grad_(self.trainable)
+
+    def train(self) -> None:
+        if self.trainable:
+            self.model.train()
+
+    def eval(self) -> None:
+        self.model.eval()
+
     def encode_triplet(self, images: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         images = images.to(self.device, non_blocking=True)
         emb_c, emb_s = self.model.encode(images)
         return emb_c, emb_s
 
-    def quantize_content(self, content: torch.Tensor):
-        return self.model.quantize(content, freeze_codebook=True)
+    def quantize_content(
+        self,
+        content: torch.Tensor,
+        freeze_codebook: bool | None = None,
+        ema_update_weight: float | torch.Tensor | None = None,
+    ):
+        if freeze_codebook is None:
+            freeze_codebook = self.freeze_codebook
+        if ema_update_weight is None:
+            return self.model.quantize(content, freeze_codebook=bool(freeze_codebook))
+        return self.model.vq(
+            content,
+            freeze_codebook=bool(freeze_codebook),
+            ema_update_weight=ema_update_weight,
+        )
 
     @torch.no_grad()
     def decode_for_vis(self, content_vq: torch.Tensor, style: torch.Tensor) -> torch.Tensor:
         self.model.eval()
         return self.model.decode(content_vq, style)
 
-    @torch.no_grad()
-    def encode_and_quantize(self, images: torch.Tensor):
+    def encode_and_quantize(
+        self,
+        images: torch.Tensor,
+        freeze_codebook: bool | None = None,
+        ema_update_weight: float | torch.Tensor | None = None,
+    ):
         emb_c, emb_s = self.encode_triplet(images)
-        emb_c_vq, indices, commit_loss = self.quantize_content(emb_c)
+        emb_c_vq, indices, commit_loss = self.quantize_content(
+            emb_c,
+            freeze_codebook=freeze_codebook,
+            ema_update_weight=ema_update_weight,
+        )
         return emb_c, emb_s, emb_c_vq, indices, commit_loss
+
+    def reconstruct(self, content_vq: torch.Tensor, style: torch.Tensor) -> torch.Tensor:
+        return self.model.decode(content_vq, style)
 
 
 def save_json(payload: dict, path: str | Path) -> None:
