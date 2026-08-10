@@ -27,6 +27,12 @@ STYLE_NAMES = [
 ]
 
 
+def ordered_style_names(styles: Iterable[str]) -> List[str]:
+    observed = set(styles)
+    extras = sorted(observed.difference(STYLE_NAMES))
+    return list(STYLE_NAMES) + extras
+
+
 def make_number_letter_map(number_min: int = 0, number_max: int = 20) -> Dict[int, str]:
     if number_min != 0:
         raise ValueError("The V5 uppercase mapping currently assumes number_min == 0.")
@@ -104,6 +110,8 @@ class UppercasePageIndex:
         self.records = self._load_records()
         if not self.records:
             raise FileNotFoundError(f"No uppercase page PNG files found in {self.letter_dir}")
+        self.style_names = ordered_style_names(record.style for record in self.records)
+        self.style_to_idx = {style: idx for idx, style in enumerate(self.style_names)}
 
     def _load_records(self) -> List[PageRecord]:
         paths = sorted(self.letter_dir.glob("*.png"))
@@ -147,8 +155,7 @@ class UppercasePageIndex:
         max_pages: int | None = None,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, object]]:
         records = self.records[:max_pages] if max_pages is not None else self.records
-        style_names = sorted({record.style for record in self.records})
-        style_to_idx = {style: idx for idx, style in enumerate(style_names)}
+        style_to_idx = self.style_to_idx
         all_fragments: List[torch.Tensor] = []
         all_labels: List[int] = []
         all_styles: List[int] = []
@@ -242,7 +249,7 @@ class V3PageDataset(Dataset):
         self.deterministic = bool(deterministic)
         self.sample_seed = int(sample_seed)
         self.letter_to_idx = {letter: idx for idx, letter in enumerate(string.ascii_uppercase)}
-        self.style_to_idx = {style: idx for idx, style in enumerate(STYLE_NAMES)}
+        self.style_to_idx = self.page_index.style_to_idx
 
     def __len__(self) -> int:
         return len(self.page_index)

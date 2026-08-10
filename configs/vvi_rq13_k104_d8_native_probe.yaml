@@ -1,0 +1,49 @@
+run_name: vvi_rq13_k104_d8_native_probe
+output_root: runs
+device: cuda
+seed: 0
+
+v3_root: ../variance-versus-invariance
+v3_config: ../variance-versus-invariance/logs/20260802-1217__VVI-RQ13-K104-D8-PCAWARM-S0/config.yaml
+v3_checkpoint: best
+
+letter_train_dir: ../data/UppercaseLetters/train
+letter_eval_dir: ../data/UppercaseLetters/test
+triplet_split_mode: all
+train_ratio: 1.0
+split_seed: 0
+number_min: 0
+number_max: 20
+fragment_len: 32
+
+batch_size: 128
+num_workers: 0
+train_input_mode: fixed_v3_codes
+max_steps: 20000
+eval_interval: 500
+learning_rate: 0.0003
+weight_decay: 0.0
+save_top_k: 1
+
+content_dim: 512
+plus_hidden_dim: 64
+plus_hidden_layers: 2
+plus_operator: mlp
+operation_space: native_vq
+operation_dim: 8
+prediction_mode: content
+
+use_symmetry: false
+plus_loss_weight: 1.0
+plus_l1_loss_weight: 1.0
+raw_plus_loss_weight: 0.0
+target_vq_ce_loss_weight: 0.0
+symmetry_loss_weight: 0.0
+pred_commit_loss_weight: 0.1
+train_v3: false
+v3_freeze_codebook: true
+pred_freeze_codebook: true
+
+mapping_max_pages: 512
+eval_batch_size: 128
+vis_num_examples: 8

@@ -119,6 +119,9 @@ class FrozenV3:
         self.trainable = bool(trainable)
         self.freeze_codebook = bool(freeze_codebook)
         self.config = load_yaml(self.v3_config_path)
+        self.freeze_vq_projection = bool(
+            self.config.get("freeze_vq_projection", False)
+        )
         self.model = self._build_and_load_model()
         self.set_trainable(self.trainable)
 
@@ -136,11 +139,19 @@ class FrozenV3:
     def content_dim(self) -> int:
         return int(self.config["model_config"]["d_emb_c"])
 
+    @property
+    def native_vq_dim(self) -> int:
+        return int(self.model.vq.codebook.shape[-1])
+
     def set_trainable(self, trainable: bool) -> None:
         self.trainable = bool(trainable)
         self.model.train(self.trainable)
         for param in self.model.parameters():
             param.requires_grad_(self.trainable)
+        if self.freeze_vq_projection:
+            for module_name in ("project_in", "project_out"):
+                for param in getattr(self.model.vq, module_name).parameters():
+                    param.requires_grad_(False)
 
     def train(self) -> None:
         if self.trainable:
@@ -188,6 +199,54 @@ class FrozenV3:
             ema_update_weight=ema_update_weight,
         )
         return emb_c, emb_s, emb_c_vq, indices, commit_loss
+
+    def native_vq_from_indices(
+        self, content: torch.Tensor, indices: torch.Tensor
+    ) -> torch.Tensor:
+        if not hasattr(self.model, "native_vq_ste_from_indices"):
+            raise RuntimeError(
+                "The loaded V3 model does not expose the native VQ interface."
+            )
+        return self.model.native_vq_ste_from_indices(content, indices)
+
+    def encode_and_quantize_native(
+        self,
+        images: torch.Tensor,
+        freeze_codebook: bool | None = None,
+        ema_update_weight: float | torch.Tensor | None = None,
+    ):
+        if freeze_codebook is None:
+            freeze_codebook = self.freeze_codebook
+        emb_c, emb_s = self.encode_triplet(images)
+        emb_c_vq, native_vq, indices, commit_loss = self.model.quantize_with_native(
+            emb_c,
+            freeze_codebook=bool(freeze_codebook),
+            ema_update_weight=ema_update_weight,
+        )
+        return emb_c, emb_s, emb_c_vq, native_vq, indices, commit_loss
+
+    def quantize_native_prediction(
+        self,
+        native_prediction: torch.Tensor,
+        freeze_codebook: bool = True,
+        ema_update_weight: float | torch.Tensor | None = None,
+    ):
+        if not hasattr(self.model, "quantize_native_prediction"):
+            raise RuntimeError(
+                "The loaded V3 model does not expose the native VQ interface."
+            )
+        return self.model.quantize_native_prediction(
+            native_prediction,
+            freeze_codebook=freeze_codebook,
+            ema_update_weight=ema_update_weight,
+        )
+
+    def lift_native_vq(self, native_content: torch.Tensor) -> torch.Tensor:
+        if not hasattr(self.model, "lift_vq_codes"):
+            raise RuntimeError(
+                "The loaded V3 model does not expose the native VQ interface."
+            )
+        return self.model.lift_vq_codes(native_content)
 
     def reconstruct(self, content_vq: torch.Tensor, style: torch.Tensor) -> torch.Tensor:
         return self.model.decode(content_vq, style)

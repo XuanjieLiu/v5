@@ -38,9 +38,13 @@ update this file in the same change.
 
 - `v3_config`
   - Path to the pretrained V3 config used to rebuild the V3 model architecture.
+  - Also settable through `--v3_config`.
 
 - `v3_checkpoint`
   - Path to the pretrained V3 checkpoint loaded before V5 training.
+  - `best` and `current` resolve through `best_macro_atom_purity.json` and
+    `current_checkpoint.json` beside `v3_config`, respectively.
+  - Also settable through `--v3_checkpoint`.
 
 - `content_dim`
   - Expected V3 content embedding dimension.
@@ -236,13 +240,26 @@ update this file in the same change.
 
 - `operation_space`
   - `identity`: plus-net operates directly in V3 content/VQ space.
+  - `native_vq`: plus-net consumes and predicts the V3 codebook's native
+    `vq_codebook_dim` representation. The 512D lifted code remains available to
+    the V3 decoder, but it is not visible to the addition model.
   - `pca`: project content through a fixed PCA bottleneck, apply plus-net there, decode back.
   - `learned`: train a learned encoder/decoder projector around the plus-net.
+  - Also settable through `--operation_space`.
 
 - `operation_dim`
   - Dimension of the operation space.
   - For `identity`, should match `content_dim`.
+  - For `native_vq`, must exactly match the loaded V3 codebook dimension.
   - For `pca` or `learned`, this is the bottleneck dimension.
+  - Also settable through `--operation_dim`.
+
+`native_vq` is distinct from fitting another downstream PCA projector: indices
+select D-dimensional atoms directly, low-dimensional predictions are requantized
+against those atoms with STE, and only then lifted through V3's projection for
+image decoding. When the V3 config sets `freeze_vq_projection: true`, V5 joint
+training also keeps `project_in` and `project_out` frozen so addition gradients
+cannot evade the compact interface by rotating it.
 
 - `projector_fit_max_pages`
   - Max train pages used to fit PCA when `operation_space: pca`.
@@ -277,6 +294,28 @@ update this file in the same change.
   - Weight on optional VQ-space L1 addition loss.
   - Loss form: `L1(pred_vq, target_vq)`.
   - Defaults to `0.0`; use this for MSE+L1 Direct VQ-Plus sweeps.
+
+- `target_grad_weight`
+  - Maximum weight of the separated target-direction addition loss.
+  - Prediction direction: `distance(pred_vq, target_vq.detach())`; it updates the
+    plus-net and, when V3 is trainable, the `a/b` encoder paths.
+  - Target direction: `target_grad_weight * distance(pred_vq.detach(), target_vq)`;
+    it updates only the `c` encoder path and cannot update the plus-net or
+    prediction branch.
+  - Both directions use the configured MSE and L1 weights.
+  - Defaults to `0.0`, which exactly preserves the historical detached-target
+    objective.
+  - A positive value requires a trainable V3 image/page path. It is rejected for
+    `fixed_v3_codes`, where there is no encoder graph to update.
+
+- `target_grad_start_step`
+  - First optimizer step at which the target-direction weight may become nonzero.
+  - Defaults to `0`.
+
+- `target_grad_warmup_steps`
+  - Number of steps over which the effective target-direction weight rises
+    linearly from zero to `target_grad_weight` after `target_grad_start_step`.
+  - `0` enables the full weight immediately at the start step.
 
 - `raw_plus_loss_weight`
   - Weight on raw-output MSE before final VQ snapping.
@@ -377,6 +416,112 @@ These are metrics columns, not input config keys.
   - Weighted loss contributions that sum to `optim_loss`.
   - Useful for checking whether V3 stabilization has enough scale relative to the addition objective.
 
+- `optim_pred_direction_loss`
+  - Weighted MSE+L1 prediction-direction loss against `target_vq.detach()`.
+
+- `optim_target_grad_mse_loss`, `optim_target_grad_l1_loss`, `optim_target_direction_loss`
+  - Unweighted target-branch MSE/L1 terms and their scheduled weighted sum.
+  - The target branch uses `pred_vq.detach()`, so these columns isolate the signal
+    sent to the `c` encoder path.
+
+- `optim_target_grad_weight`
+  - Effective target-direction weight after start-step and warmup scheduling.
+
+## AGUSA Adaptation
+
+These keys are consumed by the separate `python -m src.adapt` entry point. AGUSA
+means Arithmetic-Guided Unseen-Style Adaptation; its BiFOA arm freezes the
+pretrained arithmetic operator and adapts only V3's shared visual trunk and
+content head.
+
+- `adaptation_mode`
+  - `zero_shot`: evaluate the frozen source model without optimization.
+  - `recon_only`: update the permitted encoder parameters through a frozen-decoder reconstruction objective.
+  - `pred_only`: update the encoder with only the prediction-direction arithmetic loss.
+  - `bifoa`: update the encoder with separated prediction- and target-direction arithmetic losses.
+
+- `source_plus_checkpoint`
+  - Checkpoint for the pretrained source-style addition teacher.
+  - Must match the loaded V3 content dimension, operation space, prediction mode,
+    and plus-net architecture. The adaptation entry freezes it completely.
+
+- `source_mapping_dir`
+  - Seen-style page directory used once to estimate the fixed source
+    code-to-letter evaluation mapping. This mapping never enters adaptation loss.
+
+- `seen_test_dir`
+  - Seen-style held-out pages used to measure source-domain retention before and
+    after adaptation.
+
+- `ood_adapt_dir`, `ood_val_dir`, `ood_test_dir`
+  - Disjoint unseen-style page splits.
+  - `adapt` supplies optimization batches, `val` supplies model-selection and
+    diagnostic curves, and `test` is read only at step 0 and the final checkpoint.
+
+- `mapping_batch_size`
+  - Batch size used to estimate the fixed source code-to-letter mapping.
+
+- `mapping_max_pages`
+  - Maximum seen-style pages used for the fixed source mapping. `0` uses all pages.
+
+- `val_max_pages`
+  - Optional cap on OOD validation pages per periodic evaluation. `0` uses all pages.
+
+- `seen_test_max_pages`
+  - Optional cap on seen-style retention pages. Formal runs use `0` for all pages.
+
+- `eval_page_batch_size`
+  - Page batch size for OOD/seen recognition evaluation in `src.adapt`.
+
+- `encoder_learning_rate`, `encoder_weight_decay`
+  - AdamW settings for the only trainable adaptation parameters: V3's shared
+    visual trunk and content head.
+
+- `enforce_teacher_gate`
+  - If true, abort trainable adaptation unless the selected teacher checkpoint's
+    stored seen-style accuracies pass both thresholds below.
+  - `--disable_teacher_gate` is reserved for short infrastructure smoke tests.
+
+- `teacher_number_accuracy_min`, `teacher_code_accuracy_min`
+  - Minimum diagnostic number accuracy and exact-code accuracy required from the
+    frozen source teacher. AGUSA defaults are `0.60` and `0.50`.
+
+- `enforce_baseline_gate`
+  - If true, abort trainable adaptation unless zero-shot OOD A-U accuracy lies
+    between `baseline_accuracy_min` and `baseline_accuracy_max`.
+
+- `baseline_accuracy_min`, `baseline_accuracy_max`
+  - Pre-registered lower and upper bounds for a useful adaptation task: below the
+    range is too hard, above it has too little headroom.
+
+### AGUSA metrics
+
+- `optim_pred_mse_loss`, `optim_pred_l1_loss`, `optim_pred_direction_loss`
+  - Prediction-direction arithmetic losses that update the `a/b` encoder paths.
+
+- `optim_target_mse_loss`, `optim_target_l1_loss`, `optim_target_direction_loss`
+  - Target-direction arithmetic losses that update only the `c` encoder path.
+
+- `effective_target_grad_weight`
+  - Scheduled BiFOA target weight at the current step.
+
+- `encoder_grad_norm`, `plus_grad_norm`
+  - Gradient norms used to verify that the encoder moves while the teacher remains frozen.
+
+- `codebook_max_abs_drift`, `plus_max_abs_drift`
+  - Maximum absolute parameter drift from initialization. Both must remain exactly
+    zero for a valid BiFOA run.
+
+- `val_au_accuracy`, `val_az_accuracy`, `val_active_codes`, `val_usage_perplexity`,
+  `val_oracle_one_to_one_accuracy`
+  - OOD validation diagnostics under the fixed source mapping, plus code usage and
+    an oracle one-to-one diagnostic. Labels are used only after inference.
+
+- `page_records` in `baseline.json` and `adaptation_summary.json`
+  - Per-page A-U/A-Z correct and total counts keyed by page path.
+  - Enables paired hierarchical bootstrap across identical OOD test pages and
+    adaptation seeds without storing per-image logits.
+
 ## Visualization
 
 - `vis_num_examples`
@@ -420,6 +565,12 @@ not put them in source configs.
 
 - `resolved_operation_dim`
   - Operation dimension actually used by the projector/plus-net.
+
+- `resolved_v3_config`
+  - Absolute V3 run config path used to construct the wrapper.
+
+- `resolved_v3_checkpoint`
+  - Absolute checkpoint path after resolving an optional `best`/`current` alias.
 
 - `resolved_prediction_mode`
   - Prediction mode actually validated and used.

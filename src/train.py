@@ -36,8 +36,11 @@ from .plus_model import (
     ContentPlusNet,
     IdentityProjector,
     LearnedProjector,
+    NativeVQProjector,
     PCAProjector,
+    directional_addition_losses,
     full_symmetry_loss,
+    scheduled_target_grad_weight,
 )
 from .v3_wrapper import FrozenV3, dump_yaml, load_yaml, prepend_sys_path, save_json
 from .v3_diagnostics import compute_v3_content_diagnostics
@@ -54,6 +57,39 @@ def resolve_path(path_value: str | Path) -> Path:
     return (PROJECT_ROOT / path).resolve()
 
 
+def resolve_v3_checkpoint(
+    v3_config_value: str | Path, checkpoint_value: str | Path
+) -> tuple[Path, Path]:
+    v3_config_path = resolve_path(v3_config_value)
+    checkpoint_text = str(checkpoint_value)
+    metadata_names = {
+        "best": "best_macro_atom_purity.json",
+        "current": "current_checkpoint.json",
+    }
+    if checkpoint_text not in metadata_names:
+        return v3_config_path, resolve_path(checkpoint_value)
+
+    metadata_path = v3_config_path.parent / metadata_names[checkpoint_text]
+    if not metadata_path.is_file():
+        raise FileNotFoundError(
+            f"Cannot resolve V3 checkpoint alias {checkpoint_text!r}: "
+            f"metadata does not exist at {metadata_path}."
+        )
+    payload = json.loads(metadata_path.read_text(encoding="utf-8"))
+    checkpoint_name = payload.get("checkpoint")
+    if not checkpoint_name:
+        raise ValueError(
+            f"V3 checkpoint metadata has no 'checkpoint' field: {metadata_path}"
+        )
+    checkpoint_path = (metadata_path.parent / str(checkpoint_name)).resolve()
+    if not checkpoint_path.is_file():
+        raise FileNotFoundError(
+            f"V3 checkpoint alias {checkpoint_text!r} resolved to missing file: "
+            f"{checkpoint_path}"
+        )
+    return v3_config_path, checkpoint_path
+
+
 def apply_cli_overrides(config: dict, args: argparse.Namespace) -> dict:
     overrides = {
         "max_steps": args.max_steps,
@@ -61,6 +97,10 @@ def apply_cli_overrides(config: dict, args: argparse.Namespace) -> dict:
         "eval_interval": args.eval_interval,
         "device": args.device,
         "run_name": args.run_name,
+        "v3_config": args.v3_config,
+        "v3_checkpoint": args.v3_checkpoint,
+        "operation_space": args.operation_space,
+        "operation_dim": args.operation_dim,
         "learning_rate": args.learning_rate,
         "weight_decay": args.weight_decay,
         "plus_hidden_dim": args.plus_hidden_dim,
@@ -89,6 +129,9 @@ def apply_cli_overrides(config: dict, args: argparse.Namespace) -> dict:
         "pred_codebook_update_interval": args.pred_codebook_update_interval,
         "pred_codebook_ema_update_weight": args.pred_codebook_ema_update_weight,
         "pred_codebook_max_l2_from_init": args.pred_codebook_max_l2_from_init,
+        "target_grad_weight": args.target_grad_weight,
+        "target_grad_start_step": args.target_grad_start_step,
+        "target_grad_warmup_steps": args.target_grad_warmup_steps,
     }
     for key, value in overrides.items():
         if value is not None:
@@ -182,6 +225,14 @@ def build_projector(config: dict, v3: FrozenV3):
     op_dim = int(config.get("operation_dim", content_dim))
     if operation_space == "identity":
         return IdentityProjector(content_dim=content_dim).to(v3.device)
+    if operation_space == "native_vq":
+        configured_dim = int(config.get("operation_dim", v3.native_vq_dim))
+        if configured_dim != v3.native_vq_dim:
+            raise ValueError(
+                f"operation_dim={configured_dim} does not match native VQ dim "
+                f"{v3.native_vq_dim}."
+            )
+        return NativeVQProjector(content_dim=v3.native_vq_dim).to(v3.device)
     if operation_space == "pca":
         if not 0 < op_dim <= content_dim:
             raise ValueError(f"operation_dim={op_dim} must be in [1, {content_dim}] for PCA.")
@@ -202,17 +253,23 @@ def build_projector(config: dict, v3: FrozenV3):
             hidden_dim=int(config.get("projector_hidden_dim", 1024)),
             hidden_layers=int(config.get("projector_hidden_layers", 1)),
         ).to(v3.device)
-    raise ValueError(f"Unknown operation_space={operation_space!r}. Use identity, pca, or learned.")
+    raise ValueError(
+        f"Unknown operation_space={operation_space!r}. "
+        "Use identity, native_vq, pca, or learned."
+    )
 
 
 @torch.no_grad()
-def encode_fixed_codes(v3: FrozenV3, loader) -> dict:
+def encode_fixed_codes(v3: FrozenV3, loader, use_native_vq: bool = False) -> dict:
     content_chunks = []
     index_chunks = []
     number_chunks = []
     for batch in loader:
         images = batch["images"].to(v3.device, non_blocking=True)
-        _, _, content_vq, indices, _ = v3.encode_and_quantize(images)
+        if use_native_vq:
+            _, _, _, content_vq, indices, _ = v3.encode_and_quantize_native(images)
+        else:
+            _, _, content_vq, indices, _ = v3.encode_and_quantize(images)
         content_chunks.append(content_vq.detach().cpu())
         index_chunks.append(indices.detach().cpu())
         number_chunks.append(batch["numbers"].detach().cpu())
@@ -693,10 +750,16 @@ def train(config: dict) -> Path:
     )
 
     train_v3 = bool(config.get("train_v3", False))
+    v3_config_path, v3_checkpoint_path = resolve_v3_checkpoint(
+        config["v3_config"], config["v3_checkpoint"]
+    )
+    config["resolved_v3_config"] = str(v3_config_path)
+    config["resolved_v3_checkpoint"] = str(v3_checkpoint_path)
+    dump_yaml(config, run_dir / "config.yaml")
     v3 = FrozenV3(
         v3_root=resolve_path(config["v3_root"]),
-        v3_config_path=resolve_path(config["v3_config"]),
-        v3_checkpoint_path=resolve_path(config["v3_checkpoint"]),
+        v3_config_path=v3_config_path,
+        v3_checkpoint_path=v3_checkpoint_path,
         device=device,
         trainable=train_v3,
         freeze_codebook=bool(config.get("v3_freeze_codebook", not train_v3)),
@@ -773,12 +836,27 @@ def train(config: dict) -> Path:
     fixed_train_codes = None
     fixed_eval_codes = None
     if train_input_mode == "fixed_v3_codes":
-        fixed_train_codes = encode_fixed_codes(v3, train_eval_loader)
-        fixed_eval_codes = encode_fixed_codes(v3, eval_loader)
+        fixed_train_codes = encode_fixed_codes(
+            v3, train_eval_loader, use_native_vq=addition_model.uses_native_vq
+        )
+        fixed_eval_codes = encode_fixed_codes(
+            v3, eval_loader, use_native_vq=addition_model.uses_native_vq
+        )
 
     use_symmetry = bool(config["use_symmetry"])
     plus_loss_weight = float(config["plus_loss_weight"])
     plus_l1_loss_weight = float(config.get("plus_l1_loss_weight", 0.0))
+    target_grad_weight = float(config.get("target_grad_weight", 0.0))
+    target_grad_start_step = int(config.get("target_grad_start_step", 0))
+    target_grad_warmup_steps = int(config.get("target_grad_warmup_steps", 0))
+    if target_grad_weight < 0:
+        raise ValueError("target_grad_weight must be non-negative.")
+    if target_grad_start_step < 0 or target_grad_warmup_steps < 0:
+        raise ValueError("target-gradient schedule steps must be non-negative.")
+    if target_grad_weight > 0 and not train_v3:
+        raise ValueError("target_grad_weight > 0 requires train_v3: true.")
+    if target_grad_weight > 0 and train_input_mode == "fixed_v3_codes":
+        raise ValueError("target gradients require image-backed V3 codes, not fixed_v3_codes.")
     raw_plus_loss_weight = float(config.get("raw_plus_loss_weight", 0.0))
     symmetry_loss_weight = float(config["symmetry_loss_weight"])
     pred_commit_loss_weight = float(config["pred_commit_loss_weight"])
@@ -830,8 +908,13 @@ def train(config: dict) -> Path:
             )
             v3_total_loss = v3_losses["total_loss"]
             v3_recon_loss = v3_losses["recon_loss"]
+            page_addition_content = (
+                v3.native_vq_from_indices(emb_c, page_target_indices)
+                if addition_model.uses_native_vq
+                else page_content_vq
+            )
             content_vq, target_indices, _ = sample_page_addition_batch(
-                content_vq=page_content_vq,
+                content_vq=page_addition_content,
                 target_indices=page_target_indices,
                 content_labels=content_labels,
                 triplets=train_triplets_tensor,
@@ -840,21 +923,43 @@ def train(config: dict) -> Path:
         else:
             batch = next(train_iter)
             images = batch["images"].to(device, non_blocking=True)
-            if train_v3:
-                emb_c, emb_s, content_vq, target_indices, _ = v3.encode_and_quantize(images)
+            if addition_model.uses_native_vq:
+                if train_v3:
+                    (
+                        emb_c,
+                        emb_s,
+                        decoder_content_vq,
+                        content_vq,
+                        target_indices,
+                        _,
+                    ) = v3.encode_and_quantize_native(images)
+                else:
+                    with torch.no_grad():
+                        (
+                            emb_c,
+                            emb_s,
+                            decoder_content_vq,
+                            content_vq,
+                            target_indices,
+                            _,
+                        ) = v3.encode_and_quantize_native(images)
             else:
-                with torch.no_grad():
+                if train_v3:
                     emb_c, emb_s, content_vq, target_indices, _ = v3.encode_and_quantize(images)
+                else:
+                    with torch.no_grad():
+                        emb_c, emb_s, content_vq, target_indices, _ = v3.encode_and_quantize(images)
+                decoder_content_vq = content_vq
             v3_recon_loss = torch.zeros((), device=device)
             if v3_recon_loss_weight > 0:
-                recon = v3.reconstruct(content_vq, emb_s)
+                recon = v3.reconstruct(decoder_content_vq, emb_s)
                 v3_recon_loss = F.mse_loss(recon, images)
             if not train_v3:
                 content_vq = content_vq.detach()
                 target_indices = target_indices.detach()
         a = content_vq[:, 0]
         b = content_vq[:, 1]
-        c = content_vq[:, 2].detach() if train_v3 else content_vq[:, 2]
+        c = content_vq[:, 2]
         codebook_l2_before_step = codebook_l2_from_initial(v3, initial_v3_codebook)
         pred_codebook_update_enabled, pred_codebook_ema_weight = prediction_codebook_update_state(
             config,
@@ -868,11 +973,28 @@ def train(config: dict) -> Path:
             freeze_codebook=not pred_codebook_update_enabled,
             ema_update_weight=pred_codebook_ema_weight,
         )
-        plus_loss = F.mse_loss(pred_vq, c)
-        plus_l1_loss = F.l1_loss(pred_vq, c)
+        effective_target_grad_weight = scheduled_target_grad_weight(
+            target_grad_weight,
+            step,
+            start_step=target_grad_start_step,
+            warmup_steps=target_grad_warmup_steps,
+        )
+        directional_losses = directional_addition_losses(
+            pred_vq,
+            c,
+            mse_weight=plus_loss_weight,
+            l1_weight=plus_l1_loss_weight,
+            target_grad_weight=effective_target_grad_weight,
+        )
+        plus_loss = directional_losses["pred_mse"]
+        plus_l1_loss = directional_losses["pred_l1"]
+        target_grad_mse_loss = directional_losses["target_mse"]
+        target_grad_l1_loss = directional_losses["target_l1"]
+        pred_direction_loss = directional_losses["pred_loss"]
+        target_direction_loss = directional_losses["target_loss"]
         raw_plus_loss = torch.zeros((), device=device)
         if raw_plus_loss_weight > 0 and pred_raw.shape == c.shape:
-            raw_plus_loss = F.mse_loss(pred_raw, c)
+            raw_plus_loss = F.mse_loss(pred_raw, c.detach())
         target_vq_ce_loss = torch.zeros((), device=device)
         if target_vq_ce_loss_weight > 0:
             logits = addition_model.codebook_logits(
@@ -883,7 +1005,7 @@ def train(config: dict) -> Path:
             target_c_indices = target_indices[:, 2].reshape(-1)
             target_vq_ce_loss = target_vq_cross_entropy(
                 logits,
-                c,
+                c.detach(),
                 target_c_indices,
                 v3,
                 mode=target_vq_ce_mode,
@@ -896,11 +1018,13 @@ def train(config: dict) -> Path:
         symmetry_loss = torch.zeros((), device=device)
         symmetry_commit = torch.zeros((), device=device)
         if use_symmetry:
-            symmetry_loss, symmetry_commit = full_symmetry_loss(addition_model, v3, a, b, c)
+            symmetry_loss, symmetry_commit = full_symmetry_loss(
+                addition_model, v3, a, b, c.detach()
+            )
         commit_loss = pred_commit + symmetry_commit
         weighted_addition_loss = (
-            plus_loss_weight * plus_loss
-            + plus_l1_loss_weight * plus_l1_loss
+            pred_direction_loss
+            + target_direction_loss
             + raw_plus_loss_weight * raw_plus_loss
             + target_vq_ce_loss_weight * target_vq_ce_loss
             + projector_recon_loss_weight * projector_recon_loss
@@ -1000,6 +1124,11 @@ def train(config: dict) -> Path:
                 "optim_loss": float(loss.item()),
                 "optim_plus_loss": float(plus_loss.item()),
                 "optim_plus_l1_loss": float(plus_l1_loss.item()),
+                "optim_pred_direction_loss": float(pred_direction_loss.item()),
+                "optim_target_grad_mse_loss": float(target_grad_mse_loss.item()),
+                "optim_target_grad_l1_loss": float(target_grad_l1_loss.item()),
+                "optim_target_direction_loss": float(target_direction_loss.item()),
+                "optim_target_grad_weight": effective_target_grad_weight,
                 "optim_raw_plus_loss": float(raw_plus_loss.item()),
                 "optim_target_vq_ce_loss": float(target_vq_ce_loss.item()),
                 "optim_projector_recon_loss": float(projector_recon_loss.item()),
@@ -1079,6 +1208,14 @@ def main() -> None:
     parser.add_argument("--eval_interval", type=int, default=None)
     parser.add_argument("--device", type=str, default=None)
     parser.add_argument("--run_name", type=str, default=None)
+    parser.add_argument("--v3_config", type=str, default=None)
+    parser.add_argument("--v3_checkpoint", type=str, default=None)
+    parser.add_argument(
+        "--operation_space",
+        choices=("identity", "native_vq", "pca", "learned"),
+        default=None,
+    )
+    parser.add_argument("--operation_dim", type=int, default=None)
     parser.add_argument("--learning_rate", type=float, default=None)
     parser.add_argument("--weight_decay", type=float, default=None)
     parser.add_argument("--plus_hidden_dim", type=int, default=None)
@@ -1107,6 +1244,9 @@ def main() -> None:
     parser.add_argument("--pred_codebook_update_interval", type=int, default=None)
     parser.add_argument("--pred_codebook_ema_update_weight", type=float, default=None)
     parser.add_argument("--pred_codebook_max_l2_from_init", type=float, default=None)
+    parser.add_argument("--target_grad_weight", type=float, default=None)
+    parser.add_argument("--target_grad_start_step", type=int, default=None)
+    parser.add_argument("--target_grad_warmup_steps", type=int, default=None)
     args = parser.parse_args()
 
     config = load_yaml(args.config)

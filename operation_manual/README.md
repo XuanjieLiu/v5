@@ -1,6 +1,8 @@
 # V5 operation manual
 
-This directory records how to run the first V5 uppercase multi-style addition experiment.
+This directory records operational procedures for V5 runs. Research conclusions
+and next decisions live in [../EXPERIMENT_SUMMARY.md](../EXPERIMENT_SUMMARY.md)
+and [../research/directions](../research/directions).
 
 Config documentation lives in [CONFIG_REFERENCE.md](CONFIG_REFERENCE.md). Every
 code change that adds, removes, renames, or changes the meaning of a config key
@@ -64,24 +66,42 @@ Main label-free config families:
 - `configs/label_free_vq_ce_hard.yaml`
 - `configs/label_free_vq_ce_soft.yaml`
 - `configs/ssj_vq_plus_h4096x4_lr3e4_msel1_100k.yaml`
+- `configs/vvi_rq13_k104_d4_native_probe.yaml`
+- `configs/vvi_rq13_k104_d8_native_probe.yaml`
+- `configs/agusa_c128_k26_hard_ce_teacher.yaml`
+- `configs/agusa_c128_k26_nearest_vq_teacher.yaml`
+- `configs/agusa_zero_shot_c128.yaml`
+- `configs/agusa_recon_only_c128.yaml`
+- `configs/agusa_pred_only_c128.yaml`
+- `configs/agusa_bifoa_c128.yaml`
 
 Config switches:
 
-- `operation_space: identity|pca|learned` selects the content space used by the plus net.
+- `operation_space: identity|native_vq|pca|learned` selects the content space used by the plus net.
+- `native_vq` directly exposes the V3 atom dimension (for example D4 or D8) to
+  the plus-net while retaining the lifted 512D representation only for decoding.
 - `operation_dim: 2|4|8|...` sets the PCA or learned bottleneck dimension.
+- With `native_vq`, `operation_dim` must equal V3 `vq_codebook_dim`; this is the
+  preferred mode for measuring whether a small addition model can use compact
+  discrete codes without a second downstream PCA fit.
+- `v3_checkpoint: best|current` resolves the corresponding VVI metadata beside
+  `v3_config`, so probe configs remain valid when macro-best is replaced.
 - `projector_recon_loss_weight` anchors a learned projector with an autoencoder reconstruction loss.
 - `prediction_mode: content|code_logits` selects MSE+STE content prediction or direct VQ-code logits.
 - `target_vq_ce_loss_weight` enables CE against the V3 VQ index of the observed target image `x_c`.
 - `target_vq_ce_mode: hard|soft` selects exact target-index CE or codebook-distance soft CE.
+- `target_grad_weight`, `target_grad_start_step`, and `target_grad_warmup_steps`
+  control the separated `c`-encoder gradient. The default weight `0` preserves
+  the historical detached-target objective.
 - `train_input_mode: v3_page_sync` enables SSJ-VQ+ same-style page training for joint V3 runs.
 - `plus_hidden_dim`, `plus_hidden_layers`, `learning_rate`, and `max_steps` are the first knobs for bigger-net, LR, and longer overfit sweeps.
 - `vis_sample_seed` controls reproducible random sampling for `triplet_grid_step_<N>.png`; if omitted, `seed` is used.
 - `triplet_grid_keep_last` controls how many `triplet_grid_step_<N>.png` files to keep per run; default is `3`, and `0` means keep all.
 
-## Current Joint Framework
+## SSJ-VQ+ Joint Training Entry
 
-The current joint V3 plus addition framework is named **Style-Synchronous Joint VQ-Plus**,
-abbreviated **SSJ-VQ+**.
+The same-style joint V3 plus addition entry is named **Style-Synchronous Joint
+VQ-Plus**, abbreviated **SSJ-VQ+**.
 
 - Style-Synchronous: each train sample is a same-style V3 page with content-varying fragments.
 - Joint: the same page batch trains V3 and the plus-net in one backward pass.
@@ -109,42 +129,91 @@ flowchart TD
     AllCodes --> Gather
     Gather --> CA["c_a"]
     Gather --> CB["c_b"]
-    Gather --> CC["stopgrad c_c"]
+    Gather --> CC["c_c"]
     CA --> Plus["ContentPlusNet"]
     CB --> Plus
     Plus --> Raw["pred_raw"]
     Raw --> PredVQ["nearest V3 VQ + STE"]
     PredVQ --> Pred["pred_vq"]
-    Pred --> AddLoss["L_add = MSE + L1(pred_vq, stopgrad c_c) + commit"]
-    CC --> AddLoss
+    Pred --> PredLoss["prediction loss: distance(pred_vq, stopgrad c_c)"]
+    CC --> PredLoss
+    Pred --> TargetLoss["optional target loss: w(t) distance(stopgrad pred_vq, c_c)"]
+    CC --> TargetLoss
 
     V3Loss --> Total["total loss"]
-    AddLoss --> Total
+    PredLoss --> Total
+    TargetLoss --> Total
     Total --> Update["AdamW updates plus-net LR and V3 LR param groups"]
 ```
 
-Current stabilized SSJ-VQ+ config:
+Available SSJ-VQ+ configs:
 
+- `configs/ssj_vq_plus_h4096x4_lr3e4_msel1_frozen_codebook.yaml`
+- `configs/ssj_vq_plus_h4096x4_lr3e4_msel1_open_codebook.yaml`
 - `configs/ssj_vq_plus_h4096x4_lr3e4_msel1_staged_predvq.yaml`
-- `train_input_mode: v3_page_sync`
-- `use_symmetry: false`
-- `plus_hidden_dim: 4096`
-- `plus_hidden_layers: 4`
-- `learning_rate: 0.0003`
-- `v3_learning_rate: 0.000003`
-- `v3_loss_weight: 30.0`
-- `addition_triplets_per_page: 8`
-- `pred_freeze_codebook: false`
-- `pred_codebook_update_start_step: 10000`
-- `pred_codebook_update_interval: 10`
-- `pred_codebook_ema_update_weight: 0.02`
-- `pred_codebook_max_l2_from_init: 10.0`
+
+These configs are retained for reproduction. Their scientific outcomes and the
+decision not to expand the source-joint sweep are recorded in
+[RQ3](../research/directions/RQ3_JOINT_TRAINING.md).
 
 Notes:
 
 - Joint V3 training must use `v3_page_sync`; random-style triplet batches violate the V3 sample assumption.
 - Addition triples are gathered from within each same-style page, not loaded as independent random-style fragments.
 - Labels, numbers, letters, and style names are allowed for construction and diagnostics only; they are not loss targets.
+
+## AGUSA And BiFOA
+
+AGUSA adaptation uses `python -m src.adapt`. The complete hypothesis, controls,
+and success gates are canonical in [RQ4](../research/directions/RQ4_AGUSA.md).
+
+![AGUSA with Bidirectional Frozen-Operator Adaptation](figures/arithmetic_guided_unseen_style_adaptation.png)
+
+Operational invariants:
+
+- Source V3: C128/S512/K26 macro-best epoch 165.
+- Teacher A checkpoint:
+  `runs/20260809-1744__agusa_c128_k26_hardce_teacher_20k/best_1.pt`.
+- The plus-net, source codebook, decoder, style head, and BatchNorm running
+  statistics remain frozen during adaptation.
+- Codebook and plus drift must remain exactly zero.
+
+Generate the reproducible OOD dataset on a compute node:
+
+```bash
+srun -p ws-ia -N 1 --mem=16G --cpus-per-task=4 --time=00:30:00 bash -lc '
+  source ~/miniconda3/etc/profile.d/conda.sh
+  conda activate xuanjie
+  cd /home/xuanjie.liu/Projects/variance-versus-invariance
+  python -m dataset.uppercase_letters.generate_ood_styles \
+    --output_dir ../data/UppercaseLettersOODColors \
+    --workers 4
+'
+```
+
+Run an adaptation arm with the qualified Teacher A:
+
+```bash
+python -m src.adapt \
+  --config configs/agusa_bifoa_c128.yaml \
+  --source_plus_checkpoint runs/20260809-1744__agusa_c128_k26_hardce_teacher_20k/best_1.pt \
+  --run_name "$(date +%Y%m%d-%H%M)__agusa_bifoa_c128_seed0"
+```
+
+After all confirmatory arms finish, compute the pre-registered paired bootstrap:
+
+```bash
+python scripts/analyze_agusa.py \
+  --bifoa runs/<bifoa-s0>/adaptation_summary.json runs/<bifoa-s1>/adaptation_summary.json runs/<bifoa-s2>/adaptation_summary.json \
+  --zero_shot runs/<zero-shot>/adaptation_summary.json \
+  --recon_only runs/<recon-s0>/adaptation_summary.json runs/<recon-s1>/adaptation_summary.json runs/<recon-s2>/adaptation_summary.json \
+  --pred_only runs/<pred-s0>/adaptation_summary.json runs/<pred-s1>/adaptation_summary.json runs/<pred-s2>/adaptation_summary.json \
+  --output experiment_records/agusa_seed012_bootstrap.json
+```
+
+The script resamples adaptation seeds and then matched OOD pages within each
+selected seed. It reports the paired A-U mean difference and 95% interval for
+BiFOA against every control.
 
 ## Run Naming
 

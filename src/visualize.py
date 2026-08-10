@@ -121,8 +121,17 @@ def plot_v3_diagnostics(metrics_csv: Path, output_path: Path) -> None:
             ],
             None,
         ),
+        (
+            "Directional addition gradients",
+            [
+                ("optim_pred_direction_loss", "prediction direction"),
+                ("optim_target_direction_loss", "target direction"),
+                ("optim_target_grad_weight", "effective target weight"),
+            ],
+            None,
+        ),
     ]
-    fig, axes = plt.subplots(len(panels), 1, figsize=(9, 12), sharex=True)
+    fig, axes = plt.subplots(len(panels), 1, figsize=(9, 15), sharex=True)
     if len(panels) == 1:
         axes = [axes]
     any_plotted = False
@@ -237,9 +246,20 @@ def save_triplet_grid(
         images = batch["images"][:num_examples]
         numbers = batch["numbers"][:num_examples]
     images = images.to(v3_wrapper.device)
-    _, emb_s, content_vq, _, _ = v3_wrapper.encode_and_quantize(images)
-    _, pred_vq, _, _ = addition_model.plus_content(v3_wrapper, content_vq[:, 0], content_vq[:, 1])
-    pred_imgs = v3_wrapper.decode_for_vis(pred_vq.unsqueeze(1), emb_s[:, 2:3])[:, 0]
+    if addition_model.uses_native_vq:
+        _, emb_s, _, content_vq, _, _ = v3_wrapper.encode_and_quantize_native(images)
+        _, pred_native_vq, _, _ = addition_model.plus_content(
+            v3_wrapper, content_vq[:, 0], content_vq[:, 1]
+        )
+        pred_decoder_vq = v3_wrapper.lift_native_vq(pred_native_vq)
+    else:
+        _, emb_s, content_vq, _, _ = v3_wrapper.encode_and_quantize(images)
+        _, pred_decoder_vq, _, _ = addition_model.plus_content(
+            v3_wrapper, content_vq[:, 0], content_vq[:, 1]
+        )
+    pred_imgs = v3_wrapper.decode_for_vis(
+        pred_decoder_vq.unsqueeze(1), emb_s[:, 2:3]
+    )[:, 0]
 
     rows = images.size(0)
     fig, axes = plt.subplots(rows, 4, figsize=(8, max(2, rows * 1.5)))

@@ -1,5 +1,10 @@
 # V5 label-free addition experiment report
 
+> **Archived historical notebook.** This file preserves the June 2026
+> chronological experiment record and is no longer updated. Current conclusions,
+> hypotheses, and run status live in [EXPERIMENT_SUMMARY.md](EXPERIMENT_SUMMARY.md)
+> and [research/directions](research/directions).
+
 ## Scope
 
 The active goal is to make V5 learn addition without symbolic labels in the training loss. Training targets may come from perceptual triplets `(x_a, x_b, x_c)` and frozen V3/ELPIS representations only. Numeric or letter ids are allowed for dataset construction and diagnostic probes, but not for defining canonical target codes or same-class positive sets.

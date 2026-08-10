@@ -1,5 +1,9 @@
 # V5 evaluation guide
 
+This document defines metrics and visualizations only. Research conclusions and
+run status belong in [EXPERIMENT_SUMMARY.md](EXPERIMENT_SUMMARY.md) and the
+[research directions](research/directions).
+
 This guide explains how V5 metrics and visualizations are computed, how to read them, and what ideal behavior should look like. All metrics here are diagnostics. The training objective remains label-free unless explicitly stated otherwise in a config.
 
 ## Dataset Splits
@@ -217,8 +221,9 @@ Ideal:
 
 What it shows:
 
-- Left panel: loss curves from `metrics.csv`.
-- Right panel: diagnostic accuracy curves.
+- Left panel: train/eval loss curves from `metrics.csv`.
+- Middle panel: diagnostic train/eval number and exact-code accuracy.
+- Right panel: weighted V3 and addition contributions when joint training records them.
 
 How to read it:
 
@@ -537,6 +542,26 @@ How to read it:
 - Useful when testing staged or low-dose prediction-codebook updates.
 - It is not a loss weight. It scales the VQ EMA codebook update strength.
 
+### Directional addition gradient panel
+
+#### `optim_pred_direction_loss`
+
+- Weighted MSE+L1 from `pred_vq` to `target_vq.detach()`.
+- It updates the plus/prediction path and, with trainable image-backed V3 codes,
+  the `a/b` encoder paths.
+
+#### `optim_target_grad_mse_loss`, `optim_target_grad_l1_loss`
+
+- Unscheduled target-side distances from `pred_vq.detach()` to `target_vq`.
+- They expose the raw scale of the potential `c`-encoder signal.
+
+#### `optim_target_direction_loss`, `optim_target_grad_weight`
+
+- The scheduled target-side contribution and its effective weight `w(t)`.
+- Weight zero reproduces the historical detached-target objective.
+- A nonzero value is engineering evidence of an enabled path, not proof that the
+  path improves symbolic recognition.
+
 ### Practical reading checklist
 
 - First check `optim_codebook_l2_from_init`.
@@ -645,6 +670,29 @@ Ideal:
 - The predicted `c` image should have the target content identity.
 - Style may follow the target-style decode path used for visualization.
 
+## AGUSA Adaptation Metrics
+
+`src.adapt` writes a separate adaptation schema:
+
+- `val_objective`: label-free validation objective used for checkpoint selection.
+- `val_au_accuracy`, `val_az_accuracy`: diagnostic recognition through the fixed
+  source code-to-letter mapping; they never enter the loss.
+- `val_active_codes`, `val_usage_perplexity`: code-usage health on OOD pages.
+- `val_oracle_one_to_one_accuracy`: labelled oracle diagnostic, not a selection target.
+- `effective_target_grad_weight`: scheduled BiFOA `c`-gradient weight.
+- `encoder_grad_norm`, `plus_grad_norm`: confirm the intended trainable/frozen paths.
+- `codebook_max_abs_drift`, `plus_max_abs_drift`: both must remain exactly zero
+  for a valid frozen-operator run.
+
+`baseline.json` evaluates OOD and seen-style pages before optimization.
+`adaptation_summary.json` stores baseline/final metrics, per-style results,
+per-page paired-bootstrap records, retention deltas, and frozen-component drift.
+OOD test is read only at step 0 and final; periodic rows use OOD validation.
+
+`vis/adaptation_curves.png` contains the label-free validation objective, OOD
+validation recognition probes, and target-gradient schedule. Pre/post confusion
+plots are diagnostics only.
+
 ## Checkpoint Files
 
 ### `latest.pt`
@@ -653,11 +701,12 @@ What it is:
 
 - The latest checkpoint at the most recent eval point.
 
-### `best_1.pt`, `best_2.pt`, `best_3.pt`
+### `best_1.pt`
 
 What they are:
 
-- Current top-k checkpoints sorted by eval loss.
+- The retained best checkpoint sorted by the run's label-free eval objective.
+- Current artifact policy keeps only `latest.pt` and `best_1.pt`.
 
 Important:
 

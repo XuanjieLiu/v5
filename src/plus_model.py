@@ -72,6 +72,12 @@ class IdentityProjector(nn.Module):
         return torch.zeros((), device=content.device, dtype=content.dtype)
 
 
+class NativeVQProjector(IdentityProjector):
+    """Marker projector for arithmetic directly in the V3 native VQ space."""
+
+    uses_native_vq = True
+
+
 class PCAProjector(nn.Module):
     def __init__(self, mean: torch.Tensor, components: torch.Tensor):
         super().__init__()
@@ -135,6 +141,49 @@ def commit_loss_mean(commit_loss: torch.Tensor | float | int) -> torch.Tensor:
     return commit_loss.mean()
 
 
+def scheduled_target_grad_weight(
+    max_weight: float,
+    step: int,
+    start_step: int = 0,
+    warmup_steps: int = 0,
+) -> float:
+    """Return the target-branch weight without coupling it to optimizer state."""
+    max_weight = float(max_weight)
+    if max_weight <= 0.0 or int(step) <= int(start_step):
+        return 0.0
+    if int(warmup_steps) <= 0:
+        return max_weight
+    progress = min((int(step) - int(start_step)) / float(warmup_steps), 1.0)
+    return max_weight * progress
+
+
+def directional_addition_losses(
+    pred_vq: torch.Tensor,
+    target_vq: torch.Tensor,
+    *,
+    mse_weight: float,
+    l1_weight: float,
+    target_grad_weight: float,
+) -> dict[str, torch.Tensor]:
+    """Split prediction and target gradients so neither side chases the other."""
+    pred_mse = F.mse_loss(pred_vq, target_vq.detach())
+    pred_l1 = F.l1_loss(pred_vq, target_vq.detach())
+    target_mse = F.mse_loss(pred_vq.detach(), target_vq)
+    target_l1 = F.l1_loss(pred_vq.detach(), target_vq)
+    pred_loss = float(mse_weight) * pred_mse + float(l1_weight) * pred_l1
+    target_loss = float(target_grad_weight) * (
+        float(mse_weight) * target_mse + float(l1_weight) * target_l1
+    )
+    return {
+        "pred_mse": pred_mse,
+        "pred_l1": pred_l1,
+        "target_mse": target_mse,
+        "target_l1": target_l1,
+        "pred_loss": pred_loss,
+        "target_loss": target_loss,
+    }
+
+
 def quantize_content_ste(
     v3_wrapper,
     raw_content: torch.Tensor,
@@ -160,6 +209,10 @@ class AdditionModel(nn.Module):
         self.plus_net = plus_net
         self.prediction_mode = prediction_mode
 
+    @property
+    def uses_native_vq(self) -> bool:
+        return bool(getattr(self.projector, "uses_native_vq", False))
+
     def plus_content(
         self,
         v3_wrapper,
@@ -179,6 +232,14 @@ class AdditionModel(nn.Module):
             hard_content = codebook[indices]
             quantized = soft_content + (hard_content - soft_content).detach()
             commit_loss = torch.zeros((), device=raw_pred.device, dtype=raw_pred.dtype)
+            return raw_pred, quantized, indices, commit_loss
+
+        if self.uses_native_vq:
+            quantized, indices, commit_loss = v3_wrapper.quantize_native_prediction(
+                raw_pred,
+                freeze_codebook=freeze_codebook,
+                ema_update_weight=ema_update_weight,
+            )
             return raw_pred, quantized, indices, commit_loss
 
         raw_content = self.projector.decode(raw_pred)

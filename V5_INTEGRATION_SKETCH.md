@@ -1,5 +1,11 @@
 # V5 integration sketch
 
+> **Superseded design sketch.** This document preserves the original pre-implementation
+> reasoning. Its open decisions and proposed file layout are historical, not the
+> current system contract. See [EXPERIMENT_SUMMARY.md](EXPERIMENT_SUMMARY.md),
+> [research/directions](research/directions), and
+> [operation_manual/README.md](operation_manual/README.md).
+
 ## Research intent
 
 Use V3 pretrained content/style disentanglement to make perceptual input already style-robust, then apply ELPIS content-level addition and symmetry constraints. The hope is:
@@ -190,4 +196,3 @@ The smallest useful prototype should:
 4. Train `plus_net` on V3 content VQ embeddings.
 5. Add ELPIS `is_full_symm` style loss.
 6. Report unseen-pair content-code accuracy.
-

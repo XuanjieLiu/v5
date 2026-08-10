@@ -246,7 +246,12 @@ def evaluate_loader(
     for batch in loader:
         images = batch["images"].to(v3_wrapper.device, non_blocking=True)
         numbers = batch["numbers"].to(v3_wrapper.device, non_blocking=True)
-        _, _, content_vq, target_indices, _ = v3_wrapper.encode_and_quantize(images)
+        if addition_model.uses_native_vq:
+            _, _, _, content_vq, target_indices, _ = (
+                v3_wrapper.encode_and_quantize_native(images)
+            )
+        else:
+            _, _, content_vq, target_indices, _ = v3_wrapper.encode_and_quantize(images)
         _accumulate_addition_eval(
             acc,
             addition_model=addition_model,

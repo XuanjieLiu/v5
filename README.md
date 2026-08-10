@@ -1,27 +1,35 @@
-# V5 working notes
+# V5
 
-V5 的目标：把 ELPIS 的 triplet addition data + latent symmetry constraints，接到 V3 pretrained content/style encoder 上，让模型在混合 style 的 dynamics 里仍能靠 content-level symmetry 泛化。例如只见过红色 3、绿色 5，也能在 content 语义上推出 8。
+V5 studies label-free symbolic addition over perceptual uppercase-letter inputs,
+using V3 content representations and ELPIS/S3Plus-style dynamics.
 
-当前目录主要放 V5 相关论文、代码地图和整合草图。真正的源代码仍在两个上游项目里：
+## Start Here
 
-- ELPIS / S3Plus: `../S3Plus/VQ`
-- V3: `../variance-versus-invariance`
-- Papers: `papers/ELPIS.pdf`, `papers/v3.pdf`
+- [EXPERIMENT_SUMMARY.md](EXPERIMENT_SUMMARY.md): canonical research dashboard,
+  trusted findings, active runs, and next decisions.
+- [research/directions](research/directions): detailed hypotheses, evidence, and
+  decision gates for representation, operators, joint training, and AGUSA.
+- [operation_manual/README.md](operation_manual/README.md): environment, launch,
+  resume, data generation, and artifact commands.
+- [operation_manual/CONFIG_REFERENCE.md](operation_manual/CONFIG_REFERENCE.md):
+  canonical definition of every V5 config field.
+- [evaluation.md](evaluation.md): metric and visualization semantics.
 
-阅读 ELPIS 时按需求忽略 `2.2`, `2.3`, `4.8`。正文蓝点实验对应 setting：
+## Current Priority
 
-```text
-../S3Plus/VQ/exp/2025.05.18_10vq_Zc[2]_Zs[0]_edim1_[0-20]_plus1024_1_tripleSet_Fullsymm/train_config.py
-```
+The current direction is Arithmetic-Guided Unseen-Style Adaptation (AGUSA).
+C128 hard-VQ-CE Teacher A has passed its gate. The next formal experiment is a
+matched C128 content-output Teacher B using nearest frozen source VQ with
+MSE+L1+commit, followed by OOD zero-shot and seed-0 adaptation controls.
 
-快速入口：
+## Stable References
 
-- `ELPIS_CODEMAP.md`: ELPIS 训练入口、dataset、model、loss、eval 的代码地图。
-- `V3_CODEMAP.md`: V3 encoder/decoder、V3Loss、dataloader、checkpoint 的代码地图。
-- `V5_INTEGRATION_SKETCH.md`: V5 初步拼接方案、可复用代码、待决策点。
-- Current joint framework: **Style-Synchronous Joint VQ-Plus (SSJ-VQ+)**. See `operation_manual/README.md` and `operation_manual/figures/style_synchronous_joint_vq_plus.png`.
+- [ELPIS_CODEMAP.md](ELPIS_CODEMAP.md): upstream ELPIS/S3Plus data, model, loss,
+  and evaluation map.
+- [V3_CODEMAP.md](V3_CODEMAP.md): upstream V3 model, loss, data, and checkpoint map.
+- [V5_INTEGRATION_SKETCH.md](V5_INTEGRATION_SKETCH.md): archived original design sketch.
+- [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md): archived June 2026 experiment notebook.
 
-已确认的 baseline 信号：
-
-- ELPIS 指定 Fullsymm setting 在 `PIPELINE_EVAL/all_results_summary.json` 中，20 个 sub-exp 的 `eval_set_one2n_accu` 和 `eval_set_one2one_accu` 都是 `1.0 +/- 0.0`。
-- 单个 sub-exp `1/plus_eval.txt` 后期记录中，train/eval plus accuracy、embedding consistency、matching rate、NNA score 都达到 `1.0`。
+Source projects are `../S3Plus/VQ` and `../variance-versus-invariance`. Run
+artifacts and checkpoints are intentionally excluded from git; lightweight
+evidence is collected under `experiment_records/`.

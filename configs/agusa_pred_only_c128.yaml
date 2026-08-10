@@ -1,0 +1,47 @@
+run_name: agusa_pred_only_c128_seed0
+output_root: runs
+device: cuda
+seed: 0
+adaptation_mode: pred_only
+
+v3_root: ../variance-versus-invariance
+v3_config: ../variance-versus-invariance/logs/20260807-1506__VVI-RQ1A-C128-K26-S0/config.yaml
+v3_checkpoint: ../variance-versus-invariance/logs/20260807-1506__VVI-RQ1A-C128-K26-S0/cp_best_macro_atom_purity_epoch165.pt
+source_plus_checkpoint: null
+content_dim: 128
+
+source_mapping_dir: ../data/UppercaseLetters/train
+seen_test_dir: ../data/UppercaseLetters/test
+ood_adapt_dir: ../data/UppercaseLettersOODColors/adapt
+ood_val_dir: ../data/UppercaseLettersOODColors/val
+ood_test_dir: ../data/UppercaseLettersOODColors/test
+fragment_len: 32
+mapping_max_pages: 512
+mapping_batch_size: 128
+val_max_pages: 128
+seen_test_max_pages: 0
+
+batch_size: 8
+eval_batch_size: 8
+eval_page_batch_size: 8
+num_workers: 4
+pin_memory: true
+dataloader_prefetch_factor: 2
+addition_triplets_per_page: 8
+max_steps: 10000
+eval_interval: 500
+
+encoder_learning_rate: 0.000003
+encoder_weight_decay: 0.0
+plus_loss_weight: 1.0
+plus_l1_loss_weight: 1.0
+target_grad_weight: 0.0
+target_grad_start_step: 0
+target_grad_warmup_steps: 0
+
+enforce_teacher_gate: true
+teacher_number_accuracy_min: 0.60
+teacher_code_accuracy_min: 0.50
+enforce_baseline_gate: true
+baseline_accuracy_min: 0.30
+baseline_accuracy_max: 0.90
