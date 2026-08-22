@@ -66,6 +66,24 @@ class DirectionalAdditionLossTest(unittest.TestCase):
         self.assertEqual(scheduled_target_grad_weight(0.25, 5000, 1000, 4000), 0.25)
         self.assertEqual(scheduled_target_grad_weight(0.25, 9000, 1000, 4000), 0.25)
 
+    def test_target_direction_can_use_weights_independent_of_prediction(self):
+        pred = torch.tensor([[1.0, -1.0]], requires_grad=True)
+        target = torch.tensor([[0.0, 2.0]], requires_grad=True)
+        losses = directional_addition_losses(
+            pred,
+            target,
+            mse_weight=0.0,
+            l1_weight=0.0,
+            target_grad_weight=0.1,
+            target_mse_weight=1.0,
+            target_l1_weight=1.0,
+        )
+
+        self.assertEqual(float(losses["pred_loss"]), 0.0)
+        losses["target_loss"].backward()
+        self.assertIsNone(pred.grad)
+        self.assertGreater(float(target.grad.abs().sum()), 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

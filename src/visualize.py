@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import random
 import re
 from pathlib import Path
@@ -29,15 +30,34 @@ def plot_metrics(metrics_csv: Path, output_path: Path) -> None:
         return
     steps = [int(row["step"]) for row in rows]
     fig, axes = plt.subplots(1, 3, figsize=(15, 4))
-    for key in ["train_loss", "eval_loss", "train_plus_loss", "eval_plus_loss"]:
+    for key in [
+        "train_loss",
+        "eval_loss",
+        "train_plus_loss",
+        "eval_plus_loss",
+        "canonical_table_ce",
+    ]:
         if key in rows[0]:
-            axes[0].plot(steps, [float(row[key]) for row in rows], label=key)
+            values = _metric_values(rows, key)
+            if _has_finite(values):
+                axes[0].plot(steps, values, label=key)
     axes[0].set_title("Loss")
     axes[0].set_xlabel("step")
     axes[0].legend(fontsize=8)
-    for key in ["train_number_accuracy", "eval_number_accuracy", "train_code_accuracy", "eval_code_accuracy"]:
+    for key in [
+        "train_number_accuracy",
+        "eval_number_accuracy",
+        "train_fixed_number_accuracy",
+        "eval_fixed_number_accuracy",
+        "train_code_accuracy",
+        "eval_code_accuracy",
+        "canonical_table_accuracy",
+        "canonical_table_min_target_probability",
+    ]:
         if key in rows[0]:
-            axes[1].plot(steps, [float(row[key]) for row in rows], label=key)
+            values = _metric_values(rows, key)
+            if _has_finite(values):
+                axes[1].plot(steps, values, label=key)
     axes[1].set_title("Accuracy")
     axes[1].set_xlabel("step")
     axes[1].set_ylim(0, 1.05)
@@ -77,6 +97,34 @@ def _has_finite(values: list[float]) -> bool:
     return bool(np.isfinite(np.asarray(values, dtype=float)).any())
 
 
+def _finite_metric_points(
+    steps: list[int], values: list[float]
+) -> tuple[np.ndarray, np.ndarray]:
+    step_array = np.asarray(steps, dtype=int)
+    value_array = np.asarray(values, dtype=float)
+    finite = np.isfinite(value_array)
+    return step_array[finite], value_array[finite]
+
+
+def _prepend_v3_baseline_row(metrics_csv: Path, rows: list[dict]) -> list[dict]:
+    if not rows or any(str(row.get("step")) == "0" for row in rows):
+        return rows
+    baseline_path = metrics_csv.parent / "v3_diagnostics_step_0.json"
+    if not baseline_path.is_file():
+        return rows
+    try:
+        summary = json.loads(baseline_path.read_text(encoding="utf-8"))["summary"]
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+        return rows
+    baseline = {key: None for key in rows[0]}
+    baseline["step"] = 0
+    for key in baseline:
+        if key.startswith("v3_diag_"):
+            baseline[key] = summary.get(key.removeprefix("v3_diag_"))
+    baseline["v3_diag_ran"] = True
+    return [baseline, *rows]
+
+
 def plot_v3_diagnostics(metrics_csv: Path, output_path: Path) -> None:
     if not metrics_csv.exists():
         return
@@ -84,58 +132,83 @@ def plot_v3_diagnostics(metrics_csv: Path, output_path: Path) -> None:
         rows = list(csv.DictReader(f))
     if not rows or "v3_diag_one_to_one_score" not in rows[0]:
         return
+    rows = _prepend_v3_baseline_row(metrics_csv, rows)
     steps = [int(row["step"]) for row in rows]
     panels = [
         (
-            "One-to-one mapping",
+            "A-Z semantic assignment",
             [
+                ("v3_diag_oracle_one_to_one_accuracy", "Hungarian one-to-one"),
+                ("v3_diag_macro_atom_purity", "macro atom purity"),
+                ("v3_diag_codebook_purity", "codebook purity"),
                 ("v3_diag_one_to_one_score", "one-to-one score"),
-                ("v3_diag_one_to_one_label_fraction", "unique-label fraction"),
-                ("v3_diag_unique_majority_code_fraction", "unique-code fraction"),
             ],
             (0, 1.05),
         ),
         (
-            "Letter/code purity",
+            "Code usage",
             [
-                ("v3_diag_label_majority_micro_purity", "label -> code purity"),
-                ("v3_diag_code_majority_micro_purity", "code -> label purity"),
-                ("v3_diag_label_coverage", "label coverage"),
+                ("v3_diag_active_codes", "active codes"),
+                ("v3_diag_usage_perplexity", "usage perplexity"),
+                ("v3_diag_dominant_label_coverage", "dominant-label coverage"),
             ],
-            (0, 1.05),
+            (0, None),
         ),
         (
-            "Style leakage and codebook drift",
+            "Identity and style stability",
             [
+                ("v3_diag_assignment_agreement", "assignment agreement"),
+                ("v3_mapping_majority_agreement", "majority-map agreement"),
+                ("v3_mapping_majority_agreement_au", "A-U map agreement"),
                 ("v3_diag_content_style_leakage_over_chance", "style leakage"),
+            ],
+            (0, 1.05),
+        ),
+        (
+            "Codebook drift",
+            [
                 ("v3_diag_codebook_l2_from_init", "codebook L2 from init"),
                 ("optim_codebook_l2_from_init", "optimizer codebook L2"),
             ],
             None,
         ),
         (
-            "Prediction codebook update",
+            "Encoder gradient balance",
             [
-                ("optim_pred_codebook_update_enabled", "update enabled"),
-                ("optim_pred_codebook_ema_update_weight", "EMA update weight"),
+                ("optim_v3_encoder_grad_norm", "V3 objective"),
+                ("optim_prediction_encoder_grad_norm", "a/b prediction"),
+                ("optim_target_encoder_grad_norm", "c target"),
+                ("optim_arithmetic_encoder_grad_norm", "total arithmetic"),
             ],
             None,
         ),
         (
-            "Directional addition gradients",
+            "Gradient ratio and learning rates",
             [
-                ("optim_pred_direction_loss", "prediction direction"),
-                ("optim_target_direction_loss", "target direction"),
-                ("optim_target_grad_weight", "effective target weight"),
+                ("optim_arithmetic_to_v3_encoder_grad_ratio", "arithmetic / V3 grad"),
+                ("optim_arithmetic_encoder_grad_scale", "encoder grad scale"),
+                ("optim_addition_lr", "plus LR"),
+                ("optim_v3_lr", "V3 LR"),
             ],
             None,
         ),
     ]
-    fig, axes = plt.subplots(len(panels), 1, figsize=(9, 15), sharex=True)
-    if len(panels) == 1:
-        axes = [axes]
+    fig, axes = plt.subplots(3, 2, figsize=(14, 12), sharex=True)
+    axes = axes.reshape(-1)
+    line_styles = {
+        "v3_diag_oracle_one_to_one_accuracy": {
+            "linestyle": (0, (6, 3)),
+            "linewidth": 2.8,
+            "zorder": 6,
+        },
+        "v3_diag_codebook_purity": {
+            "linestyle": ":",
+            "linewidth": 3.0,
+            "zorder": 5,
+        },
+    }
     any_plotted = False
-    for ax, (title, series, ylim) in zip(axes, panels):
+    for panel_idx, (ax, (title, series, ylim)) in enumerate(zip(axes, panels)):
         has_series = False
         for key, label in series:
             if key not in rows[0]:
@@ -143,17 +216,25 @@ def plot_v3_diagnostics(metrics_csv: Path, output_path: Path) -> None:
             values = _metric_values(rows, key)
             if not _has_finite(values):
                 continue
-            ax.plot(steps, values, marker="o", linewidth=1.8, markersize=4, label=label)
+            plot_steps, plot_values = _finite_metric_points(steps, values)
+            line_kwargs = {"linewidth": 1.8, "label": label}
+            line_kwargs.update(line_styles.get(key, {}))
+            if panel_idx >= 3:
+                line_kwargs.update({"marker": "o", "markersize": 4})
+            ax.plot(plot_steps, plot_values, **line_kwargs)
             any_plotted = True
             has_series = True
         ax.set_title(title)
         ax.set_ylabel("value")
         if ylim is not None:
             ax.set_ylim(*ylim)
+        if title in {"Encoder gradient balance", "Gradient ratio and learning rates"}:
+            ax.set_yscale("log")
         ax.grid(True, alpha=0.25)
         if has_series:
             ax.legend(fontsize=8)
-    axes[-1].set_xlabel("step")
+    for ax in axes[-2:]:
+        ax.set_xlabel("step")
     if any_plotted:
         fig.tight_layout()
         fig.savefig(output_path, dpi=160)

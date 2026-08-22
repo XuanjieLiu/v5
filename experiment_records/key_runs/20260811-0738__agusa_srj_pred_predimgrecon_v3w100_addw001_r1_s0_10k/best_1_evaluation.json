@@ -1,0 +1,282 @@
+{
+  "checkpoint": "best_1.pt",
+  "step": 3000,
+  "label_free_val_objective": 0.21676068322267383,
+  "ood_val_objective": {
+    "total_objective": 0.21676068508531898,
+    "pred_direction_objective": 0.042353891651146114,
+    "ood_self_recon_loss": 0.0,
+    "predicted_image_recon_loss": 0.17440679343417287,
+    "addition_number_accuracy": 0.49609375,
+    "addition_exact_code_accuracy": 0.4453125,
+    "addition_count": 1024,
+    "addition_unique_pair_count": 229
+  },
+  "ood_test": {
+    "au_accuracy": 0.5205543154761905,
+    "az_accuracy": 0.5346491887019231,
+    "au_correct": 22388,
+    "au_total": 43008,
+    "az_correct": 28469,
+    "az_total": 53248,
+    "unknown_prediction_count": 0,
+    "active_codes": 26,
+    "usage_perplexity": 23.584476470947266,
+    "oracle_one_to_one_accuracy": 0.5346491887019231,
+    "per_style": {
+      "cyan": {
+        "au_correct": 441,
+        "au_total": 5376,
+        "az_correct": 446,
+        "az_total": 6656,
+        "au_accuracy": 0.08203125,
+        "az_accuracy": 0.06700721153846154
+      },
+      "gold": {
+        "au_correct": 3603,
+        "au_total": 5376,
+        "az_correct": 4667,
+        "az_total": 6656,
+        "au_accuracy": 0.6702008928571429,
+        "az_accuracy": 0.701171875
+      },
+      "gray": {
+        "au_correct": 4090,
+        "au_total": 5376,
+        "az_correct": 5214,
+        "az_total": 6656,
+        "au_accuracy": 0.7607886904761905,
+        "az_accuracy": 0.7833533653846154
+      },
+      "lime": {
+        "au_correct": 4286,
+        "au_total": 5376,
+        "az_correct": 5429,
+        "az_total": 6656,
+        "au_accuracy": 0.7972470238095238,
+        "az_accuracy": 0.8156550480769231
+      },
+      "magenta": {
+        "au_correct": 2100,
+        "au_total": 5376,
+        "az_correct": 2792,
+        "az_total": 6656,
+        "au_accuracy": 0.390625,
+        "az_accuracy": 0.41947115384615385
+      },
+      "peru": {
+        "au_correct": 4556,
+        "au_total": 5376,
+        "az_correct": 5757,
+        "az_total": 6656,
+        "au_accuracy": 0.8474702380952381,
+        "az_accuracy": 0.8649338942307693
+      },
+      "pink": {
+        "au_correct": 475,
+        "au_total": 5376,
+        "az_correct": 475,
+        "az_total": 6656,
+        "au_accuracy": 0.08835565476190477,
+        "az_accuracy": 0.0713641826923077
+      },
+      "salmon": {
+        "au_correct": 2837,
+        "au_total": 5376,
+        "az_correct": 3689,
+        "az_total": 6656,
+        "au_accuracy": 0.5277157738095238,
+        "az_accuracy": 0.5542367788461539
+      }
+    }
+  },
+  "seen_test": {
+    "au_accuracy": 0.8794505494505495,
+    "az_accuracy": 0.8925295857988166,
+    "au_correct": 48018,
+    "au_total": 54600,
+    "az_correct": 60335,
+    "az_total": 67600,
+    "unknown_prediction_count": 0,
+    "active_codes": 26,
+    "usage_perplexity": 25.73987579345703,
+    "oracle_one_to_one_accuracy": 0.8925295857988166,
+    "per_style": {
+      "black": {
+        "au_correct": 5986,
+        "au_total": 6951,
+        "az_correct": 7528,
+        "az_total": 8606,
+        "au_accuracy": 0.8611710545245288,
+        "az_accuracy": 0.8747385544968627
+      },
+      "blue": {
+        "au_correct": 5910,
+        "au_total": 6825,
+        "az_correct": 7418,
+        "az_total": 8450,
+        "au_accuracy": 0.865934065934066,
+        "az_accuracy": 0.8778698224852071
+      },
+      "brown": {
+        "au_correct": 6236,
+        "au_total": 6930,
+        "az_correct": 7823,
+        "az_total": 8580,
+        "au_accuracy": 0.8998556998556999,
+        "az_accuracy": 0.9117715617715618
+      },
+      "green": {
+        "au_correct": 6336,
+        "au_total": 7014,
+        "az_correct": 7943,
+        "az_total": 8684,
+        "au_accuracy": 0.9033361847733106,
+        "az_accuracy": 0.9146706586826348
+      },
+      "orange": {
+        "au_correct": 5749,
+        "au_total": 6825,
+        "az_correct": 7265,
+        "az_total": 8450,
+        "au_accuracy": 0.8423443223443223,
+        "az_accuracy": 0.8597633136094674
+      },
+      "purple": {
+        "au_correct": 5760,
+        "au_total": 6468,
+        "az_correct": 7229,
+        "az_total": 8008,
+        "au_accuracy": 0.8905380333951762,
+        "az_accuracy": 0.9027222777222778
+      },
+      "red": {
+        "au_correct": 6103,
+        "au_total": 6930,
+        "az_correct": 7665,
+        "az_total": 8580,
+        "au_accuracy": 0.8806637806637807,
+        "az_accuracy": 0.8933566433566433
+      },
+      "teal": {
+        "au_correct": 5938,
+        "au_total": 6657,
+        "az_correct": 7464,
+        "az_total": 8242,
+        "au_accuracy": 0.8919933904161034,
+        "az_accuracy": 0.9056054355738898
+      }
+    }
+  },
+  "delta_ood_test_au": 0.0580357142857143,
+  "seen_retention_delta_au": 0.056282051282051326,
+  "encoder_drift": {
+    "max_abs": 0.005578633397817612,
+    "rms": 0.0005347158516132981,
+    "relative_l2": 0.013417990196154387
+  },
+  "decoder_drift": {
+    "max_abs": 0.005765795707702637,
+    "rms": 0.00031844948858170445,
+    "relative_l2": 0.017743743207461502
+  },
+  "codebook_drift": {
+    "max_abs": 0.19384527206420898,
+    "rms": 0.08375311801445073,
+    "relative_l2": 0.03021999483613554,
+    "mean_item_l2": 0.7705652760547483,
+    "max_item_l2": 1.884448129413666
+  },
+  "plus_max_abs_drift": 0.0,
+  "source_val": {
+    "au_accuracy": 0.8757440476190477,
+    "az_accuracy": 0.890625,
+    "au_correct": 2354,
+    "au_total": 2688,
+    "az_correct": 2964,
+    "az_total": 3328,
+    "unknown_prediction_count": 0,
+    "active_codes": 26,
+    "usage_perplexity": 25.65357780456543,
+    "oracle_one_to_one_accuracy": 0.890625,
+    "per_style": {
+      "black": {
+        "au_correct": 335,
+        "au_total": 378,
+        "az_correct": 420,
+        "az_total": 468,
+        "au_accuracy": 0.8862433862433863,
+        "az_accuracy": 0.8974358974358975
+      },
+      "blue": {
+        "au_correct": 236,
+        "au_total": 273,
+        "az_correct": 299,
+        "az_total": 338,
+        "au_accuracy": 0.8644688644688645,
+        "az_accuracy": 0.8846153846153846
+      },
+      "brown": {
+        "au_correct": 382,
+        "au_total": 441,
+        "az_correct": 482,
+        "az_total": 546,
+        "au_accuracy": 0.8662131519274376,
+        "az_accuracy": 0.8827838827838828
+      },
+      "green": {
+        "au_correct": 341,
+        "au_total": 378,
+        "az_correct": 426,
+        "az_total": 468,
+        "au_accuracy": 0.9021164021164021,
+        "az_accuracy": 0.9102564102564102
+      },
+      "orange": {
+        "au_correct": 222,
+        "au_total": 273,
+        "az_correct": 284,
+        "az_total": 338,
+        "au_accuracy": 0.8131868131868132,
+        "az_accuracy": 0.8402366863905325
+      },
+      "purple": {
+        "au_correct": 246,
+        "au_total": 273,
+        "az_correct": 308,
+        "az_total": 338,
+        "au_accuracy": 0.9010989010989011,
+        "az_accuracy": 0.9112426035502958
+      },
+      "red": {
+        "au_correct": 203,
+        "au_total": 231,
+        "az_correct": 254,
+        "az_total": 286,
+        "au_accuracy": 0.8787878787878788,
+        "az_accuracy": 0.8881118881118881
+      },
+      "teal": {
+        "au_correct": 389,
+        "au_total": 441,
+        "az_correct": 491,
+        "az_total": 546,
+        "au_accuracy": 0.8820861678004536,
+        "az_accuracy": 0.8992673992673993
+      }
+    }
+  },
+  "source_val_v3_loss": {
+    "v3_total_loss": 0.15102456929162145,
+    "v3_recon_loss": 0.15102456929162145,
+    "v3_content_loss": 0.0,
+    "v3_style_loss": 0.0,
+    "v3_sample_loss": 0.0,
+    "v3_fragment_loss": 0.0,
+    "v3_cross_batch_loss": 0.0,
+    "v3_cross_frag_loss": 0.0,
+    "v3_commit_loss": 0.0,
+    "count": 128
+  },
+  "source_assignment_agreement": 0.9203726053237915
+}

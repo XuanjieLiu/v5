@@ -180,7 +180,10 @@ Ideal:
 
 What it measures:
 
-- Maps the predicted VQ atom through a labelled majority-code probe, then compares the mapped number with `c`.
+- Re-estimates `code -> majority label` from the **current V3 state**, maps the
+  predicted atom through that current probe, then compares it with `c`.
+- Whenever the encoder or codebook is mutable, the mapping is recomputed before
+  every evaluation; a config cannot disable this refresh.
 
 Important:
 
@@ -192,6 +195,26 @@ How to read it:
 - Less strict than `code_accuracy`.
 - It can be higher than `code_accuracy` when several VQ atoms map to the same number.
 - It can also be misleading if the V3 code-to-number mapping is ambiguous.
+
+### `fixed_number_accuracy`
+
+- Decodes the same predictions with the run-start majority mapping.
+- This is an explicit atom-identity retention diagnostic, not the default
+  semantic accuracy. A gap from `number_accuracy` means the majority mapping
+  moved during training.
+
+### `v3_mapping_majority_agreement`
+
+```text
+#{source codes whose current majority label equals the initial majority label}
+---------------------------------------------------------------------------
+                  #{source codes compared}
+```
+
+- `v3_mapping_majority_agreement_au` applies the same computation to initial
+  A-U codes only.
+- These mappings are independently estimated from source pages at each eval;
+  they are not inferred from assignment agreement or codebook distance.
 
 Ideal:
 
@@ -562,6 +585,86 @@ How to read it:
 - A nonzero value is engineering evidence of an enabled path, not proof that the
   path improves symbolic recognition.
 
+### AGUSA source assignment stability
+
+#### `source_assignment_agreement`
+
+What it measures:
+
+- The fraction of a fixed source-validation fragment set whose current VQ atom
+  index is exactly the same as under the initial pretrained V3.
+- It measures atom identity stability, not merely whether letters remain
+  separable.
+
+Formula:
+
+```text
+source_assignment_agreement =
+  (1 / N) * sum_i 1[q_t(x_i) == q_0(x_i)]
+```
+
+Here `q_0` is the initial encoder-plus-codebook assignment and `q_t` is the
+assignment at the current adaptation step. The fragments and their order are
+fixed across evaluations.
+
+How to read it:
+
+- `1.0`: every measured fragment retains its original atom id.
+- A falling value means the pretrained atom identities are being reassigned.
+- It is intentionally strict: a coherent permutation of otherwise good symbols
+  counts as disagreement.
+
+#### `source_val_oracle_one_to_one_accuracy`
+
+What it measures:
+
+- Build the current code-by-letter contingency table on source validation
+  fragments, then use the Hungarian algorithm to find the best one-to-one
+  code-to-letter assignment.
+- Report the fraction of fragments classified correctly under that newly fitted
+  assignment.
+
+Formula:
+
+```text
+M[k, y] = #{i : q_t(x_i) == k and label(x_i) == y}
+pi_t = argmax_one_to_one_pi sum_k M[k, pi(k)]
+source_val_oracle_one_to_one_accuracy = sum_k M[k, pi_t(k)] / N
+```
+
+The labels are used only for this diagnostic probe and never enter adaptation
+losses or checkpoint selection.
+
+Why agreement can fall while oracle one-to-one stays high:
+
+- Suppose the initial mapping contains `A -> code 7`, but adaptation moves all A
+  fragments coherently to `code 12` while other letters also receive distinct
+  new codes. Assignment agreement marks those A fragments wrong because
+  `12 != 7`; the Hungarian probe simply learns the new permutation and can still
+  classify A correctly.
+- V3 reconstruction and VQ objectives are approximately symmetric to atom
+  permutation. Joint encoder/codebook motion can therefore preserve a separable
+  symbolic partition while changing atom identities.
+- A high oracle score with low agreement indicates mostly identity remapping. If
+  both decline, the representation is also losing semantic separability.
+
+In the 100k SRJ continuations, source oracle one-to-one remained about
+`.813/.822`, while assignment agreement fell to `.684/.630`. This is primarily
+code identity remapping, with additional semantic degradation visible in the
+lower source and seen-style recognition accuracy.
+
+Post-hoc majority-mapping audit makes the remapping explicit. The weight-30 and
+weight-100 selected checkpoints both swap the source identities of S and P,
+leaving only `24/26` source/seen code-majority identities unchanged. At 100k,
+the corresponding counts are `21/26` and `20/26`; OOD counts are `20/26` and
+`18/26`. Therefore fixed-mapping recognition is an identity-retention metric,
+not current-semantic recognition, whenever mapping agreement is below `26/26`.
+
+Future reports must include direct `code -> majority label` agreement against
+the fixed source mapping. A current-mapping or Hungarian recognition score must
+be shown beside fixed-mapping recognition so semantic improvement can be
+separated from atom permutation.
+
 ### Practical reading checklist
 
 - First check `optim_codebook_l2_from_init`.
@@ -675,23 +778,50 @@ Ideal:
 `src.adapt` writes a separate adaptation schema:
 
 - `val_objective`: label-free validation objective used for checkpoint selection.
-- `val_au_accuracy`, `val_az_accuracy`: diagnostic recognition through the fixed
-  source code-to-letter mapping; they never enter the loss.
+- `val_au_accuracy`, `val_az_accuracy`: diagnostic recognition through the
+  current source code-to-letter mapping, freshly re-estimated at each eval.
+- `val_fixed_au_accuracy`, `val_fixed_az_accuracy`: the corresponding explicit
+  run-start mapping controls. None of these diagnostics enter the loss.
 - `val_active_codes`, `val_usage_perplexity`: code-usage health on OOD pages.
 - `val_oracle_one_to_one_accuracy`: labelled oracle diagnostic, not a selection target.
+- `val_addition_number_accuracy`: the predicted atom is translated with the
+  current source mapping and compared with arithmetic target `c`.
+- `val_addition_fixed_number_accuracy`: the same prediction translated with the
+  run-start mapping; this asks whether original atom identities were retained.
+- `val_addition_exact_code_accuracy`: predicted atom id equals the current VQ
+  atom id of observed target image `x_c`. This is stricter about current atom
+  identity and can disagree with number accuracy when codes are remapped.
+- `val_addition_count`, `val_addition_unique_pair_count`: evaluated predictions
+  and covered ordered `(a,b)` pairs. Every validation uses seed `7701`, eight
+  pairs per page, and the same deterministic OOD pages, so step-wise curves are
+  directly comparable.
 - `effective_target_grad_weight`: scheduled BiFOA `c`-gradient weight.
 - `encoder_grad_norm`, `plus_grad_norm`: confirm the intended trainable/frozen paths.
-- `codebook_max_abs_drift`, `plus_max_abs_drift`: both must remain exactly zero
-  for a valid frozen-operator run.
+- `plus_max_abs_drift` must remain exactly zero for these frozen-teacher arms.
+  `codebook_max_abs_drift` may be nonzero because source replay updates the VQ
+  dictionary; `optim_ood_codebook_update_enabled` must remain zero, separating
+  source-driven dictionary motion from forbidden OOD updates.
 
 `baseline.json` evaluates OOD and seen-style pages before optimization.
 `adaptation_summary.json` stores baseline/final metrics, per-style results,
 per-page paired-bootstrap records, retention deltas, and frozen-component drift.
 OOD test is read only at step 0 and final; periodic rows use OOD validation.
 
-`vis/adaptation_curves.png` contains the label-free validation objective, OOD
-validation recognition probes, and target-gradient schedule. Pre/post confusion
-plots are diagnostics only.
+`vis/adaptation_curves.png` uses a 2-by-3 layout:
+
+1. Combined label-free validation objective and active component objectives.
+2. OOD A-U/A-Z recognition under current and fixed source mappings.
+3. OOD addition number accuracy under current/fixed mappings and exact-code accuracy.
+4. Target-gradient weight and active OOD reconstruction losses.
+5. OOD oracle one-to-one accuracy from a newly fitted Hungarian mapping.
+6. Source assignment agreement and source oracle one-to-one accuracy.
+
+Panel 2 separates current semantics from original atom identity. Panel 5 shows
+both Hungarian separability and the OOD set's current local-majority agreement
+with the fixed source semantics. Panel 3 measures the operator under both mapping
+interpretations. A healthy adaptation should improve current-mapping arithmetic
+without silently trading away fixed identity, separability, or source health.
+Missing fields in historical metrics are omitted, so old runs remain plottable.
 
 ## Checkpoint Files
 

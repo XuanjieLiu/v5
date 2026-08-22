@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 
 from .data import V3PageDataset, enumerate_int_triplets, iter_batches_forever, make_v3_page_loader
-from .eval import estimate_codebook_mapping
+from .eval import compare_code_majority_mappings, estimate_codebook_mapping
 from .plus_model import (
     AdditionModel,
     ContentPlusNet,
@@ -22,17 +23,21 @@ from .plus_model import (
 )
 from .train import (
     append_metrics,
+    build_v3_loss,
     choose_device,
+    evaluate_v3_page_loss,
+    flatten_v3_losses,
     grad_global_norm,
     resolve_path,
     resolve_v3_checkpoint,
-    sample_page_addition_batch,
+    sample_page_addition_positions,
     setup_seed,
 )
 from .v3_wrapper import FrozenV3, dump_yaml, load_yaml, save_json
 
 
 ADAPTATION_MODES = {"zero_shot", "recon_only", "pred_only", "bifoa"}
+V3_ADAPTATION_SCOPES = {"content_path", "encoder", "full_v3"}
 
 
 def sha256_file(path: str | Path) -> str:
@@ -45,6 +50,13 @@ def sha256_file(path: str | Path) -> str:
 
 def _state_snapshot(module: torch.nn.Module) -> dict[str, torch.Tensor]:
     return {name: value.detach().cpu().clone() for name, value in module.state_dict().items()}
+
+
+def _parameter_snapshot(module: torch.nn.Module) -> dict[str, torch.Tensor]:
+    return {
+        name: value.detach().cpu().clone()
+        for name, value in module.named_parameters()
+    }
 
 
 def _move_to_cpu(value):
@@ -69,6 +81,43 @@ def _max_state_drift(module: torch.nn.Module, initial: dict[str, torch.Tensor]) 
         elif not torch.equal(value.detach().cpu(), before):
             return float("inf")
     return max_drift
+
+
+def _parameter_drift_stats(
+    module: torch.nn.Module, initial: dict[str, torch.Tensor]
+) -> dict[str, float]:
+    squared_delta = 0.0
+    squared_initial = 0.0
+    count = 0
+    max_abs = 0.0
+    for name, value in module.named_parameters():
+        before = initial[name]
+        delta = value.detach().cpu() - before
+        squared_delta += float(delta.double().pow(2).sum().item())
+        squared_initial += float(before.double().pow(2).sum().item())
+        count += int(delta.numel())
+        max_abs = max(max_abs, float(delta.abs().max().item()))
+    return {
+        "max_abs": max_abs,
+        "rms": (squared_delta / max(count, 1)) ** 0.5,
+        "relative_l2": (squared_delta / max(squared_initial, 1e-24)) ** 0.5,
+    }
+
+
+def _tensor_drift_stats(value: torch.Tensor, initial: torch.Tensor) -> dict[str, float]:
+    delta = value.detach().cpu() - initial
+    flat_delta = delta.double().reshape(-1)
+    flat_initial = initial.double().reshape(-1)
+    per_item = delta.double().reshape(delta.size(0), -1).norm(dim=1)
+    return {
+        "max_abs": float(delta.abs().max().item()),
+        "rms": float(flat_delta.pow(2).mean().sqrt().item()),
+        "relative_l2": float(
+            flat_delta.norm().div(flat_initial.norm().clamp_min(1e-12)).item()
+        ),
+        "mean_item_l2": float(per_item.mean().item()),
+        "max_item_l2": float(per_item.max().item()),
+    }
 
 
 def build_teacher_addition_model(
@@ -117,37 +166,106 @@ def build_teacher_addition_model(
     return model, teacher_config, metadata
 
 
-def configure_encoder_adaptation(v3: FrozenV3) -> list[torch.nn.Parameter]:
+def load_adaptation_resume(
+    checkpoint_path: str | Path,
+    *,
+    v3: FrozenV3,
+    addition_model: AdditionModel,
+    optimizer: torch.optim.Optimizer,
+    resume_optimizer: bool,
+) -> dict:
+    checkpoint_path = resolve_path(checkpoint_path)
+    checkpoint = torch.load(checkpoint_path, map_location=v3.device)
+    if "v3_model" not in checkpoint:
+        raise ValueError(f"Adaptation checkpoint has no v3_model: {checkpoint_path}")
+    v3.model.load_state_dict(checkpoint["v3_model"])
+    if "addition_model" in checkpoint:
+        addition_model.load_state_dict(checkpoint["addition_model"])
+    if resume_optimizer:
+        if "optimizer" not in checkpoint:
+            raise ValueError(
+                f"resume_optimizer=true but checkpoint has no optimizer: {checkpoint_path}"
+            )
+        optimizer.load_state_dict(checkpoint["optimizer"])
+    return checkpoint
+
+
+def configure_v3_adaptation(
+    v3: FrozenV3,
+    addition_model: AdditionModel,
+    *,
+    scope: str,
+    train_plus: bool,
+) -> tuple[list[torch.nn.Parameter], list[torch.nn.Parameter]]:
+    if scope not in V3_ADAPTATION_SCOPES:
+        raise ValueError(
+            f"v3_adaptation_scope must be one of {sorted(V3_ADAPTATION_SCOPES)}"
+        )
     for param in v3.model.parameters():
         param.requires_grad_(False)
+    if scope == "full_v3":
+        selected = list(v3.model.parameters())
+    elif scope == "encoder":
+        selected = list(v3.model.encoder.parameters())
+    else:
+        encoder = v3.model.encoder
+        modules = (encoder.cnn_1, encoder.cnn_2, encoder.linear_1, encoder.linear_c)
+        selected = [param for module in modules for param in module.parameters()]
+    for param in selected:
+        param.requires_grad_(True)
+
+    for param in addition_model.parameters():
+        param.requires_grad_(bool(train_plus))
+    v3.model.eval()
+    addition_model.train(bool(train_plus))
+    v3_params = [param for param in v3.model.parameters() if param.requires_grad]
+    plus_params = [param for param in addition_model.parameters() if param.requires_grad]
+    if not v3_params:
+        raise ValueError("No V3 parameters were selected for adaptation.")
+    if train_plus and not plus_params:
+        raise ValueError("train_plus_during_adaptation=true but the teacher has no parameters.")
+    return v3_params, plus_params
+
+
+def configure_encoder_adaptation(v3: FrozenV3) -> list[torch.nn.Parameter]:
+    """Backward-compatible content-path selector used by older callers."""
     encoder = v3.model.encoder
-    trainable_modules = (encoder.cnn_1, encoder.cnn_2, encoder.linear_1, encoder.linear_c)
-    for module in trainable_modules:
+    for param in v3.model.parameters():
+        param.requires_grad_(False)
+    modules = (encoder.cnn_1, encoder.cnn_2, encoder.linear_1, encoder.linear_c)
+    for module in modules:
         for param in module.parameters():
             param.requires_grad_(True)
-    # Eval mode freezes all BatchNorm running statistics while preserving autograd.
     v3.model.eval()
-    params = [param for module in trainable_modules for param in module.parameters()]
-    if not params:
-        raise ValueError("No V3 encoder parameters were selected for adaptation.")
-    return params
+    return [param for module in modules for param in module.parameters()]
 
 
-def encode_with_frozen_vq_ste(
-    v3: FrozenV3, images: torch.Tensor
+def encode_with_vq_ste(
+    v3: FrozenV3,
+    images: torch.Tensor,
+    *,
+    freeze_codebook: bool,
+    ema_update_weight: float | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Encode with a fixed hard VQ value and an explicit encoder-side STE."""
+    """Encode with a hard VQ value and an explicit encoder-side STE."""
     emb_c, emb_s = v3.encode_triplet(images)
-    with torch.no_grad():
-        hard_vq, indices, _ = v3.quantize_content(
-            emb_c.detach(), freeze_codebook=True
-        )
+    hard_vq, indices, _ = v3.quantize_content(
+        emb_c.detach(),
+        freeze_codebook=freeze_codebook,
+        ema_update_weight=ema_update_weight,
+    )
     if hard_vq.shape != emb_c.shape:
         raise ValueError(
             "AGUSA v1 expects decoder-space VQ codes to match the content embedding shape."
         )
     content_vq = emb_c + (hard_vq - emb_c).detach()
     return emb_c, emb_s, content_vq, indices
+
+
+def encode_with_frozen_vq_ste(
+    v3: FrozenV3, images: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    return encode_with_vq_ste(v3, images, freeze_codebook=True)
 
 
 def make_limited_page_loader(
@@ -171,15 +289,168 @@ def make_limited_page_loader(
 
 
 @torch.no_grad()
+def collect_page_code_indices(v3: FrozenV3, loader) -> torch.Tensor:
+    was_training = v3.model.training
+    v3.model.eval()
+    indices = []
+    for batch in loader:
+        images = batch["images"].to(v3.device, non_blocking=True)
+        _, _, _, page_indices, _ = v3.encode_and_quantize(
+            images, freeze_codebook=True
+        )
+        indices.append(page_indices.reshape(-1).detach().cpu())
+    v3.model.train(was_training)
+    if not indices:
+        return torch.empty(0, dtype=torch.long)
+    return torch.cat(indices)
+
+
+def assignment_agreement(reference: torch.Tensor, current: torch.Tensor) -> float:
+    if reference.shape != current.shape:
+        raise ValueError(
+            f"Assignment shapes differ: {tuple(reference.shape)} vs {tuple(current.shape)}"
+        )
+    if reference.numel() == 0:
+        return 0.0
+    return float((reference == current).float().mean().item())
+
+
+def should_update_ood_codebook(config: dict, step: int) -> bool:
+    if not bool(config.get("ood_update_codebook", False)):
+        return False
+    start = int(config.get("ood_codebook_update_start_step", 0))
+    interval = max(int(config.get("ood_codebook_update_interval", 1)), 1)
+    return int(step) >= start and (int(step) - start) % interval == 0
+
+
+def set_source_replay_train_mode(
+    v3: FrozenV3, addition_model: AdditionModel, *, train_plus: bool
+) -> None:
+    v3.model.train()
+    addition_model.train(train_plus)
+
+
+def set_ood_adaptation_mode(
+    v3: FrozenV3,
+    addition_model: AdditionModel,
+    *,
+    train_plus: bool,
+    update_codebook: bool,
+) -> None:
+    # OOD pages must not rewrite BatchNorm statistics. The VQ module may be
+    # selectively put in train mode for an explicit EMA-update ablation.
+    v3.model.eval()
+    if update_codebook:
+        v3.model.vq.train()
+    addition_model.train(train_plus)
+
+
+@contextmanager
+def frozen_module_parameters(module: torch.nn.Module):
+    """Temporarily freeze a module while preserving gradients through its inputs."""
+    flags = [param.requires_grad for param in module.parameters()]
+    try:
+        for param in module.parameters():
+            param.requires_grad_(False)
+        yield
+    finally:
+        for param, requires_grad in zip(module.parameters(), flags):
+            param.requires_grad_(requires_grad)
+
+
+def gather_page_triplet_values(
+    page_values: torch.Tensor, positions: torch.Tensor
+) -> torch.Tensor:
+    """Gather [a,b,c] values using positions sampled within each page."""
+    page_idx = torch.arange(page_values.size(0), device=page_values.device)[:, None, None]
+    return page_values[page_idx, positions]
+
+
+def ood_self_reconstruction_loss(
+    v3: FrozenV3,
+    page_vq: torch.Tensor,
+    page_style: torch.Tensor,
+    page_images: torch.Tensor,
+) -> torch.Tensor:
+    with frozen_module_parameters(v3.model.decoder):
+        reconstructed = v3.reconstruct(page_vq, page_style.detach())
+    return F.mse_loss(reconstructed, page_images)
+
+
+def predicted_image_reconstruction_loss(
+    v3: FrozenV3,
+    pred_vq: torch.Tensor,
+    target_style: torch.Tensor,
+    target_images: torch.Tensor,
+) -> torch.Tensor:
+    with frozen_module_parameters(v3.model.decoder):
+        reconstructed = v3.reconstruct(
+            pred_vq.unsqueeze(1), target_style.detach().unsqueeze(1)
+        ).squeeze(1)
+    return F.mse_loss(reconstructed, target_images)
+
+
+def addition_accuracy_metrics(
+    pred_indices: torch.Tensor,
+    target_indices: torch.Tensor,
+    target_numbers: torch.Tensor,
+    current_code_to_label: dict[int, int],
+    fixed_code_to_label: dict[int, int] | None = None,
+) -> dict[str, int]:
+    pred_indices = pred_indices.reshape(-1).detach().cpu()
+    target_indices = target_indices.reshape(-1).detach().cpu()
+    target_numbers = target_numbers.reshape(-1).detach().cpu()
+    predicted_numbers = torch.tensor(
+        [current_code_to_label.get(int(code), -1) for code in pred_indices.tolist()],
+        dtype=torch.long,
+    )
+    fixed_mapping = (
+        current_code_to_label
+        if fixed_code_to_label is None
+        else fixed_code_to_label
+    )
+    fixed_predicted_numbers = torch.tensor(
+        [fixed_mapping.get(int(code), -1) for code in pred_indices.tolist()],
+        dtype=torch.long,
+    )
+    return {
+        "number_correct": int((predicted_numbers == target_numbers).sum().item()),
+        "fixed_number_correct": int(
+            (fixed_predicted_numbers == target_numbers).sum().item()
+        ),
+        "exact_code_correct": int((pred_indices == target_indices).sum().item()),
+        "count": int(pred_indices.numel()),
+    }
+
+
+def combine_ood_objective(
+    arithmetic,
+    self_reconstruction,
+    predicted_image_reconstruction,
+    *,
+    self_recon_weight: float,
+    predicted_image_recon_weight: float,
+):
+    return (
+        arithmetic
+        + float(self_recon_weight) * self_reconstruction
+        + float(predicted_image_recon_weight) * predicted_image_reconstruction
+    )
+
+
+@torch.no_grad()
 def evaluate_content_recognition(
     v3: FrozenV3,
     letter_dir: str | Path,
-    source_code_to_label: dict[int, int],
+    current_code_to_label: dict[int, int],
     *,
     batch_size: int,
     fragment_len: int,
     max_pages: int = 0,
+    fixed_code_to_label: dict[int, int] | None = None,
 ) -> dict:
+    was_training = v3.model.training
+    v3.model.eval()
     loader = make_limited_page_loader(
         letter_dir,
         batch_size=batch_size,
@@ -188,11 +459,18 @@ def evaluate_content_recognition(
     )
     n_codes = int(v3.model.vq.codebook.size(0))
     confusion = torch.zeros(26, 26, dtype=torch.long)
+    fixed_confusion = torch.zeros(26, 26, dtype=torch.long)
     code_label_counts = torch.zeros(n_codes, 26, dtype=torch.long)
     code_counts = torch.zeros(n_codes, dtype=torch.long)
     per_style: dict[str, dict[str, int]] = {}
     page_records: list[dict] = []
     au_total = au_correct = az_total = az_correct = unknown = 0
+    fixed_au_correct = fixed_az_correct = fixed_unknown = 0
+    fixed_mapping = (
+        current_code_to_label
+        if fixed_code_to_label is None
+        else fixed_code_to_label
+    )
     dataset = loader.dataset.dataset if isinstance(loader.dataset, Subset) else loader.dataset
     idx_to_style = {idx: name for name, idx in dataset.style_to_idx.items()}
     for batch in loader:
@@ -202,7 +480,11 @@ def evaluate_content_recognition(
         _, _, _, indices, _ = v3.encode_and_quantize(images, freeze_codebook=True)
         indices = indices.reshape(-1).detach().cpu()
         predictions = torch.tensor(
-            [source_code_to_label.get(int(code), -1) for code in indices.tolist()],
+            [current_code_to_label.get(int(code), -1) for code in indices.tolist()],
+            dtype=torch.long,
+        )
+        fixed_predictions = torch.tensor(
+            [fixed_mapping.get(int(code), -1) for code in indices.tolist()],
             dtype=torch.long,
         )
         valid = predictions >= 0
@@ -212,6 +494,10 @@ def evaluate_content_recognition(
         az_total += int(labels.numel())
         az_correct += int((predictions == labels).sum().item())
         unknown += int((~valid).sum().item())
+        fixed_valid = fixed_predictions >= 0
+        fixed_au_correct += int(((fixed_predictions == labels) & au).sum().item())
+        fixed_az_correct += int((fixed_predictions == labels).sum().item())
+        fixed_unknown += int((~fixed_valid).sum().item())
         labels_by_page = labels.reshape(images.size(0), -1)
         predictions_by_page = predictions.reshape(images.size(0), -1)
         for page_idx, page_path in enumerate(batch["page_path"]):
@@ -248,6 +534,9 @@ def evaluate_content_recognition(
                 row["au_correct"] += int(prediction == label)
             if 0 <= prediction < 26:
                 confusion[int(label), int(prediction)] += 1
+        for label, prediction in zip(labels.tolist(), fixed_predictions.tolist()):
+            if 0 <= prediction < 26:
+                fixed_confusion[int(label), int(prediction)] += 1
 
     total = int(code_counts.sum().item())
     probabilities = code_counts.float() / max(total, 1)
@@ -269,22 +558,53 @@ def evaluate_content_recognition(
         }
         for style, counts in sorted(per_style.items())
     }
-    return {
+    local_code_to_label = {
+        int(code): int(code_label_counts[code].argmax().item())
+        for code in range(n_codes)
+        if int(code_counts[code].item()) > 0
+    }
+    local_label_to_code = {
+        int(label): int(code_label_counts[:, label].argmax().item())
+        for label in range(26)
+        if int(code_label_counts[:, label].sum().item()) > 0
+    }
+    local_vs_current = compare_code_majority_mappings(
+        current_code_to_label, local_code_to_label
+    )
+    local_vs_fixed = compare_code_majority_mappings(
+        fixed_mapping, local_code_to_label
+    )
+    result = {
         "au_accuracy": au_correct / max(au_total, 1),
         "az_accuracy": az_correct / max(az_total, 1),
+        "fixed_au_accuracy": fixed_au_correct / max(au_total, 1),
+        "fixed_az_accuracy": fixed_az_correct / max(az_total, 1),
         "au_correct": au_correct,
         "au_total": au_total,
         "az_correct": az_correct,
         "az_total": az_total,
         "unknown_prediction_count": unknown,
+        "fixed_unknown_prediction_count": fixed_unknown,
         "active_codes": int((code_counts > 0).sum().item()),
         "usage_perplexity": perplexity,
         "oracle_one_to_one_accuracy": oracle_accuracy,
+        "local_majority_vs_current_source_agreement": local_vs_current[
+            "agreement"
+        ],
+        "local_majority_vs_fixed_source_agreement": local_vs_fixed["agreement"],
+        "local_majority_compared_code_count": local_vs_current[
+            "compared_code_count"
+        ],
+        "code_majority_mapping": local_code_to_label,
+        "label_majority_mapping": local_label_to_code,
         "code_counts": code_counts.tolist(),
         "per_style": per_style_metrics,
         "page_records": page_records,
         "confusion": confusion.tolist(),
+        "fixed_confusion": fixed_confusion.tolist(),
     }
+    v3.model.train(was_training)
+    return result
 
 
 @torch.no_grad()
@@ -298,9 +618,26 @@ def evaluate_adaptation_objective(
     triplets_per_page: int,
     mse_weight: float,
     l1_weight: float,
-) -> float:
-    total = 0.0
-    count = 0
+    current_code_to_label: dict[int, int],
+    fixed_code_to_label: dict[int, int] | None = None,
+    ood_self_recon_weight: float = 0.0,
+    predicted_image_recon_weight: float = 0.0,
+) -> dict[str, float | int]:
+    was_v3_training = v3.model.training
+    was_plus_training = addition_model.training
+    v3.model.eval()
+    addition_model.eval()
+    pred_total = 0.0
+    pred_count = 0
+    self_recon_total = 0.0
+    self_recon_count = 0
+    predimg_recon_total = 0.0
+    predimg_recon_count = 0
+    number_correct = 0
+    fixed_number_correct = 0
+    exact_code_correct = 0
+    addition_count = 0
+    sampled_pairs: set[tuple[int, int]] = set()
     cuda_devices = []
     if v3.device.type == "cuda":
         cuda_devices = [v3.device.index if v3.device.index is not None else torch.cuda.current_device()]
@@ -318,29 +655,101 @@ def evaluate_adaptation_objective(
                 recon = v3.reconstruct(page_vq, emb_s.detach())
                 value = F.mse_loss(recon, images)
                 batch_count = int(images.size(0))
+                self_recon_total += float(value.item()) * batch_count
+                self_recon_count += batch_count
             else:
-                content_vq, _, _ = sample_page_addition_batch(
-                    content_vq=page_vq,
-                    target_indices=page_indices,
+                sampled_triplets, positions = sample_page_addition_positions(
                     content_labels=labels,
                     triplets=triplets,
                     triplets_per_page=triplets_per_page,
                 )
-                _, pred_vq, _, _ = addition_model.plus_content(
-                    v3, content_vq[:, 0], content_vq[:, 1], freeze_codebook=True
+                gathered_content = gather_page_triplet_values(page_vq, positions).reshape(
+                    -1, 3, page_vq.size(-1)
+                )
+                gathered_indices = gather_page_triplet_values(
+                    page_indices, positions
+                ).reshape(-1, 3)
+                gathered_numbers = sampled_triplets.reshape(-1, 3)
+                _, pred_vq, pred_indices, _ = addition_model.plus_content(
+                    v3,
+                    gathered_content[:, 0],
+                    gathered_content[:, 1],
+                    freeze_codebook=True,
                 )
                 losses = directional_addition_losses(
                     pred_vq,
-                    content_vq[:, 2],
+                    gathered_content[:, 2],
                     mse_weight=mse_weight,
                     l1_weight=l1_weight,
                     target_grad_weight=0.0,
                 )
                 value = losses["pred_loss"]
-                batch_count = int(content_vq.size(0))
-            total += float(value.item()) * batch_count
-            count += batch_count
-    return total / max(count, 1)
+                batch_count = int(gathered_content.size(0))
+                pred_total += float(value.item()) * batch_count
+                pred_count += batch_count
+                accuracy = addition_accuracy_metrics(
+                    pred_indices,
+                    gathered_indices[:, 2],
+                    gathered_numbers[:, 2],
+                    current_code_to_label,
+                    fixed_code_to_label,
+                )
+                number_correct += accuracy["number_correct"]
+                fixed_number_correct += accuracy["fixed_number_correct"]
+                exact_code_correct += accuracy["exact_code_correct"]
+                addition_count += accuracy["count"]
+                sampled_pairs.update(
+                    (int(a), int(b)) for a, b in gathered_numbers[:, :2].tolist()
+                )
+
+                if float(predicted_image_recon_weight) > 0.0:
+                    gathered_images = gather_page_triplet_values(images, positions)
+                    gathered_styles = gather_page_triplet_values(emb_s, positions)
+                    predimg = predicted_image_reconstruction_loss(
+                        v3,
+                        pred_vq,
+                        gathered_styles[:, :, 2].reshape(-1, emb_s.size(-1)),
+                        gathered_images[:, :, 2].reshape(
+                            -1, *images.shape[2:]
+                        ),
+                    )
+                    predimg_recon_total += float(predimg.item()) * batch_count
+                    predimg_recon_count += batch_count
+
+                if float(ood_self_recon_weight) > 0.0:
+                    self_recon = ood_self_reconstruction_loss(
+                        v3, page_vq, emb_s, images
+                    )
+                    page_count = int(images.size(0))
+                    self_recon_total += float(self_recon.item()) * page_count
+                    self_recon_count += page_count
+    v3.model.train(was_v3_training)
+    addition_model.train(was_plus_training)
+    pred_objective = pred_total / max(pred_count, 1)
+    self_recon_objective = self_recon_total / max(self_recon_count, 1)
+    predimg_recon_objective = predimg_recon_total / max(predimg_recon_count, 1)
+    if mode == "recon_only":
+        total_objective = self_recon_objective
+    else:
+        total_objective = combine_ood_objective(
+            pred_objective,
+            self_recon_objective,
+            predimg_recon_objective,
+            self_recon_weight=ood_self_recon_weight,
+            predicted_image_recon_weight=predicted_image_recon_weight,
+        )
+    return {
+        "total_objective": total_objective,
+        "pred_direction_objective": pred_objective,
+        "ood_self_recon_loss": self_recon_objective,
+        "predicted_image_recon_loss": predimg_recon_objective,
+        "addition_number_accuracy": number_correct / max(addition_count, 1),
+        "addition_fixed_number_accuracy": fixed_number_correct
+        / max(addition_count, 1),
+        "addition_exact_code_accuracy": exact_code_correct / max(addition_count, 1),
+        "addition_count": addition_count,
+        "addition_unique_pair_count": len(sampled_pairs),
+    }
 
 
 def write_confusion(path: Path, confusion: list[list[int]], title: str) -> None:
@@ -373,17 +782,124 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
         rows = list(csv.DictReader(handle))
     if not rows:
         return
+    def values(key: str) -> list[float]:
+        result = []
+        for row in rows:
+            try:
+                result.append(float(row[key]))
+            except (KeyError, TypeError, ValueError):
+                result.append(float("nan"))
+        return result
+
     steps = [int(row["step"]) for row in rows]
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.2))
-    axes[0].plot(steps, [float(row["val_objective"]) for row in rows])
+    fig, axes_grid = plt.subplots(2, 3, figsize=(16, 8.5))
+    axes = axes_grid.reshape(-1)
+
+    axes[0].plot(steps, values("val_objective"), label="combined")
+    axes[0].plot(steps, values("val_pred_direction_objective"), label="prediction")
+    axes[0].plot(steps, values("val_ood_self_recon_loss"), label="self recon")
+    axes[0].plot(
+        steps,
+        values("val_predicted_image_recon_loss"),
+        label="predicted-image recon",
+    )
     axes[0].set_title("Label-free validation objective")
-    axes[1].plot(steps, [float(row["val_au_accuracy"]) for row in rows], label="A-U")
-    axes[1].plot(steps, [float(row["val_az_accuracy"]) for row in rows], label="A-Z")
-    axes[1].set_title("OOD validation recognition")
-    axes[1].legend()
-    axes[2].plot(steps, [float(row["effective_target_grad_weight"]) for row in rows])
-    axes[2].set_title("Target-gradient schedule")
+    axes[0].legend(fontsize=8)
+
+    axes[1].plot(steps, values("val_au_accuracy"), label="A-U current map")
+    axes[1].plot(steps, values("val_az_accuracy"), label="A-Z current map")
+    axes[1].plot(
+        steps,
+        values("val_fixed_au_accuracy"),
+        linestyle="--",
+        label="A-U fixed map",
+    )
+    axes[1].set_title("OOD recognition")
+    axes[1].set_ylim(0.0, 1.02)
+    axes[1].legend(fontsize=8)
+
+    axes[2].plot(
+        steps, values("val_addition_number_accuracy"), label="number"
+    )
+    axes[2].plot(
+        steps,
+        values("val_addition_fixed_number_accuracy"),
+        linestyle="--",
+        label="number fixed map",
+    )
+    axes[2].plot(
+        steps, values("val_addition_exact_code_accuracy"), label="exact code"
+    )
+    axes[2].set_title("OOD addition accuracy")
+    axes[2].set_ylim(0.0, 1.02)
+    axes[2].legend(fontsize=8)
+
+    axes[3].plot(
+        steps,
+        values("optim_target_direction_loss"),
+        label="target direction",
+    )
+    axes[3].plot(
+        steps,
+        values("optim_weighted_ood_self_recon_loss"),
+        label="self recon",
+    )
+    axes[3].plot(
+        steps,
+        values("optim_weighted_predicted_image_recon_loss"),
+        label="predicted-image recon",
+    )
+    schedule_axis = axes[3].twinx()
+    schedule_axis.plot(
+        steps,
+        values("effective_target_grad_weight"),
+        color="black",
+        linestyle="--",
+        label="target weight",
+    )
+    schedule_axis.set_ylabel("Target weight")
+    axes[3].set_title("OOD auxiliary losses and schedule")
+    lines, labels = axes[3].get_legend_handles_labels()
+    schedule_lines, schedule_labels = schedule_axis.get_legend_handles_labels()
+    axes[3].legend(lines + schedule_lines, labels + schedule_labels, fontsize=7)
+
+    axes[4].plot(
+        steps,
+        values("val_oracle_one_to_one_accuracy"),
+        label="OOD oracle one-to-one",
+    )
+    axes[4].plot(
+        steps,
+        values("val_local_majority_vs_fixed_source_agreement"),
+        label="local majority vs fixed source",
+    )
+    axes[4].set_title("OOD representation separability")
+    axes[4].set_ylim(0.0, 1.02)
+    axes[4].legend(fontsize=8)
+
+    source_health_series = [
+        ("source_assignment_agreement", "assignment agreement"),
+        ("source_val_oracle_one_to_one_accuracy", "oracle one-to-one"),
+        ("source_mapping_majority_agreement", "majority-map agreement"),
+    ]
+    source_health_plotted = False
+    for key, label in source_health_series:
+        if key not in rows[0]:
+            continue
+        series = values(key)
+        if not np.isfinite(np.asarray(series, dtype=float)).any():
+            continue
+        axes[5].plot(steps, series, label=label)
+        source_health_plotted = True
+    if source_health_plotted:
+        axes[5].set_title("Source representation health")
+        axes[5].set_ylim(0.0, 1.02)
+        axes[5].legend(fontsize=8)
+    else:
+        axes[5].set_visible(False)
     for axis in axes:
+        if not axis.get_visible():
+            continue
         axis.set_xlabel("Step")
         axis.grid(alpha=0.25)
     fig.tight_layout()
@@ -395,14 +911,57 @@ def _flatten_content(prefix: str, payload: dict) -> dict:
     return {
         f"{prefix}_au_accuracy": payload["au_accuracy"],
         f"{prefix}_az_accuracy": payload["az_accuracy"],
+        f"{prefix}_fixed_au_accuracy": payload["fixed_au_accuracy"],
+        f"{prefix}_fixed_az_accuracy": payload["fixed_az_accuracy"],
         f"{prefix}_active_codes": payload["active_codes"],
         f"{prefix}_usage_perplexity": payload["usage_perplexity"],
         f"{prefix}_oracle_one_to_one_accuracy": payload["oracle_one_to_one_accuracy"],
+        f"{prefix}_local_majority_vs_current_source_agreement": payload[
+            "local_majority_vs_current_source_agreement"
+        ],
+        f"{prefix}_local_majority_vs_fixed_source_agreement": payload[
+            "local_majority_vs_fixed_source_agreement"
+        ],
+    }
+
+
+def _compact_content_evaluation(payload: dict) -> dict:
+    omitted = {
+        "code_counts",
+        "confusion",
+        "fixed_confusion",
+        "page_records",
+        "code_majority_mapping",
+        "label_majority_mapping",
+    }
+    return {key: value for key, value in payload.items() if key not in omitted}
+
+
+def estimate_adaptation_source_mapping(v3: FrozenV3, config: dict) -> dict:
+    """Estimate the source code majority mapping for the current V3 state."""
+    return estimate_codebook_mapping(
+        v3,
+        resolve_path(config["source_mapping_dir"]),
+        batch_size=int(config.get("mapping_batch_size", 128)),
+        fragment_len=int(config["fragment_len"]),
+        max_pages=int(config["mapping_max_pages"]),
+    )
+
+
+def mapping_to_int_labels(mapping: dict) -> dict[int, int]:
+    return {
+        int(code): int(label)
+        for code, label in mapping["code_to_label"].items()
     }
 
 
 def adapt(config: dict) -> Path:
     config = dict(config)
+    config.setdefault("ood_self_recon_loss_weight", 0.0)
+    config.setdefault("predicted_image_recon_loss_weight", 0.0)
+    for key in ("ood_self_recon_loss_weight", "predicted_image_recon_loss_weight"):
+        if float(config[key]) < 0.0:
+            raise ValueError(f"{key} must be non-negative.")
     setup_seed(int(config["seed"]))
     device = choose_device(str(config.get("device", "cuda")))
     mode = str(config["adaptation_mode"])
@@ -412,6 +971,22 @@ def adapt(config: dict) -> Path:
         raise ValueError("pred_only requires target_grad_weight: 0.0")
     if mode == "bifoa" and float(config.get("target_grad_weight", 0.0)) <= 0.0:
         raise ValueError("bifoa requires target_grad_weight > 0")
+    source_replay_enabled = bool(config.get("source_replay_enabled", False))
+    adaptation_scope = str(config.get("v3_adaptation_scope", "content_path"))
+    train_plus = bool(config.get("train_plus_during_adaptation", False))
+    if adaptation_scope not in V3_ADAPTATION_SCOPES:
+        raise ValueError(
+            f"v3_adaptation_scope must be one of {sorted(V3_ADAPTATION_SCOPES)}"
+        )
+    if source_replay_enabled and not config.get("source_replay_train_dir"):
+        raise ValueError("source_replay_enabled=true requires source_replay_train_dir.")
+    if source_replay_enabled and not config.get("source_replay_val_dir"):
+        raise ValueError("source_replay_enabled=true requires source_replay_val_dir.")
+    if mode == "zero_shot" and (source_replay_enabled or train_plus):
+        raise ValueError("zero_shot cannot enable source replay or train the plus-net.")
+    resume_checkpoint_path = config.get("resume_checkpoint")
+    if resume_checkpoint_path and mode == "zero_shot":
+        raise ValueError("zero_shot cannot resume an adaptation optimizer state.")
 
     run_dir = resolve_path(config["output_root"]) / str(config["run_name"])
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -455,22 +1030,38 @@ def adapt(config: dict) -> Path:
             "resolved_v3_checkpoint": str(v3_checkpoint_path),
             "resolved_v3_checkpoint_sha256": sha256_file(v3_checkpoint_path),
             "resolved_teacher": teacher_metadata,
+            "resolved_resume_checkpoint": (
+                str(resolve_path(resume_checkpoint_path))
+                if resume_checkpoint_path
+                else None
+            ),
         }
     )
     dump_yaml(config, run_dir / "config.yaml")
 
-    mapping = estimate_codebook_mapping(
-        v3,
-        resolve_path(config["source_mapping_dir"]),
-        batch_size=int(config.get("mapping_batch_size", 128)),
-        fragment_len=int(config["fragment_len"]),
-        max_pages=int(config["mapping_max_pages"]),
+    fixed_source_mapping = estimate_adaptation_source_mapping(v3, config)
+    save_json(fixed_source_mapping, run_dir / "source_code_to_letter_mapping.json")
+    save_json(
+        fixed_source_mapping,
+        run_dir / "source_code_to_letter_mapping_initial.json",
     )
-    save_json(mapping, run_dir / "source_code_to_letter_mapping.json")
-    source_code_to_label = {int(code): int(label) for code, label in mapping["code_to_label"].items()}
+    fixed_source_code_to_label = mapping_to_int_labels(fixed_source_mapping)
+    current_source_mapping = fixed_source_mapping
+    current_source_code_to_label = dict(fixed_source_code_to_label)
+
+    triplets = torch.tensor(
+        enumerate_int_triplets(0, 20), dtype=torch.long, device=device
+    )
+    val_loader = make_limited_page_loader(
+        config["ood_val_dir"],
+        batch_size=int(config["eval_page_batch_size"]),
+        fragment_len=int(config["fragment_len"]),
+        max_pages=int(config.get("val_max_pages", 0)),
+    )
 
     recognition_kwargs = {
-        "source_code_to_label": source_code_to_label,
+        "current_code_to_label": current_source_code_to_label,
+        "fixed_code_to_label": fixed_source_code_to_label,
         "batch_size": int(config["eval_batch_size"]),
         "fragment_len": int(config["fragment_len"]),
     }
@@ -478,7 +1069,10 @@ def adapt(config: dict) -> Path:
         v3, config["ood_val_dir"], max_pages=int(config.get("val_max_pages", 0)), **recognition_kwargs
     )
     baseline_ood_test = evaluate_content_recognition(
-        v3, config["ood_test_dir"], max_pages=0, **recognition_kwargs
+        v3,
+        config["ood_test_dir"],
+        max_pages=int(config.get("ood_test_max_pages", 0)),
+        **recognition_kwargs,
     )
     baseline_seen_test = evaluate_content_recognition(
         v3,
@@ -491,11 +1085,39 @@ def adapt(config: dict) -> Path:
         "ood_test": baseline_ood_test,
         "seen_test": baseline_seen_test,
     }
+    baseline["ood_val_objective"] = evaluate_adaptation_objective(
+        v3,
+        addition_model,
+        val_loader,
+        triplets,
+        mode=mode,
+        triplets_per_page=int(config["addition_triplets_per_page"]),
+        mse_weight=float(config["plus_loss_weight"]),
+        l1_weight=float(config["plus_l1_loss_weight"]),
+        current_code_to_label=current_source_code_to_label,
+        fixed_code_to_label=fixed_source_code_to_label,
+        ood_self_recon_weight=float(config["ood_self_recon_loss_weight"]),
+        predicted_image_recon_weight=float(
+            config["predicted_image_recon_loss_weight"]
+        ),
+    )
+    if source_replay_enabled:
+        baseline["source_val"] = evaluate_content_recognition(
+            v3,
+            config["source_replay_val_dir"],
+            max_pages=int(config.get("source_replay_val_max_pages", 0)),
+            **recognition_kwargs,
+        )
     save_json(baseline, run_dir / "baseline.json")
     write_confusion(
         run_dir / "vis" / "ood_confusion_baseline.png",
         baseline_ood_test["confusion"],
-        "AGUSA OOD baseline",
+        "AGUSA OOD baseline (current mapping)",
+    )
+    write_confusion(
+        run_dir / "vis" / "ood_confusion_baseline_fixed.png",
+        baseline_ood_test["fixed_confusion"],
+        "AGUSA OOD baseline (fixed mapping)",
     )
     if bool(config.get("enforce_baseline_gate", True)) and mode != "zero_shot":
         baseline_acc = float(baseline_ood_test["au_accuracy"])
@@ -517,12 +1139,39 @@ def adapt(config: dict) -> Path:
         save_json(summary, run_dir / "adaptation_summary.json")
         return run_dir
 
-    trainable_params = configure_encoder_adaptation(v3)
-    optimizer = torch.optim.AdamW(
-        trainable_params,
-        lr=float(config["encoder_learning_rate"]),
-        weight_decay=float(config.get("encoder_weight_decay", 0.0)),
+    initial_encoder = _parameter_snapshot(v3.model.encoder)
+    initial_decoder = _parameter_snapshot(v3.model.decoder)
+    initial_codebook = v3.model.vq.codebook.detach().cpu().clone()
+    initial_plus = _state_snapshot(addition_model)
+    initial_plus_params = _parameter_snapshot(addition_model)
+    v3_params, plus_params = configure_v3_adaptation(
+        v3,
+        addition_model,
+        scope=adaptation_scope,
+        train_plus=train_plus,
     )
+    optimizer_groups = [
+        {
+            "name": "v3",
+            "params": v3_params,
+            "lr": float(
+                config.get("v3_adaptation_learning_rate", config["encoder_learning_rate"])
+            ),
+            "weight_decay": float(
+                config.get("v3_adaptation_weight_decay", config.get("encoder_weight_decay", 0.0))
+            ),
+        }
+    ]
+    if plus_params:
+        optimizer_groups.append(
+            {
+                "name": "plus",
+                "params": plus_params,
+                "lr": float(config.get("plus_adaptation_learning_rate", 1e-5)),
+                "weight_decay": float(config.get("plus_adaptation_weight_decay", 0.0)),
+            }
+        )
+    optimizer = torch.optim.AdamW(optimizer_groups)
     train_loader = make_v3_page_loader(
         resolve_path(config["ood_adapt_dir"]),
         batch_size=int(config["batch_size"]),
@@ -535,49 +1184,154 @@ def adapt(config: dict) -> Path:
         pin_memory=bool(config.get("pin_memory", False)),
         prefetch_factor=config.get("dataloader_prefetch_factor"),
     )
-    val_loader = make_limited_page_loader(
-        config["ood_val_dir"],
-        batch_size=int(config["eval_page_batch_size"]),
-        fragment_len=int(config["fragment_len"]),
-        max_pages=int(config.get("val_max_pages", 0)),
-    )
     train_iter = iter_batches_forever(train_loader)
-    triplets = torch.tensor(
-        enumerate_int_triplets(0, 20), dtype=torch.long, device=device
-    )
-    initial_codebook = v3.model.vq.codebook.detach().cpu().clone()
-    initial_plus = _state_snapshot(addition_model)
+    source_train_iter = None
+    source_val_loader = None
+    source_reference_indices = None
+    v3_loss_fn = None
+    if source_replay_enabled:
+        source_train_loader = make_v3_page_loader(
+            resolve_path(config["source_replay_train_dir"]),
+            batch_size=int(config.get("source_replay_batch_size", config["batch_size"])),
+            fragment_len=int(config["fragment_len"]),
+            n_fragments=26,
+            deterministic=False,
+            sample_seed=int(config["seed"]) + 100003,
+            shuffle=True,
+            num_workers=int(config["num_workers"]),
+            pin_memory=bool(config.get("pin_memory", False)),
+            prefetch_factor=config.get("dataloader_prefetch_factor"),
+        )
+        source_train_iter = iter_batches_forever(source_train_loader)
+        source_val_loader = make_limited_page_loader(
+            config["source_replay_val_dir"],
+            batch_size=int(config.get("source_replay_eval_batch_size", config["eval_page_batch_size"])),
+            fragment_len=int(config["fragment_len"]),
+            max_pages=int(config.get("source_replay_val_max_pages", 0)),
+        )
+        v3_loss_fn = build_v3_loss(v3)
+        source_reference_indices = collect_page_code_indices(v3, source_val_loader)
+        baseline["source_val_v3_loss"] = evaluate_v3_page_loss(
+            v3, v3_loss_fn, source_val_loader
+        )
+        baseline["source_assignment_agreement"] = 1.0
+        save_json(baseline, run_dir / "baseline.json")
+    start_step = 0
+    if resume_checkpoint_path:
+        resume_state = load_adaptation_resume(
+            resume_checkpoint_path,
+            v3=v3,
+            addition_model=addition_model,
+            optimizer=optimizer,
+            resume_optimizer=bool(config.get("resume_optimizer", True)),
+        )
+        start_step = int(resume_state.get("step", 0))
+        if start_step <= 0:
+            raise ValueError("Resume checkpoint must contain a positive training step.")
+        checkpoint_run_name = str(resume_state.get("config", {}).get("run_name", ""))
+        if checkpoint_run_name and checkpoint_run_name != str(config["run_name"]):
+            raise ValueError(
+                "Resume checkpoint run_name does not match the requested run: "
+                f"{checkpoint_run_name!r} != {config['run_name']!r}"
+            )
+        config["resume_start_step"] = start_step
+        dump_yaml(config, run_dir / "config.yaml")
+        print(
+            f"Resumed adaptation from {resolve_path(resume_checkpoint_path)} "
+            f"at step {start_step}."
+        )
     metrics_csv = run_dir / "metrics.csv"
     metrics_jsonl = run_dir / "metrics.jsonl"
     best_value = float("inf")
+    best_checkpoint_path = run_dir / "best_1.pt"
+    if resume_checkpoint_path and best_checkpoint_path.exists():
+        best_state = torch.load(best_checkpoint_path, map_location="cpu")
+        best_value = float(best_state.get("val_objective", float("inf")))
     max_steps = int(config["max_steps"])
+    if max_steps <= start_step:
+        raise ValueError(
+            f"max_steps={max_steps} must be greater than resume step {start_step}."
+        )
     eval_interval = int(config["eval_interval"])
 
-    for step in range(1, max_steps + 1):
-        v3.model.eval()
-        addition_model.eval()
+    for step in range(start_step + 1, max_steps + 1):
+        optimizer.zero_grad(set_to_none=True)
+        zero = torch.zeros((), device=device)
+        source_losses = None
+        source_grad_norm = 0.0
+        weighted_source_loss_value = 0.0
+        if source_replay_enabled:
+            set_source_replay_train_mode(v3, addition_model, train_plus=train_plus)
+            source_batch = next(source_train_iter)
+            source_images = source_batch["images"].to(device, non_blocking=True)
+            outputs, source_emb_c, source_vq, _, source_commit, source_emb_s = v3.model(
+                source_images,
+                freeze_codebook=not bool(config.get("source_update_codebook", True)),
+            )
+            source_losses = v3_loss_fn.compute_loss(
+                outputs,
+                source_emb_c,
+                source_vq,
+                source_commit,
+                source_emb_s,
+                source_images,
+            )
+            weighted_source_loss = (
+                float(config.get("source_v3_loss_weight", 1.0))
+                * source_losses["total_loss"]
+            )
+            weighted_source_loss.backward()
+            weighted_source_loss_value = float(weighted_source_loss.detach().item())
+            source_grad_norm = grad_global_norm(v3_params)
+
+        ood_codebook_update_enabled = should_update_ood_codebook(config, step)
+        set_ood_adaptation_mode(
+            v3,
+            addition_model,
+            train_plus=train_plus,
+            update_codebook=ood_codebook_update_enabled,
+        )
         batch = next(train_iter)
         images = batch["images"].to(device, non_blocking=True)
         labels = batch["content_labels"].to(device, non_blocking=True)
-        emb_c, emb_s, page_vq, page_indices = encode_with_frozen_vq_ste(v3, images)
-        zero = torch.zeros((), device=device)
+        ood_ema_weight = (
+            float(config.get("ood_codebook_ema_update_weight", 1.0))
+            if ood_codebook_update_enabled
+            else None
+        )
+        emb_c, emb_s, page_vq, page_indices = encode_with_vq_ste(
+            v3,
+            images,
+            freeze_codebook=not ood_codebook_update_enabled,
+            ema_update_weight=ood_ema_weight,
+        )
         pred_mse = pred_l1 = target_mse = target_l1 = zero
+        recon_loss = zero
+        ood_self_recon_loss = zero
+        predicted_image_recon_loss_value = zero
+        weighted_ood_self_recon_loss = zero
+        weighted_predicted_image_recon_loss = zero
         effective_target_weight = 0.0
         if mode == "recon_only":
             recon = v3.reconstruct(page_vq, emb_s.detach())
-            loss = F.mse_loss(recon, images)
-            recon_loss = loss
+            recon_loss = F.mse_loss(recon, images)
+            arithmetic_loss = zero
             pred_direction_loss = target_direction_loss = zero
+            loss = recon_loss
         else:
-            content_vq, _, _ = sample_page_addition_batch(
-                content_vq=page_vq,
-                target_indices=page_indices,
+            sampled_triplets, positions = sample_page_addition_positions(
                 content_labels=labels,
                 triplets=triplets,
                 triplets_per_page=int(config["addition_triplets_per_page"]),
             )
+            gathered_content = gather_page_triplet_values(page_vq, positions)
+            content_vq = gathered_content.reshape(-1, 3, page_vq.size(-1))
             _, pred_vq, _, _ = addition_model.plus_content(
-                v3, content_vq[:, 0], content_vq[:, 1], freeze_codebook=True
+                v3,
+                content_vq[:, 0],
+                content_vq[:, 1],
+                freeze_codebook=not ood_codebook_update_enabled,
+                ema_update_weight=ood_ema_weight,
             )
             if mode == "bifoa":
                 effective_target_weight = scheduled_target_grad_weight(
@@ -599,17 +1353,86 @@ def adapt(config: dict) -> Path:
             target_l1 = losses["target_l1"]
             pred_direction_loss = losses["pred_loss"]
             target_direction_loss = losses["target_loss"]
-            loss = pred_direction_loss + target_direction_loss
-            recon_loss = zero
+            arithmetic_loss = pred_direction_loss + target_direction_loss
 
-        optimizer.zero_grad(set_to_none=True)
+            ood_self_recon_weight = float(config["ood_self_recon_loss_weight"])
+            if ood_self_recon_weight > 0.0:
+                ood_self_recon_loss = ood_self_reconstruction_loss(
+                    v3, page_vq, emb_s, images
+                )
+                weighted_ood_self_recon_loss = (
+                    ood_self_recon_weight * ood_self_recon_loss
+                )
+
+            predicted_image_recon_weight = float(
+                config["predicted_image_recon_loss_weight"]
+            )
+            if predicted_image_recon_weight > 0.0:
+                gathered_styles = gather_page_triplet_values(emb_s, positions)
+                gathered_images = gather_page_triplet_values(images, positions)
+                predicted_image_recon_loss_value = predicted_image_reconstruction_loss(
+                    v3,
+                    pred_vq,
+                    gathered_styles[:, :, 2].reshape(-1, emb_s.size(-1)),
+                    gathered_images[:, :, 2].reshape(-1, *images.shape[2:]),
+                )
+                weighted_predicted_image_recon_loss = (
+                    predicted_image_recon_weight * predicted_image_recon_loss_value
+                )
+            loss = combine_ood_objective(
+                arithmetic_loss,
+                ood_self_recon_loss,
+                predicted_image_recon_loss_value,
+                self_recon_weight=ood_self_recon_weight,
+                predicted_image_recon_weight=predicted_image_recon_weight,
+            )
+
         loss.backward()
-        encoder_grad_norm = grad_global_norm(trainable_params)
+        encoder_grad_norm = grad_global_norm(
+            param for param in v3.model.encoder.parameters() if param.requires_grad
+        )
+        decoder_grad_norm = grad_global_norm(
+            param for param in v3.model.decoder.parameters() if param.requires_grad
+        )
+        combined_v3_grad_norm = grad_global_norm(v3_params)
         plus_grad_norm = grad_global_norm(addition_model.parameters())
         optimizer.step()
+        weighted_arithmetic_loss_value = float(arithmetic_loss.detach().item())
+        weighted_self_recon_value = float(weighted_ood_self_recon_loss.detach().item())
+        weighted_predimg_recon_value = float(
+            weighted_predicted_image_recon_loss.detach().item()
+        )
+        total_loss_value = (
+            weighted_source_loss_value
+            + float(loss.detach().item())
+        )
 
         if step == 1 or step % eval_interval == 0 or step == max_steps:
-            val_objective = evaluate_adaptation_objective(
+            v3.model.eval()
+            addition_model.eval()
+            current_source_mapping = estimate_adaptation_source_mapping(v3, config)
+            current_source_code_to_label.clear()
+            current_source_code_to_label.update(
+                mapping_to_int_labels(current_source_mapping)
+            )
+            save_json(
+                current_source_mapping,
+                run_dir / "source_code_to_letter_mapping_current.json",
+            )
+            save_json(
+                current_source_mapping,
+                run_dir / f"source_code_to_letter_mapping_step_{step}.json",
+            )
+            source_mapping_agreement = compare_code_majority_mappings(
+                fixed_source_code_to_label,
+                current_source_code_to_label,
+            )
+            source_mapping_agreement_au = compare_code_majority_mappings(
+                fixed_source_code_to_label,
+                current_source_code_to_label,
+                label_max=20,
+            )
+            val_objective_metrics = evaluate_adaptation_objective(
                 v3,
                 addition_model,
                 val_loader,
@@ -618,20 +1441,36 @@ def adapt(config: dict) -> Path:
                 triplets_per_page=int(config["addition_triplets_per_page"]),
                 mse_weight=float(config["plus_loss_weight"]),
                 l1_weight=float(config["plus_l1_loss_weight"]),
+                current_code_to_label=current_source_code_to_label,
+                fixed_code_to_label=fixed_source_code_to_label,
+                ood_self_recon_weight=float(config["ood_self_recon_loss_weight"]),
+                predicted_image_recon_weight=float(
+                    config["predicted_image_recon_loss_weight"]
+                ),
             )
+            val_objective = float(val_objective_metrics["total_objective"])
             val_recognition = evaluate_content_recognition(
                 v3,
                 config["ood_val_dir"],
                 max_pages=int(config.get("val_max_pages", 0)),
                 **recognition_kwargs,
             )
-            codebook_drift = float(
-                (v3.model.vq.codebook.detach().cpu() - initial_codebook).abs().max().item()
-            )
+            encoder_drift = _parameter_drift_stats(v3.model.encoder, initial_encoder)
+            decoder_drift = _parameter_drift_stats(v3.model.decoder, initial_decoder)
+            codebook_drift = _tensor_drift_stats(v3.model.vq.codebook, initial_codebook)
+            plus_drift_stats = _parameter_drift_stats(addition_model, initial_plus_params)
             plus_drift = _max_state_drift(addition_model, initial_plus)
             row = {
                 "step": step,
-                "optim_loss": float(loss.item()),
+                "optim_loss": total_loss_value,
+                "optim_weighted_source_v3_loss": weighted_source_loss_value,
+                "optim_weighted_arithmetic_loss": weighted_arithmetic_loss_value,
+                "optim_ood_self_recon_loss": float(ood_self_recon_loss.item()),
+                "optim_weighted_ood_self_recon_loss": weighted_self_recon_value,
+                "optim_predicted_image_recon_loss": float(
+                    predicted_image_recon_loss_value.item()
+                ),
+                "optim_weighted_predicted_image_recon_loss": weighted_predimg_recon_value,
                 "optim_pred_mse_loss": float(pred_mse.item()),
                 "optim_pred_l1_loss": float(pred_l1.item()),
                 "optim_pred_direction_loss": float(pred_direction_loss.item()),
@@ -640,21 +1479,96 @@ def adapt(config: dict) -> Path:
                 "optim_target_direction_loss": float(target_direction_loss.item()),
                 "optim_recon_loss": float(recon_loss.item()),
                 "effective_target_grad_weight": effective_target_weight,
+                "optim_ood_codebook_update_enabled": float(ood_codebook_update_enabled),
+                "optim_ood_codebook_ema_update_weight": float(ood_ema_weight or 0.0),
+                "source_grad_norm": source_grad_norm,
                 "encoder_grad_norm": encoder_grad_norm,
+                "decoder_grad_norm": decoder_grad_norm,
+                "combined_v3_grad_norm": combined_v3_grad_norm,
                 "plus_grad_norm": plus_grad_norm,
-                "codebook_max_abs_drift": codebook_drift,
+                "encoder_max_abs_drift": encoder_drift["max_abs"],
+                "encoder_rms_from_init": encoder_drift["rms"],
+                "encoder_relative_l2_from_init": encoder_drift["relative_l2"],
+                "decoder_max_abs_drift": decoder_drift["max_abs"],
+                "decoder_rms_from_init": decoder_drift["rms"],
+                "decoder_relative_l2_from_init": decoder_drift["relative_l2"],
+                "codebook_max_abs_drift": codebook_drift["max_abs"],
+                "codebook_rms_from_init": codebook_drift["rms"],
+                "codebook_relative_l2_from_init": codebook_drift["relative_l2"],
+                "codebook_mean_l2_from_init": codebook_drift["mean_item_l2"],
+                "codebook_max_l2_from_init": codebook_drift["max_item_l2"],
                 "plus_max_abs_drift": plus_drift,
+                "plus_rms_from_init": plus_drift_stats["rms"],
+                "plus_relative_l2_from_init": plus_drift_stats["relative_l2"],
                 "val_objective": val_objective,
+                "val_pred_direction_objective": val_objective_metrics[
+                    "pred_direction_objective"
+                ],
+                "val_ood_self_recon_loss": val_objective_metrics[
+                    "ood_self_recon_loss"
+                ],
+                "val_predicted_image_recon_loss": val_objective_metrics[
+                    "predicted_image_recon_loss"
+                ],
+                "val_addition_number_accuracy": val_objective_metrics[
+                    "addition_number_accuracy"
+                ],
+                "val_addition_fixed_number_accuracy": val_objective_metrics[
+                    "addition_fixed_number_accuracy"
+                ],
+                "val_addition_exact_code_accuracy": val_objective_metrics[
+                    "addition_exact_code_accuracy"
+                ],
+                "val_addition_count": val_objective_metrics["addition_count"],
+                "val_addition_unique_pair_count": val_objective_metrics[
+                    "addition_unique_pair_count"
+                ],
+                "source_mapping_majority_agreement": source_mapping_agreement[
+                    "agreement"
+                ],
+                "source_mapping_matching_code_count": source_mapping_agreement[
+                    "matching_code_count"
+                ],
+                "source_mapping_compared_code_count": source_mapping_agreement[
+                    "compared_code_count"
+                ],
+                "source_mapping_majority_agreement_au": source_mapping_agreement_au[
+                    "agreement"
+                ],
                 **_flatten_content("val", val_recognition),
             }
+            if source_replay_enabled:
+                source_val_losses = evaluate_v3_page_loss(
+                    v3, v3_loss_fn, source_val_loader
+                )
+                source_val_recognition = evaluate_content_recognition(
+                    v3,
+                    config["source_replay_val_dir"],
+                    max_pages=int(config.get("source_replay_val_max_pages", 0)),
+                    **recognition_kwargs,
+                )
+                source_current_indices = collect_page_code_indices(v3, source_val_loader)
+                row.update(flatten_v3_losses("optim_source", source_losses))
+                row.update(
+                    {
+                        f"source_val_{key}": value
+                        for key, value in source_val_losses.items()
+                    }
+                )
+                row.update(_flatten_content("source_val", source_val_recognition))
+                row["source_assignment_agreement"] = assignment_agreement(
+                    source_reference_indices, source_current_indices
+                )
             append_metrics(metrics_csv, metrics_jsonl, row)
             state = _move_to_cpu({
                 "step": step,
                 "v3_model": v3.model.state_dict(),
+                "addition_model": addition_model.state_dict(),
                 "optimizer": optimizer.state_dict(),
                 "config": config,
                 "val_objective": val_objective,
                 "teacher": teacher_metadata,
+                "resumed_from": config.get("resolved_resume_checkpoint"),
             })
             torch.save(state, run_dir / "latest.pt")
             if val_objective < best_value:
@@ -662,16 +1576,35 @@ def adapt(config: dict) -> Path:
                 torch.save(state, run_dir / "best_1.pt")
             write_adaptation_curves(metrics_csv, run_dir / "vis" / "adaptation_curves.png")
             print(
-                f"step={step} mode={mode} loss={loss.item():.6f} "
+                f"step={step} mode={mode} loss={total_loss_value:.6f} "
+                f"source={weighted_source_loss_value:.6f} "
+                f"arithmetic={weighted_arithmetic_loss_value:.6f} "
+                f"self_recon={weighted_self_recon_value:.6f} "
+                f"predimg_recon={weighted_predimg_recon_value:.6f} "
                 f"val_objective={val_objective:.6f} "
                 f"val_au_acc={val_recognition['au_accuracy']:.4f} "
+                f"val_add_num={float(val_objective_metrics['addition_number_accuracy']):.4f} "
                 f"target_w={effective_target_weight:.4f} "
                 f"encoder_grad={encoder_grad_norm:.4f} "
-                f"plus_drift={plus_drift:.3g} codebook_drift={codebook_drift:.3g}"
+                f"plus_drift={plus_drift:.3g} "
+                f"codebook_drift={codebook_drift['mean_item_l2']:.3g}"
             )
 
+    current_source_mapping = estimate_adaptation_source_mapping(v3, config)
+    current_source_code_to_label.clear()
+    current_source_code_to_label.update(mapping_to_int_labels(current_source_mapping))
+    save_json(
+        current_source_mapping,
+        run_dir / "source_code_to_letter_mapping_current.json",
+    )
+    final_source_mapping_agreement = compare_code_majority_mappings(
+        fixed_source_code_to_label, current_source_code_to_label
+    )
     final_ood_test = evaluate_content_recognition(
-        v3, config["ood_test_dir"], max_pages=0, **recognition_kwargs
+        v3,
+        config["ood_test_dir"],
+        max_pages=int(config.get("ood_test_max_pages", 0)),
+        **recognition_kwargs,
     )
     final_seen_test = evaluate_content_recognition(
         v3,
@@ -679,14 +1612,63 @@ def adapt(config: dict) -> Path:
         max_pages=int(config.get("seen_test_max_pages", 0)),
         **recognition_kwargs,
     )
-    final = {"ood_test": final_ood_test, "seen_test": final_seen_test}
+    final_ood_val_objective = evaluate_adaptation_objective(
+        v3,
+        addition_model,
+        val_loader,
+        triplets,
+        mode=mode,
+        triplets_per_page=int(config["addition_triplets_per_page"]),
+        mse_weight=float(config["plus_loss_weight"]),
+        l1_weight=float(config["plus_l1_loss_weight"]),
+        current_code_to_label=current_source_code_to_label,
+        fixed_code_to_label=fixed_source_code_to_label,
+        ood_self_recon_weight=float(config["ood_self_recon_loss_weight"]),
+        predicted_image_recon_weight=float(
+            config["predicted_image_recon_loss_weight"]
+        ),
+    )
+    final = {
+        "ood_test": final_ood_test,
+        "seen_test": final_seen_test,
+        "ood_val_objective": final_ood_val_objective,
+        "source_mapping_majority_agreement": final_source_mapping_agreement,
+    }
+    if source_replay_enabled:
+        final["source_val"] = evaluate_content_recognition(
+            v3,
+            config["source_replay_val_dir"],
+            max_pages=int(config.get("source_replay_val_max_pages", 0)),
+            **recognition_kwargs,
+        )
+        final["source_val_v3_loss"] = evaluate_v3_page_loss(
+            v3, v3_loss_fn, source_val_loader
+        )
+        final["source_assignment_agreement"] = assignment_agreement(
+            source_reference_indices,
+            collect_page_code_indices(v3, source_val_loader),
+        )
     write_confusion(
         run_dir / "vis" / "ood_confusion_final.png",
         final_ood_test["confusion"],
-        f"AGUSA OOD final: {mode}",
+        f"AGUSA OOD final current mapping: {mode}",
     )
+    write_confusion(
+        run_dir / "vis" / "ood_confusion_final_fixed.png",
+        final_ood_test["fixed_confusion"],
+        f"AGUSA OOD final fixed mapping: {mode}",
+    )
+    encoder_drift = _parameter_drift_stats(v3.model.encoder, initial_encoder)
+    decoder_drift = _parameter_drift_stats(v3.model.decoder, initial_decoder)
+    codebook_drift = _tensor_drift_stats(v3.model.vq.codebook, initial_codebook)
+    plus_drift_stats = _parameter_drift_stats(addition_model, initial_plus_params)
     summary = {
         "adaptation_mode": mode,
+        "source_replay_enabled": source_replay_enabled,
+        "v3_adaptation_scope": adaptation_scope,
+        "train_plus_during_adaptation": train_plus,
+        "source_update_codebook": bool(config.get("source_update_codebook", True)),
+        "ood_update_codebook": bool(config.get("ood_update_codebook", False)),
         "baseline": baseline,
         "final": final,
         "delta_ood_test_au": final_ood_test["au_accuracy"] - baseline_ood_test["au_accuracy"],
@@ -694,12 +1676,96 @@ def adapt(config: dict) -> Path:
         "seen_retention_delta_au": final_seen_test["au_accuracy"] - baseline_seen_test["au_accuracy"],
         "teacher": teacher_metadata,
         "best_label_free_val_objective": best_value,
-        "codebook_max_abs_drift": float(
-            (v3.model.vq.codebook.detach().cpu() - initial_codebook).abs().max().item()
-        ),
+        "encoder_drift": encoder_drift,
+        "decoder_drift": decoder_drift,
+        "codebook_drift": codebook_drift,
+        "plus_drift": plus_drift_stats,
+        "codebook_max_abs_drift": codebook_drift["max_abs"],
         "plus_max_abs_drift": _max_state_drift(addition_model, initial_plus),
     }
     save_json(summary, run_dir / "adaptation_summary.json")
+
+    latest_v3_state = _move_to_cpu(v3.model.state_dict())
+    latest_addition_state = _move_to_cpu(addition_model.state_dict())
+    best_state = torch.load(best_checkpoint_path, map_location=device)
+    v3.model.load_state_dict(best_state["v3_model"])
+    addition_model.load_state_dict(best_state["addition_model"])
+    best_source_mapping = estimate_adaptation_source_mapping(v3, config)
+    current_source_code_to_label.clear()
+    current_source_code_to_label.update(mapping_to_int_labels(best_source_mapping))
+    save_json(
+        best_source_mapping,
+        run_dir / "source_code_to_letter_mapping_best_1.json",
+    )
+    best_source_mapping_agreement = compare_code_majority_mappings(
+        fixed_source_code_to_label, current_source_code_to_label
+    )
+    best_ood_test = evaluate_content_recognition(
+        v3,
+        config["ood_test_dir"],
+        max_pages=int(config.get("ood_test_max_pages", 0)),
+        **recognition_kwargs,
+    )
+    best_seen_test = evaluate_content_recognition(
+        v3,
+        config["seen_test_dir"],
+        max_pages=int(config.get("seen_test_max_pages", 0)),
+        **recognition_kwargs,
+    )
+    best_evaluation = {
+        "checkpoint": "best_1.pt",
+        "step": int(best_state["step"]),
+        "label_free_val_objective": float(best_state["val_objective"]),
+        "ood_val_objective": evaluate_adaptation_objective(
+            v3,
+            addition_model,
+            val_loader,
+            triplets,
+            mode=mode,
+            triplets_per_page=int(config["addition_triplets_per_page"]),
+            mse_weight=float(config["plus_loss_weight"]),
+            l1_weight=float(config["plus_l1_loss_weight"]),
+            current_code_to_label=current_source_code_to_label,
+            fixed_code_to_label=fixed_source_code_to_label,
+            ood_self_recon_weight=float(config["ood_self_recon_loss_weight"]),
+            predicted_image_recon_weight=float(
+                config["predicted_image_recon_loss_weight"]
+            ),
+        ),
+        "ood_test": _compact_content_evaluation(best_ood_test),
+        "seen_test": _compact_content_evaluation(best_seen_test),
+        "source_mapping_majority_agreement": best_source_mapping_agreement,
+        "delta_ood_test_au": (
+            best_ood_test["au_accuracy"] - baseline_ood_test["au_accuracy"]
+        ),
+        "seen_retention_delta_au": (
+            best_seen_test["au_accuracy"] - baseline_seen_test["au_accuracy"]
+        ),
+        "encoder_drift": _parameter_drift_stats(v3.model.encoder, initial_encoder),
+        "decoder_drift": _parameter_drift_stats(v3.model.decoder, initial_decoder),
+        "codebook_drift": _tensor_drift_stats(
+            v3.model.vq.codebook, initial_codebook
+        ),
+        "plus_max_abs_drift": _max_state_drift(addition_model, initial_plus),
+    }
+    if source_replay_enabled:
+        best_source_val = evaluate_content_recognition(
+            v3,
+            config["source_replay_val_dir"],
+            max_pages=int(config.get("source_replay_val_max_pages", 0)),
+            **recognition_kwargs,
+        )
+        best_evaluation["source_val"] = _compact_content_evaluation(best_source_val)
+        best_evaluation["source_val_v3_loss"] = evaluate_v3_page_loss(
+            v3, v3_loss_fn, source_val_loader
+        )
+        best_evaluation["source_assignment_agreement"] = assignment_agreement(
+            source_reference_indices,
+            collect_page_code_indices(v3, source_val_loader),
+        )
+    save_json(best_evaluation, run_dir / "best_1_evaluation.json")
+    v3.model.load_state_dict(latest_v3_state)
+    addition_model.load_state_dict(latest_addition_state)
     return run_dir
 
 
@@ -716,12 +1782,20 @@ def main() -> None:
     parser.add_argument("--ood_adapt_dir", default=None)
     parser.add_argument("--ood_val_dir", default=None)
     parser.add_argument("--ood_test_dir", default=None)
+    parser.add_argument("--ood_test_max_pages", type=int, default=None)
     parser.add_argument("--val_max_pages", type=int, default=None)
     parser.add_argument("--mapping_max_pages", type=int, default=None)
     parser.add_argument("--seen_test_max_pages", type=int, default=None)
+    parser.add_argument("--source_replay_val_max_pages", type=int, default=None)
     parser.add_argument("--target_grad_weight", type=float, default=None)
     parser.add_argument("--target_grad_start_step", type=int, default=None)
     parser.add_argument("--target_grad_warmup_steps", type=int, default=None)
+    parser.add_argument("--source_v3_loss_weight", type=float, default=None)
+    parser.add_argument("--ood_self_recon_loss_weight", type=float, default=None)
+    parser.add_argument("--predicted_image_recon_loss_weight", type=float, default=None)
+    parser.add_argument("--v3_adaptation_scope", choices=sorted(V3_ADAPTATION_SCOPES), default=None)
+    parser.add_argument("--resume_checkpoint", default=None)
+    parser.add_argument("--no_resume_optimizer", action="store_true")
     parser.add_argument("--disable_teacher_gate", action="store_true")
     parser.add_argument("--disable_baseline_gate", action="store_true")
     args = parser.parse_args()
@@ -737,12 +1811,19 @@ def main() -> None:
         "ood_adapt_dir",
         "ood_val_dir",
         "ood_test_dir",
+        "ood_test_max_pages",
         "val_max_pages",
         "mapping_max_pages",
         "seen_test_max_pages",
+        "source_replay_val_max_pages",
         "target_grad_weight",
         "target_grad_start_step",
         "target_grad_warmup_steps",
+        "source_v3_loss_weight",
+        "ood_self_recon_loss_weight",
+        "predicted_image_recon_loss_weight",
+        "v3_adaptation_scope",
+        "resume_checkpoint",
     ):
         value = getattr(args, key)
         if value is not None:
@@ -751,6 +1832,8 @@ def main() -> None:
         config["enforce_baseline_gate"] = False
     if args.disable_teacher_gate:
         config["enforce_teacher_gate"] = False
+    if args.no_resume_optimizer:
+        config["resume_optimizer"] = False
     run_dir = adapt(config)
     print(f"Run saved to {run_dir}")
 

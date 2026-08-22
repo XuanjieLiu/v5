@@ -107,14 +107,16 @@ class FrozenV3:
         self,
         v3_root: str | Path,
         v3_config_path: str | Path,
-        v3_checkpoint_path: str | Path,
+        v3_checkpoint_path: str | Path | None,
         device: torch.device,
         trainable: bool = False,
         freeze_codebook: bool = True,
     ):
         self.v3_root = Path(v3_root).resolve()
         self.v3_config_path = Path(v3_config_path).resolve()
-        self.v3_checkpoint_path = Path(v3_checkpoint_path).resolve()
+        self.v3_checkpoint_path = (
+            None if v3_checkpoint_path is None else Path(v3_checkpoint_path).resolve()
+        )
         self.device = device
         self.trainable = bool(trainable)
         self.freeze_codebook = bool(freeze_codebook)
@@ -130,9 +132,14 @@ class FrozenV3:
             from model.factory import get_model
 
             model = get_model(self.config["dataloader"], self.config["model_config"]).to(self.device)
-        checkpoint = torch.load(self.v3_checkpoint_path, map_location=self.device)
-        state_dict = checkpoint["model"] if isinstance(checkpoint, dict) and "model" in checkpoint else checkpoint
-        model.load_state_dict(state_dict, strict=False)
+        if self.v3_checkpoint_path is not None:
+            checkpoint = torch.load(self.v3_checkpoint_path, map_location=self.device)
+            state_dict = (
+                checkpoint["model"]
+                if isinstance(checkpoint, dict) and "model" in checkpoint
+                else checkpoint
+            )
+            model.load_state_dict(state_dict, strict=False)
         return model
 
     @property

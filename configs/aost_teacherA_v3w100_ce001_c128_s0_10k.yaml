@@ -1,0 +1,92 @@
+run_name: aost_teacherA_v3w100_ce001_c128_s0_10k
+output_root: runs
+device: cuda
+seed: 0
+deterministic_algorithms: true
+
+v3_root: ../variance-versus-invariance
+v3_config: ../variance-versus-invariance/logs/20260807-1506__VVI-RQ1A-C128-K26-S0/config.yaml
+v3_checkpoint: ../variance-versus-invariance/logs/20260807-1506__VVI-RQ1A-C128-K26-S0/cp_best_macro_atom_purity_epoch165.pt
+v3_init_mode: checkpoint
+
+letter_train_dir: ../data/UppercaseLetters/train
+letter_val_dir: ../data/UppercaseLetters/val
+letter_eval_dir: ../data/UppercaseLetters/test
+number_min: 0
+number_max: 20
+fragment_len: 32
+triplet_split_mode: all
+train_ratio: 1.0
+split_seed: 0
+
+train_input_mode: v3_page_plus_triplet
+addition_supervision_mode: perceptual_vq
+canonical_code_mapping_path: experiment_records/aost/c128_k26_epoch165_hungarian_mapping.json
+canonical_mapping_auto_generate: false
+v3_n_fragments: 26
+v3_page_record_order: filesystem
+loader_rng_mode: isolated
+v3_optimizer_group_first: true
+
+batch_size: 32
+addition_batch_size: 128
+eval_batch_size: 128
+v3_eval_batch_size: 32
+num_workers: 4
+pin_memory: true
+dataloader_prefetch_factor: 2
+max_steps: 10000
+eval_interval: 500
+save_top_k: 1
+checkpoint_selection_metric: v3_total_loss
+
+content_dim: 128
+plus_hidden_dim: 2048
+plus_hidden_layers: 3
+plus_operator: mlp
+operation_space: identity
+operation_dim: 128
+prediction_mode: code_logits
+addition_init_checkpoint: runs/20260809-1744__agusa_c128_k26_hardce_teacher_20k/best_1.pt
+train_addition_model: false
+learning_rate: 0.0001
+weight_decay: 0.0
+
+train_v3: true
+v3_learning_rate: 0.000003
+v3_weight_decay: 0.1
+v3_loss_weight: 100.0
+v3_recon_loss_weight: 0.0
+v3_freeze_codebook: true
+v3_lr_scheduler: none
+
+use_symmetry: false
+plus_loss_weight: 0.0
+plus_l1_loss_weight: 0.0
+raw_plus_loss_weight: 0.0
+target_vq_ce_loss_weight: 0.01
+target_vq_ce_temperature: 1.0
+target_vq_ce_mode: hard
+target_vq_soft_temperature: 1.0
+target_vq_soft_top_k: 0
+symmetry_loss_weight: 0.0
+pred_commit_loss_weight: 0.0
+target_grad_weight: 0.0
+projector_recon_loss_weight: 0.0
+pred_freeze_codebook: true
+
+arithmetic_encoder_grad_scale: 1.0
+arithmetic_encoder_grad_start_step: 1000
+arithmetic_encoder_grad_warmup_steps: 2000
+arithmetic_encoder_max_grad_ratio: 0.0
+
+mapping_max_pages: 512
+record_v3_baseline: true
+train_v3_page_eval: false
+v3_diag_dir: ../data/UppercaseLetters/test
+v3_diag_number_min: 0
+v3_diag_number_max: 25
+v3_diag_interval: 1000
+v3_diag_max_pages: 2600
+vis_num_examples: 8
+triplet_grid_keep_last: 3

@@ -9,6 +9,8 @@ using V3 content representations and ELPIS/S3Plus-style dynamics.
   trusted findings, active runs, and next decisions.
 - [research/directions](research/directions): detailed hypotheses, evidence, and
   decision gates for representation, operators, joint training, and AGUSA.
+- [research/PENDING_EXPERIMENTS.md](research/PENDING_EXPERIMENTS.md): formal
+  experiments planned but not yet submitted to SLURM.
 - [operation_manual/README.md](operation_manual/README.md): environment, launch,
   resume, data generation, and artifact commands.
 - [operation_manual/CONFIG_REFERENCE.md](operation_manual/CONFIG_REFERENCE.md):
@@ -17,10 +19,9 @@ using V3 content representations and ELPIS/S3Plus-style dynamics.
 
 ## Current Priority
 
-The current direction is Arithmetic-Guided Unseen-Style Adaptation (AGUSA).
-C128 hard-VQ-CE Teacher A has passed its gate. The next formal experiment is a
-matched C128 content-output Teacher B using nearest frozen source VQ with
-MSE+L1+commit, followed by OOD zero-shot and seed-0 adaptation controls.
+Current work is split between mapping-corrected AGUSA/SRJ replications and the
+AOST oracle-dose recovery test. See `research/ACTIVE_RUNS.md` for submitted jobs
+and `research/PENDING_EXPERIMENTS.md` for approved work not yet launched.
 
 ## Stable References
 

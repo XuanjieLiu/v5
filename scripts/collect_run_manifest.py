@@ -53,6 +53,28 @@ KEY_RUN_NOTES = {
     "20260809-1744__agusa_c128_k26_hardce_teacher_20k": "Formal AGUSA categorical Teacher A; gate passed.",
     "20260809-2027__agusa_c128_ood_zero_shot_s0": "Formal AGUSA OOD zero-shot baseline; task gate passed.",
     "20260809-2027__agusa_c128_k26_nearestvq_teacherB_20k": "Formal matched nearest-VQ Teacher B; gate failed.",
+    "20260810-0657__agusa_teacherA_pred_only_c128_s0": "Formal unanchored AGUSA Pred-only negative.",
+    "20260810-0657__agusa_teacherA_bifoa_c128_tgw025_s0": "Formal unanchored AGUSA BiFOA negative.",
+    "20260810-1118__srj_bifoa_fullv3_v3w30_teacherA_s0": "Stopped SRJ-BiFOA source-weight-30 balance diagnostic.",
+    "20260810-1118__srj_bifoa_fullv3_v3w100_teacherA_s0": "Stopped SRJ-BiFOA source-weight-100 balance diagnostic.",
+    "20260810-1127__srj_bifoa_fullv3_v3w30_addw001_teacherA_s0": "Formal balanced SRJ-BiFOA source-weight-30 run.",
+    "20260810-1127__srj_bifoa_fullv3_v3w100_addw001_teacherA_s0": "Formal balanced SRJ-BiFOA source-weight-100 run.",
+    "20260810-2150__agusa_srj_predonly_v3w100_addw001_s0_10k": "Formal matched SRJ Pred-only c-gradient ablation arm.",
+    "20260810-2150__agusa_srj_bifoa_v3w100_addw001_tgw01_s0_10k": "Formal matched SRJ-BiFOA target-weight-0.1 ablation arm.",
+    "20260811-0738__agusa_srj_pred_selfrecon_v3w100_addw001_r1_s0_10k": "Formal AGUSA Pred-only plus OOD self-reconstruction arm.",
+    "20260811-0738__agusa_srj_pred_predimgrecon_v3w100_addw001_r1_s0_10k": "Formal AGUSA Pred-only plus predicted-image reconstruction arm.",
+    "20260811-1425__rq3_c128_k26_hardce_h2048x2_s0_20k": "Formal RQ3 C128/K26 hard-CE 2048x2 capacity screen; gate passed.",
+    "20260811-1425__rq3_c128_k26_hardce_h1024x2_s0_20k": "Formal RQ3 C128/K26 hard-CE 1024x2 capacity screen; smallest qualified operator.",
+    "20260812-1953__rq3_sdj_c128_k26_h1024x2_v3w1_s0_200e": "Formal RQ3 SDJ-VQ+ static V3-weight-1 failure.",
+    "20260812-1953__rq3_sdj_c128_k26_h1024x2_v3w3_s0_200e": "Formal RQ3 SDJ-VQ+ static V3-weight-3 failure.",
+    "20260813-0949__rq3_sdj_c128_k26_h1024x2_encscale0_health_s0_200e": "Formal RQ3 strict V3 health control with zero arithmetic encoder gradient.",
+    "20260813-0954__rq3_sdj_c128_k26_h1024x2_encscale001_s0_200e": "Formal RQ3 weak joint arm with 0.001 arithmetic encoder gradient scale.",
+    "20260815-2103__rq3_pretrained_v3only_c128_s0_10k": "Formal RQ3 healthy pretrained V3-only continuation control.",
+    "20260815-2103__rq3_pretrained_teacherA_frozen_cap001_c128_s0_10k": "Formal RQ3 frozen Teacher-A 1-percent encoder-gradient intervention; stable but no added representation gain.",
+    "20260820-2230__aost_c128_k26_hungarian_oracle_teacher_h2048x3_s0": "Formal AOST supervised oracle teacher; CATA gate passed at step 6000.",
+    "20260820-2230__aost_teacherA_v3w100_ce001_s0_10k": "Formal AOST matched ordinary Teacher-A joint arm.",
+    "20260820-2230__aost_oracle_v3w100_ce001_s0_10k": "Formal AOST HCFO-JT oracle arm at CE weight 0.01.",
+    "20260820-2230__aost_oracle_v3w100_ce0001_s0_10k": "Formal AOST HCFO-JT weak oracle arm at CE weight 0.001.",
 }
 
 
@@ -61,6 +83,14 @@ FIELDS = [
     "run_type",
     "run_class",
     "adaptation_mode",
+    "source_replay_enabled",
+    "v3_adaptation_scope",
+    "source_v3_loss_weight",
+    "ood_self_recon_loss_weight",
+    "predicted_image_recon_loss_weight",
+    "train_plus_during_adaptation",
+    "source_update_codebook",
+    "ood_update_codebook",
     "is_key_run",
     "note",
     "config_path",
@@ -68,6 +98,14 @@ FIELDS = [
     "summary_path",
     "source_v3_checkpoint",
     "source_plus_checkpoint",
+    "v3_init_mode",
+    "v3_loss_weight",
+    "addition_supervision_mode",
+    "canonical_code_mapping_path",
+    "target_vq_ce_loss_weight",
+    "arithmetic_encoder_grad_scale",
+    "plus_hidden_dim",
+    "plus_hidden_layers",
     "num_metric_rows",
     "final_step",
     "train_count",
@@ -83,19 +121,52 @@ FIELDS = [
     "best_eval_loss_step",
     "best_eval_loss",
     "final_train_number_accuracy",
+    "final_train_fixed_number_accuracy",
     "final_train_code_accuracy",
     "final_eval_number_accuracy",
+    "final_eval_fixed_number_accuracy",
     "final_eval_code_accuracy",
     "final_eval_loss",
+    "best_joint_selection_step",
+    "best_joint_selection_loss",
+    "final_joint_selection_loss",
+    "best_v3_oracle_one_to_one_step",
+    "best_v3_oracle_one_to_one_accuracy",
+    "final_v3_oracle_one_to_one_accuracy",
+    "final_v3_macro_atom_purity",
+    "final_v3_active_codes",
+    "final_v3_usage_perplexity",
+    "final_v3_mapping_majority_agreement",
+    "best_canonical_table_step",
+    "best_canonical_table_accuracy",
+    "final_canonical_table_accuracy",
+    "final_canonical_table_ce",
+    "final_canonical_table_min_target_probability",
     "best_val_au_step",
     "best_val_au_accuracy",
     "best_val_objective_step",
     "best_val_objective",
     "final_val_au_accuracy",
+    "final_val_fixed_au_accuracy",
     "final_val_az_accuracy",
+    "final_val_fixed_az_accuracy",
     "final_val_objective",
+    "best_val_addition_number_step",
+    "best_val_addition_number_accuracy",
+    "best_val_addition_exact_code_step",
+    "best_val_addition_exact_code_accuracy",
+    "final_val_addition_number_accuracy",
+    "final_val_addition_fixed_number_accuracy",
+    "final_val_addition_exact_code_accuracy",
     "final_codebook_max_abs_drift",
     "final_plus_max_abs_drift",
+    "final_source_assignment_agreement",
+    "final_source_mapping_majority_agreement",
+    "final_source_val_v3_total_loss",
+    "final_source_val_oracle_one_to_one_accuracy",
+    "final_encoder_relative_l2_from_init",
+    "final_decoder_relative_l2_from_init",
+    "final_codebook_relative_l2_from_init",
     "baseline_ood_val_au_accuracy",
     "baseline_ood_test_au_accuracy",
     "baseline_ood_test_az_accuracy",
@@ -196,8 +267,19 @@ def row_for_run(run_dir: Path, ledger_text: str) -> dict[str, str]:
     best_eval_num = best_row(rows, "eval_number_accuracy", maximize=True)
     best_eval_code = best_row(rows, "eval_code_accuracy", maximize=True)
     best_eval_loss = best_row(rows, "eval_loss", maximize=False)
+    best_joint_selection = best_row(rows, "eval_joint_selection_loss", maximize=False)
+    best_v3_oracle = best_row(
+        rows, "v3_diag_oracle_one_to_one_accuracy", maximize=True
+    )
+    best_canonical_table = best_row(rows, "canonical_table_accuracy", maximize=True)
     best_val_au = best_row(rows, "val_au_accuracy", maximize=True)
     best_val_objective = best_row(rows, "val_objective", maximize=False)
+    best_val_addition_number = best_row(
+        rows, "val_addition_number_accuracy", maximize=True
+    )
+    best_val_addition_code = best_row(
+        rows, "val_addition_exact_code_accuracy", maximize=True
+    )
     resolved_teacher = config.get("resolved_teacher") or {}
     source_plus_checkpoint = config.get("source_plus_checkpoint") or resolved_teacher.get("path") or ""
     return {
@@ -205,6 +287,20 @@ def row_for_run(run_dir: Path, ledger_text: str) -> dict[str, str]:
         "run_type": run_type,
         "run_class": classify_run(run_name, ledger_text),
         "adaptation_mode": str(config.get("adaptation_mode", "")),
+        "source_replay_enabled": str(config.get("source_replay_enabled", "")),
+        "v3_adaptation_scope": str(config.get("v3_adaptation_scope", "")),
+        "source_v3_loss_weight": str(config.get("source_v3_loss_weight", "")),
+        "ood_self_recon_loss_weight": str(
+            config.get("ood_self_recon_loss_weight", "")
+        ),
+        "predicted_image_recon_loss_weight": str(
+            config.get("predicted_image_recon_loss_weight", "")
+        ),
+        "train_plus_during_adaptation": str(
+            config.get("train_plus_during_adaptation", "")
+        ),
+        "source_update_codebook": str(config.get("source_update_codebook", "")),
+        "ood_update_codebook": str(config.get("ood_update_codebook", "")),
         "is_key_run": "yes" if run_name in KEY_RUN_NOTES else "no",
         "note": KEY_RUN_NOTES.get(run_name, ""),
         "config_path": str(config_path.relative_to(ROOT)) if config_path.exists() else "",
@@ -212,6 +308,24 @@ def row_for_run(run_dir: Path, ledger_text: str) -> dict[str, str]:
         "summary_path": str(summary_path.relative_to(ROOT)) if summary_path.exists() else "",
         "source_v3_checkpoint": config_checkpoint(config, "resolved_v3_checkpoint", "v3_checkpoint"),
         "source_plus_checkpoint": str(source_plus_checkpoint),
+        "v3_init_mode": str(config.get("v3_init_mode", "checkpoint")),
+        "v3_loss_weight": str(config.get("v3_loss_weight", "")),
+        "addition_supervision_mode": str(
+            config.get("addition_supervision_mode", "perceptual_vq")
+        ),
+        "canonical_code_mapping_path": config_checkpoint(
+            config,
+            "resolved_canonical_code_mapping_path",
+            "canonical_code_mapping_path",
+        ),
+        "target_vq_ce_loss_weight": str(
+            config.get("target_vq_ce_loss_weight", "")
+        ),
+        "arithmetic_encoder_grad_scale": str(
+            config.get("arithmetic_encoder_grad_scale", "")
+        ),
+        "plus_hidden_dim": str(config.get("plus_hidden_dim", "")),
+        "plus_hidden_layers": str(config.get("plus_hidden_layers", "")),
         "num_metric_rows": str(len(rows)),
         "final_step": final.get("step", str(config.get("max_steps", "")) if summary else ""),
         "train_count": final.get("train_count", ""),
@@ -227,10 +341,45 @@ def row_for_run(run_dir: Path, ledger_text: str) -> dict[str, str]:
         "best_eval_loss_step": best_eval_loss.get("step", ""),
         "best_eval_loss": best_eval_loss.get("eval_loss", ""),
         "final_train_number_accuracy": final.get("train_number_accuracy", ""),
+        "final_train_fixed_number_accuracy": final.get(
+            "train_fixed_number_accuracy", ""
+        ),
         "final_train_code_accuracy": final.get("train_code_accuracy", ""),
         "final_eval_number_accuracy": final.get("eval_number_accuracy", ""),
+        "final_eval_fixed_number_accuracy": final.get(
+            "eval_fixed_number_accuracy", ""
+        ),
         "final_eval_code_accuracy": final.get("eval_code_accuracy", ""),
         "final_eval_loss": final.get("eval_loss", ""),
+        "best_joint_selection_step": best_joint_selection.get("step", ""),
+        "best_joint_selection_loss": best_joint_selection.get(
+            "eval_joint_selection_loss", ""
+        ),
+        "final_joint_selection_loss": final.get("eval_joint_selection_loss", ""),
+        "best_v3_oracle_one_to_one_step": best_v3_oracle.get("step", ""),
+        "best_v3_oracle_one_to_one_accuracy": best_v3_oracle.get(
+            "v3_diag_oracle_one_to_one_accuracy", ""
+        ),
+        "final_v3_oracle_one_to_one_accuracy": final.get(
+            "v3_diag_oracle_one_to_one_accuracy", ""
+        ),
+        "final_v3_macro_atom_purity": final.get("v3_diag_macro_atom_purity", ""),
+        "final_v3_active_codes": final.get("v3_diag_active_codes", ""),
+        "final_v3_usage_perplexity": final.get("v3_diag_usage_perplexity", ""),
+        "final_v3_mapping_majority_agreement": final.get(
+            "v3_mapping_majority_agreement", ""
+        ),
+        "best_canonical_table_step": best_canonical_table.get("step", ""),
+        "best_canonical_table_accuracy": best_canonical_table.get(
+            "canonical_table_accuracy", ""
+        ),
+        "final_canonical_table_accuracy": final.get(
+            "canonical_table_accuracy", ""
+        ),
+        "final_canonical_table_ce": final.get("canonical_table_ce", ""),
+        "final_canonical_table_min_target_probability": final.get(
+            "canonical_table_min_target_probability", ""
+        ),
         "best_val_au_step": best_val_au.get("step", ""),
         "best_val_au_accuracy": best_val_au.get("val_au_accuracy", ""),
         "best_val_objective_step": best_val_objective.get("step", ""),
@@ -240,15 +389,73 @@ def row_for_run(run_dir: Path, ledger_text: str) -> dict[str, str]:
         "final_val_au_accuracy": final.get(
             "val_au_accuracy", nested_scalar(summary, "final", "ood_val", "au_accuracy")
         ),
+        "final_val_fixed_au_accuracy": final.get(
+            "val_fixed_au_accuracy",
+            nested_scalar(summary, "final", "ood_val", "fixed_au_accuracy"),
+        ),
         "final_val_az_accuracy": final.get(
             "val_az_accuracy", nested_scalar(summary, "final", "ood_val", "az_accuracy")
         ),
+        "final_val_fixed_az_accuracy": final.get(
+            "val_fixed_az_accuracy",
+            nested_scalar(summary, "final", "ood_val", "fixed_az_accuracy"),
+        ),
         "final_val_objective": final.get("val_objective", ""),
+        "best_val_addition_number_step": best_val_addition_number.get("step", ""),
+        "best_val_addition_number_accuracy": best_val_addition_number.get(
+            "val_addition_number_accuracy", ""
+        ),
+        "best_val_addition_exact_code_step": best_val_addition_code.get("step", ""),
+        "best_val_addition_exact_code_accuracy": best_val_addition_code.get(
+            "val_addition_exact_code_accuracy", ""
+        ),
+        "final_val_addition_number_accuracy": final.get(
+            "val_addition_number_accuracy", ""
+        ),
+        "final_val_addition_fixed_number_accuracy": final.get(
+            "val_addition_fixed_number_accuracy", ""
+        ),
+        "final_val_addition_exact_code_accuracy": final.get(
+            "val_addition_exact_code_accuracy", ""
+        ),
         "final_codebook_max_abs_drift": final.get(
             "codebook_max_abs_drift", nested_scalar(summary, "codebook_max_abs_drift")
         ),
         "final_plus_max_abs_drift": final.get(
             "plus_max_abs_drift", nested_scalar(summary, "plus_max_abs_drift")
+        ),
+        "final_source_assignment_agreement": final.get(
+            "source_assignment_agreement",
+            nested_scalar(summary, "final", "source_assignment_agreement"),
+        ),
+        "final_source_mapping_majority_agreement": final.get(
+            "source_mapping_majority_agreement",
+            nested_scalar(
+                summary,
+                "final",
+                "source_mapping_majority_agreement",
+                "agreement",
+            ),
+        ),
+        "final_source_val_v3_total_loss": final.get(
+            "source_val_v3_total_loss",
+            nested_scalar(summary, "final", "source_val_v3_loss", "v3_total_loss"),
+        ),
+        "final_source_val_oracle_one_to_one_accuracy": final.get(
+            "source_val_oracle_one_to_one_accuracy",
+            nested_scalar(summary, "final", "source_val", "oracle_one_to_one_accuracy"),
+        ),
+        "final_encoder_relative_l2_from_init": final.get(
+            "encoder_relative_l2_from_init",
+            nested_scalar(summary, "encoder_drift", "relative_l2"),
+        ),
+        "final_decoder_relative_l2_from_init": final.get(
+            "decoder_relative_l2_from_init",
+            nested_scalar(summary, "decoder_drift", "relative_l2"),
+        ),
+        "final_codebook_relative_l2_from_init": final.get(
+            "codebook_relative_l2_from_init",
+            nested_scalar(summary, "codebook_drift", "relative_l2"),
         ),
         "baseline_ood_val_au_accuracy": nested_scalar(
             summary, "baseline", "ood_val", "au_accuracy"
@@ -289,7 +496,13 @@ def copy_key_run_files(run_dir: Path) -> None:
         return
     dest = KEY_RUNS_DIR / run_dir.name
     dest.mkdir(parents=True, exist_ok=True)
-    for filename in ["config.yaml", "metrics.csv", "baseline.json", "adaptation_summary.json"]:
+    for filename in [
+        "config.yaml",
+        "metrics.csv",
+        "baseline.json",
+        "adaptation_summary.json",
+        "best_1_evaluation.json",
+    ]:
         src = run_dir / filename
         if src.exists():
             shutil.copy2(src, dest / filename)

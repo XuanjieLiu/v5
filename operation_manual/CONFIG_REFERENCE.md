@@ -45,6 +45,13 @@ update this file in the same change.
   - `best` and `current` resolve through `best_macro_atom_purity.json` and
     `current_checkpoint.json` beside `v3_config`, respectively.
   - Also settable through `--v3_checkpoint`.
+  - May be `null` only when `v3_init_mode: random`.
+
+- `v3_init_mode`
+  - `checkpoint`: rebuild V3 from `v3_config` and load `v3_checkpoint`.
+  - `random`: rebuild the architecture from `v3_config` without loading weights.
+  - Random initialization requires `train_v3: true` and is used by SDJ-VQ+.
+  - Defaults to `checkpoint`.
 
 - `content_dim`
   - Expected V3 content embedding dimension.
@@ -55,7 +62,8 @@ update this file in the same change.
 - `train_v3`
   - If `false`, V3 is frozen and only the addition/projector modules train.
   - If `true`, V3 parameters are trainable and saved in V5 checkpoints.
-  - Requires `train_input_mode: v3_page_sync`; fixed cached V3 codes cannot move with a trainable V3, and random-style triplet batches violate the V3 same-style sample assumption.
+  - Requires `train_input_mode: v3_page_only`, `v3_page_sync`, or
+    `v3_page_plus_triplet`; fixed cached V3 codes cannot move with V3.
 
 - `v3_learning_rate`
   - Learning rate for the V3 optimizer parameter group when `train_v3: true`.
@@ -76,9 +84,21 @@ update this file in the same change.
   - Loss form: `MSE(v3.decode(content_vq, style), input_images)`.
 
 - `v3_loss_weight`
-  - Weight on the full original V3 loss when `train_input_mode: v3_page_sync`.
+  - Weight on the full original V3 loss in either V3 page training mode.
   - The full V3 loss includes reconstruction, content, style, sample, fragment, and commit terms from the pretrained V3 config.
   - Defaults to `0.0` if omitted.
+
+- `v3_lr_scheduler`
+  - `none` or `exponential_decay` for the V3 optimizer group only.
+  - The addition learning rate remains constant under this scheduler.
+
+- `v3_lr_decay_factor`, `v3_lr_decay_epochs`, `v3_lr_decay_min_factor`
+  - Exponential V3 schedule parameters. At epoch `e`, the factor is
+    `max(min_factor, decay_factor ** (e / decay_epochs))` after warmup.
+  - SDJ-VQ+ copies the original V3 values `.98`, `20`, and `.02`.
+
+- `v3_lr_warmup_epochs`, `v3_lr_warmup_factor`
+  - Optional V3-only warmup duration and factor. A zero duration disables it.
 
 - `pred_freeze_codebook`
   - Controls only prediction-branch quantization of `plus_net(a,b)`.
@@ -148,9 +168,59 @@ update this file in the same change.
 - `train_input_mode`
   - `image`: sample triplet images and encode them through V3 during training.
   - `fixed_v3_codes`: precompute fixed V3 VQ codes once, then train only on cached codes.
+  - `v3_page_only`: run only the original same-style 26-fragment V3 objective.
+    No plus-net or addition iterator is constructed. This is the strict V3
+    health/parity control.
   - `v3_page_sync`: train from same-style V3 page samples, then gather addition triples from within each page.
+  - `v3_page_plus_triplet`: use two independent loaders per optimizer step. The
+    V3 loader supplies same-style 26-fragment pages for the original V3 loss;
+    the addition loader supplies independently styled triplets from the same
+    seen-style palette. Addition quantization is codebook-frozen and its encoder
+    forward does not update BN running statistics.
   - `fixed_v3_codes` is faster and useful for plus-net overfit/capacity sweeps, but it is incompatible with `train_v3: true`.
-  - `v3_page_sync` is the only valid mode for `train_v3: true`.
+  - The three page modes are the valid modes for `train_v3: true`.
+
+- `addition_supervision_mode`
+  - `perceptual_vq` (default): addition inputs and hard-CE targets come from the
+    VQ assignments of the observed images. This is the label-free training path.
+  - `canonical_label_codes`: AOST-only supervised oracle mode. Numeric labels
+    are mapped through a Hungarian canonical table for both input atoms and the
+    target atom. It requires `train_input_mode: fixed_v3_codes`,
+    `prediction_mode: code_logits`, and `train_v3: false`.
+  - `canonical_label_codes` must never be used as evidence for a label-free
+    method or while updating V3. Joint AOST arms use `perceptual_vq`.
+
+- `v3_page_record_order`
+  - `sorted` uses lexicographically sorted page paths and remains the default.
+  - `filesystem` preserves Python `glob` order, matching the historical VVI
+    uppercase loader. Required by `loader_rng_mode: vvi_exact`.
+
+- `loader_rng_mode`
+  - `legacy_shared`: preserve the historical V5 behavior where loaders consume
+    the global Torch RNG.
+  - `isolated`: give page, addition, and diagnostic loaders separate generators.
+  - `vvi_exact`: keep V3 train-page shuffling, once-per-epoch validation, and VQ
+    sampling on VVI's original shared global Torch RNG; isolate all addition RNG,
+    restore RNG after plus-net initialization, and disable persistent V3 workers.
+    This preserves the exact loader-to-VQ random-number consumption order.
+
+- `deterministic_algorithms`
+  - Enforce deterministic PyTorch/CUDA kernels and deterministic cuBLAS
+    workspaces. Defaults to `false`; the RQ3 exact-parity arms set it to `true`.
+  - Unsupported nondeterministic operations fail loudly during smoke testing.
+
+- `v3_optimizer_group_first`
+  - Put the V3 AdamW parameter group before the addition group. Defaults to
+    `false` for compatibility with older joint checkpoints.
+  - Set it to `true` with `loader_rng_mode: vvi_exact`, so a joint arm executes
+    the V3 optimizer group in the same order as its V3-only health control before
+    arithmetic encoder gradients are enabled.
+
+- `train_v3_page_eval`
+  - Whether each metrics cycle also evaluates the deterministic training-page
+    loader. Defaults to `true`.
+  - Set `false` for VVI-exact runs: original VVI consumes one validation-page
+    iterator per epoch, not an additional training-page evaluation iterator.
 
 - `v3_n_fragments`
   - Number of same-style page fragments per V3 page-sync sample.
@@ -166,6 +236,11 @@ update this file in the same change.
   - Training batch size.
   - For `fixed_v3_codes`, this is the number of cached triplets sampled per step.
   - For `image`, this is the number of image triplets loaded and encoded per step.
+  - For either V3 page mode, this is the number of 26-fragment pages.
+
+- `addition_batch_size`
+  - Addition-triplet batch size for `v3_page_plus_triplet`.
+  - Defaults to `128` and is independent of the V3 page `batch_size`.
 
 - `eval_batch_size`
   - Batch size for eval, V3 mapping estimation, PCA fitting, and fixed-code precompute.
@@ -178,6 +253,12 @@ update this file in the same change.
 - `v3_eval_max_batches`
   - Optional cap on V3 page-sync eval batches per metrics row.
   - `0` means evaluate the full page loader.
+
+- `train_v3_eval_max_batches`, `eval_v3_eval_max_batches`
+  - Optional separate caps for deterministic V3 train-page and validation-page
+    loss evaluation. Each falls back to `v3_eval_max_batches`.
+  - This allows a cheap train-loss sample while retaining a full validation
+    objective for checkpoint selection.
 
 - `num_workers`
   - Number of dataloader workers for training image batches.
@@ -201,6 +282,11 @@ update this file in the same change.
   - Evaluate, write metrics, save checkpoints, and write visuals every this many steps.
   - The trainer also evaluates at the first step after start/resume and at `max_steps`.
 
+- `report_first_step`
+  - Controls the extra first-step evaluation/checkpoint row. Defaults to `true`.
+  - VVI-exact runs set it to `false`, because an extra validation iterator at
+    step 1 would alter the shared VVI page-stream RNG before epoch 2.
+
 - `learning_rate`
   - Learning rate for addition model parameters.
   - Also used as V3 LR fallback if `v3_learning_rate` is omitted.
@@ -212,7 +298,30 @@ update this file in the same change.
   - Number of best checkpoints to keep as `best_<rank>.pt`, ranked by eval loss.
   - Current artifact policy prefers `1`.
 
+- `checkpoint_selection_metric`
+  - Key stored under checkpoint `eval_metrics` and minimized by `best_1.pt`.
+  - Defaults to `loss` for historical addition runs.
+  - SDJ-VQ+ uses `joint_selection_loss`, the combined label-free addition,
+    target-direction, and weighted V3 validation objective.
+  - Matched pretrained RQ3 arms use `v3_total_loss`, so control and joint
+    checkpoints are selected by the same label-free V3 validation objective.
+  - AOST oracle-teacher pretraining uses `canonical_table_ce`.
+
 ## Addition Model
+
+- `addition_init_checkpoint`
+  - Optional V5 checkpoint used to initialize only `addition_model` weights.
+  - It does not inherit source step, optimizer, scheduler, or V3 state and is
+    therefore distinct from `resume_checkpoint`.
+  - The resolved path, SHA256, and source step are copied into `config.yaml`.
+  - Also settable through `--addition_init_checkpoint`, which lets dependent
+    SLURM jobs consume a dynamically named oracle-teacher run.
+
+- `train_addition_model`
+  - Whether addition/projector parameters are trainable. Defaults to `true`.
+  - When `false`, `addition_init_checkpoint` is required, the module stays in
+    eval mode, and its parameters are excluded from the optimizer. Gradients
+    may still pass through the frozen operator into its V3 input tensors.
 
 - `plus_operator`
   - `mlp`: use `ContentPlusNet`, the standard MLP plus network.
@@ -302,7 +411,8 @@ cannot evade the compact interface by rotating it.
   - Target direction: `target_grad_weight * distance(pred_vq.detach(), target_vq)`;
     it updates only the `c` encoder path and cannot update the plus-net or
     prediction branch.
-  - Both directions use the configured MSE and L1 weights.
+  - By default both directions use the configured prediction MSE/L1 weights;
+    the target direction can override them with the two fields below.
   - Defaults to `0.0`, which exactly preserves the historical detached-target
     objective.
   - A positive value requires a trainable V3 image/page path. It is rejected for
@@ -316,6 +426,34 @@ cannot evade the compact interface by rotating it.
   - Number of steps over which the effective target-direction weight rises
     linearly from zero to `target_grad_weight` after `target_grad_start_step`.
   - `0` enables the full weight immediately at the start step.
+
+- `target_grad_mse_loss_weight`, `target_grad_l1_loss_weight`
+  - Optional MSE/L1 coefficients inside only the separated `c` target branch.
+  - If omitted, they inherit `plus_loss_weight` and `plus_l1_loss_weight`.
+  - This permits hard-CE prediction (`plus_loss_weight: 0`) together with a
+    latent MSE+L1 target gradient, as used by SDJ-VQ+.
+
+- `arithmetic_encoder_grad_scale`
+  - Maximum multiplier for gradients from arithmetic branches into V3;
+    forward values and gradients into the plus-net remain unchanged.
+  - Applies to both `a/b` prediction paths and the separated `c` target path.
+  - Without a ratio cap, this is applied directly at the `a/b/c` content tensors.
+  - With `arithmetic_encoder_max_grad_ratio > 0`, it becomes a ceiling on the
+    dynamically selected encoder multiplier.
+  - Must be in `[0,1]`; default `1` preserves historical behavior.
+
+- `arithmetic_encoder_grad_start_step`, `arithmetic_encoder_grad_warmup_steps`
+  - Keep arithmetic-to-V3 gradients at zero through `start_step`, then linearly
+    raise the allowed scale to `arithmetic_encoder_grad_scale` over the warmup.
+  - The addition model still receives full training gradients during this wait.
+
+- `arithmetic_encoder_max_grad_ratio`
+  - When positive, performs separate V3 and arithmetic backward passes and caps
+    the applied arithmetic encoder norm to this fraction of the current V3
+    encoder gradient norm.
+  - Only encoder gradients are scaled; plus-net gradients remain full strength.
+  - `0` disables ratio control. Currently supported for
+    `train_input_mode: v3_page_plus_triplet`.
 
 - `raw_plus_loss_weight`
   - Weight on raw-output MSE before final VQ snapping.
@@ -356,10 +494,49 @@ cannot evade the compact interface by rotating it.
 
 ## V3 Code Mapping And Diagnostics
 
+- `canonical_code_mapping_path`
+  - Path to the AOST Hungarian label-to-code bijection JSON.
+  - In `canonical_label_codes` mode it defines the supervised oracle inputs and
+    targets. In `perceptual_vq` joint runs it is read only for CATA diagnostics
+    and never participates in the training loss.
+  - The loader verifies a complete code/label bijection and, when available,
+    checks the source V3 checkpoint SHA256.
+
+- `canonical_mapping_auto_generate`
+  - If `true` and `canonical_code_mapping_path` does not exist, encode source
+    pages with the configured V3 and create the Hungarian mapping.
+  - AOST teacher pretraining enables this; dependent joint jobs require the
+    already generated file and set it to `false`.
+
+- `canonical_mapping_dir`, `canonical_mapping_max_pages`
+  - Source page directory and maximum page count used to build the Hungarian
+    code-by-label contingency table.
+  - AOST uses source `train` pages, not held-out test labels.
+
+- `canonical_gate_required`
+  - Enables the AOST oracle-teacher early-stop/failure gate.
+  - Only valid with `addition_supervision_mode: canonical_label_codes`.
+  - Smoke jobs may disable it with `--no-canonical_gate_required`.
+
+- `canonical_gate_accuracy`, `canonical_gate_min_target_probability`
+  - Required CATA and worst-pair target probability. AOST uses `1.0` and `.99`.
+
+- `canonical_gate_patience`
+  - Number of consecutive evaluations that must meet both canonical gate
+    thresholds. If the gate is still unmet at `max_steps`, training exits with
+    a nonzero status so dependent SLURM jobs remain blocked.
+
 - `mapping_max_pages`
   - Max train pages used to estimate the diagnostic V3 code-to-letter mapping.
-  - This mapping is used for `number_accuracy`, heatmaps, and confusion plots only.
+  - If the V3 encoder or either codebook update path is trainable, this mapping
+    is recomputed before every evaluation. The current mapping is used for
+    unqualified `number_accuracy`, heatmaps, and confusion plots.
   - It must not be used as a training target in label-free experiments.
+
+- `record_v3_baseline`
+  - If `true`, compute and save `v3_diagnostics_step_0.json` before the first
+    optimizer update and use those assignments as the agreement reference.
+  - This avoids treating the first post-update diagnostic as the baseline.
 
 - `v3_diag_interval`
   - For `train_v3: true`, controls how often expensive V3 diagnostics are recomputed.
@@ -370,6 +547,14 @@ cannot evade the compact interface by rotating it.
 - `v3_diag_max_pages`
   - Max train pages used for V3 diagnostics such as one-to-one mapping, style leakage, and codebook drift.
   - Defaults to `mapping_max_pages` if omitted.
+
+- `v3_diag_dir`
+  - Page directory for representation diagnostics. Defaults to
+    `letter_eval_dir`; formal SDJ-VQ+ uses held-out seen-style test pages.
+
+- `v3_diag_number_min`, `v3_diag_number_max`
+  - Inclusive label range for purity diagnostics. Defaults to A-Z (`0..25`)
+    even when arithmetic itself is restricted to A-U.
 
 ### V3 diagnostic metrics written by the trainer
 
@@ -393,6 +578,23 @@ These are metrics columns, not input config keys.
 - `v3_diag_unique_majority_codes`, `v3_diag_one_to_one_label_fraction`, `v3_diag_one_to_one_score`
   - Summaries of how close the content VQ mapping is to a one-label-per-code relationship.
 
+- `v3_diag_oracle_one_to_one_accuracy`
+  - Hungarian maximum matching accuracy on the held-out code-by-letter
+    contingency table. It is the primary SDJ-VQ+ representation diagnostic.
+
+- `v3_diag_macro_atom_purity`, `v3_diag_codebook_purity`
+  - Unweighted active-atom purity and usage-weighted code-to-letter purity.
+
+- `v3_diag_active_codes`, `v3_diag_usage_perplexity`,
+  `v3_diag_dominant_label_coverage`
+  - Code utilization, effective code count, and number of distinct labels that
+    dominate at least one active code.
+
+- `v3_diag_assignment_agreement`
+  - Fraction of fixed held-out fragments whose current atom index equals their
+    atom index at the first diagnostic step. This tracks identity remapping and
+    is distinct from permutation-invariant Hungarian one-to-one accuracy.
+
 - `v3_diag_content_style_majority_micro_purity`, `v3_diag_content_style_leakage_over_chance`
   - Diagnostics for style leakage into content codes.
   - Lower is better for disentanglement.
@@ -412,6 +614,10 @@ These are metrics columns, not input config keys.
   - Mean codebook L2 drift after the optimizer step.
   - Written on every metrics row, unlike the heavier V3 diagnostics that run only at `v3_diag_interval`.
 
+- `optim_addition_max_abs_drift`
+  - Maximum absolute parameter/buffer change from the run-start addition model.
+  - Must remain exactly zero in frozen Teacher-A and HCFO-JT arms.
+
 - `optim_weighted_v3_loss`, `optim_weighted_addition_loss`
   - Weighted loss contributions that sum to `optim_loss`.
   - Useful for checking whether V3 stabilization has enough scale relative to the addition objective.
@@ -427,12 +633,56 @@ These are metrics columns, not input config keys.
 - `optim_target_grad_weight`
   - Effective target-direction weight after start-step and warmup scheduling.
 
+- `optim_v3_encoder_grad_norm`, `optim_prediction_encoder_grad_norm`,
+  `optim_target_encoder_grad_norm`, `optim_arithmetic_encoder_grad_norm`
+  - Component gradient norms on the V3 encoder, measured on metrics steps
+    before the combined backward pass.
+
+- `optim_arithmetic_to_v3_encoder_grad_ratio`
+  - Ratio between applied arithmetic and weighted V3 encoder gradient norms.
+  - Under ratio control this value is bounded by
+    `optim_arithmetic_encoder_max_grad_ratio`.
+
+- `optim_raw_arithmetic_encoder_grad_norm`,
+  `optim_raw_arithmetic_to_v3_encoder_grad_ratio`
+  - Arithmetic encoder norm and ratio before dynamic scaling. These reveal how
+    much pressure the cap removed.
+
+- `optim_arithmetic_encoder_grad_scale`
+  - Effective multiplier applied on the current step.
+
+- `optim_arithmetic_encoder_grad_scale_ceiling`,
+  `optim_arithmetic_encoder_max_grad_ratio`
+  - Scheduled scale ceiling and configured ratio cap for the current run.
+
+- `optim_addition_lr`, `optim_v3_lr`
+  - Current learning rates for the two optimizer parameter groups.
+
+- `epoch`, `completed_epochs`
+  - Epoch counters derived from the V3 page loader length. They are mainly
+    meaningful for page-based training modes.
+
+- `canonical_table_accuracy`, `canonical_table_ce`
+  - CATA and CE evaluated on all 231 Hungarian-canonical A-U ordered pairs.
+  - CATA is an oracle diagnostic; it uses the label-derived mapping and never
+    selects or trains a label-free joint checkpoint.
+
+- `canonical_table_min_target_probability`, `canonical_table_min_logit_margin`,
+  `canonical_table_count`
+  - Worst-pair confidence, worst correct-vs-best-other logit margin, and number
+    of canonical pairs evaluated. A perfect AOST table has count `231`.
+
+- `train_joint_selection_loss`, `eval_joint_selection_loss`
+  - Combined label-free objectives used to compare and select SDJ-VQ+
+    checkpoints. `best_1.pt` minimizes the eval value when configured.
+
 ## AGUSA Adaptation
 
 These keys are consumed by the separate `python -m src.adapt` entry point. AGUSA
-means Arithmetic-Guided Unseen-Style Adaptation; its BiFOA arm freezes the
-pretrained arithmetic operator and adapts only V3's shared visual trunk and
-content head.
+means Arithmetic-Guided Unseen-Style Adaptation. BiFOA uses a pretrained
+arithmetic operator on unseen-style pages. Source-Replay Joint BiFOA
+(SRJ-BiFOA) additionally optimizes the original V3 objective on source-style
+pages during every adaptation step.
 
 - `adaptation_mode`
   - `zero_shot`: evaluate the frozen source model without optimization.
@@ -446,8 +696,10 @@ content head.
     and plus-net architecture. The adaptation entry freezes it completely.
 
 - `source_mapping_dir`
-  - Seen-style page directory used once to estimate the fixed source
-    code-to-letter evaluation mapping. This mapping never enters adaptation loss.
+  - Seen-style page directory used to estimate code-to-letter evaluation mappings.
+  - The run-start mapping is retained as an explicit fixed reference, while the
+    current source mapping is recomputed at every adaptation evaluation and for
+    final/best checkpoints. Neither mapping enters adaptation loss.
 
 - `seen_test_dir`
   - Seen-style held-out pages used to measure source-domain retention before and
@@ -459,13 +711,17 @@ content head.
     diagnostic curves, and `test` is read only at step 0 and the final checkpoint.
 
 - `mapping_batch_size`
-  - Batch size used to estimate the fixed source code-to-letter mapping.
+  - Batch size used to estimate initial and current source code-to-letter mappings.
 
 - `mapping_max_pages`
-  - Maximum seen-style pages used for the fixed source mapping. `0` uses all pages.
+  - Maximum seen-style pages used for each source mapping estimate. `0` uses all pages.
 
 - `val_max_pages`
   - Optional cap on OOD validation pages per periodic evaluation. `0` uses all pages.
+
+- `ood_test_max_pages`
+  - Optional OOD test cap for infrastructure smoke runs. Formal runs use `0` so
+    the baseline and final evaluation both cover the isolated full test split.
 
 - `seen_test_max_pages`
   - Optional cap on seen-style retention pages. Formal runs use `0` for all pages.
@@ -474,8 +730,77 @@ content head.
   - Page batch size for OOD/seen recognition evaluation in `src.adapt`.
 
 - `encoder_learning_rate`, `encoder_weight_decay`
-  - AdamW settings for the only trainable adaptation parameters: V3's shared
-    visual trunk and content head.
+  - Legacy/default AdamW settings for adaptation. They remain the fallback when
+    the more explicit `v3_adaptation_*` fields are absent.
+
+- `source_replay_enabled`
+  - Enables the second, source-style page stream and the full original V3 loss.
+  - `false` exactly preserves the original unanchored AGUSA behavior.
+
+- `source_replay_train_dir`, `source_replay_val_dir`
+  - Same-style source page splits used for the V3 optimization anchor and its
+    held-out health diagnostics. OOD pages never enter the source V3 objective.
+
+- `source_replay_batch_size`, `source_replay_eval_batch_size`
+  - Page batch sizes for source optimization and validation. Each page contains
+    26 same-style fragments.
+
+- `source_replay_val_max_pages`
+  - Maximum deterministic source validation pages used for V3 loss, recognition,
+    code usage, and assignment-agreement diagnostics. `0` uses all pages.
+
+- `source_v3_loss_weight`
+  - Multiplier on the complete original V3 loss before it is combined with the
+    OOD arithmetic objective. Initial SRJ-BiFOA pilots compare `30` and `100`.
+
+- `v3_adaptation_scope`
+  - `full_v3`: optimize encoder, VQ projection parameters, decoder, and style path.
+  - `encoder`: optimize the entire encoder; decoder parameters remain fixed.
+  - `content_path`: optimize only the shared visual trunk and content head. This
+    is the legacy BiFOA scope and the default for old configs.
+
+- `v3_adaptation_learning_rate`, `v3_adaptation_weight_decay`
+  - AdamW settings for the V3 parameter group selected by
+    `v3_adaptation_scope`.
+
+- `train_plus_during_adaptation`
+  - Whether the pretrained plus-net is optimized during adaptation. The first
+    SRJ-BiFOA pair keeps it `false` to isolate source-anchor strength.
+
+- `plus_adaptation_learning_rate`, `plus_adaptation_weight_decay`
+  - AdamW settings for the plus parameter group when it is trainable.
+
+- `source_update_codebook`
+  - Allows source-page quantization to update the V3 EMA codebook. The initial
+    full-V3 SRJ runs set this to `true`.
+
+- `ood_update_codebook`
+  - Allows OOD image/prediction quantization to update the same V3 EMA codebook.
+    The first SRJ pair sets this to `false`; source pages are the only dictionary
+    anchor and update source.
+
+- `ood_codebook_update_start_step`, `ood_codebook_update_interval`
+  - Optional schedule for sparse OOD codebook updates when
+    `ood_update_codebook: true`.
+
+- `ood_codebook_ema_update_weight`
+  - Per-call EMA weight for scheduled OOD codebook updates. A cautious future
+    ablation starts at `.01`.
+
+- `ood_self_recon_loss_weight`
+  - Weight on OOD self-reconstruction from each fragment's own hard content
+    atom and detached style embedding. All 26 page fragments contribute.
+  - The decoder is temporarily frozen on this OOD branch, so the loss updates
+    the content encoder path but not the decoder, style path, plus-net, or
+    codebook. Default `0.0` preserves historical adaptation behavior.
+
+- `predicted_image_recon_loss_weight`
+  - Weight on operation-conditioned reconstruction. The hard/STE arithmetic
+    prediction is decoded with the detached observed target style and compared
+    with the sampled target image `x_c`.
+  - This branch updates only the `a/b` content path through the frozen plus-net
+    and frozen-for-OOD decoder. It does not update `c` content, style, decoder,
+    plus-net, or OOD codebook. Default `0.0`.
 
 - `enforce_teacher_gate`
   - If true, abort trainable adaptation unless the selected teacher checkpoint's
@@ -506,21 +831,121 @@ content head.
   - Scheduled BiFOA target weight at the current step.
 
 - `encoder_grad_norm`, `plus_grad_norm`
-  - Gradient norms used to verify that the encoder moves while the teacher remains frozen.
+  - Gradient norms used to verify whether the encoder and teacher move as intended.
+
+- `source_grad_norm`, `decoder_grad_norm`, `combined_v3_grad_norm`
+  - Source-only V3 gradient norm after the source backward pass, decoder gradient
+    norm after both streams, and final accumulated V3 gradient norm.
+
+- `optim_weighted_source_v3_loss`, `optim_weighted_arithmetic_loss`
+  - The two weighted contributions summed into `optim_loss` for SRJ-BiFOA.
+
+- `optim_ood_self_recon_loss`, `optim_weighted_ood_self_recon_loss`
+  - Raw and configured-weight OOD self-reconstruction losses.
+
+- `optim_predicted_image_recon_loss`, `optim_weighted_predicted_image_recon_loss`
+  - Raw and configured-weight predicted-image reconstruction losses.
+
+- `val_pred_direction_objective`, `val_ood_self_recon_loss`,
+  `val_predicted_image_recon_loss`
+  - Component losses underlying the combined label-free `val_objective` used
+    for checkpoint selection. Inactive components are recorded as zero.
+
+- `val_addition_number_accuracy`
+  - Maps the predicted atom through the current, freshly estimated source
+    code-to-letter mapping and compares it with the sampled arithmetic target.
+
+- `val_addition_fixed_number_accuracy`
+  - The same predictions decoded through the fixed run-start source mapping.
+  - A gap from `val_addition_number_accuracy` directly exposes mapping drift.
+
+- `val_addition_exact_code_accuracy`
+  - Fraction of predicted atom indices exactly equal to the current atom index
+    assigned to observed `x_c`.
+
+- `val_addition_count`, `val_addition_unique_pair_count`
+  - Number of deterministic OOD validation predictions and distinct ordered
+    `(a,b)` pairs represented. Sampling uses fixed seed `7701` at every step.
+
+- `optim_source_v3_*`, `source_val_v3_*`
+  - Full original V3 loss components on the current source train page batch and
+    deterministic held-out source pages.
 
 - `codebook_max_abs_drift`, `plus_max_abs_drift`
-  - Maximum absolute parameter drift from initialization. Both must remain exactly
-    zero for a valid BiFOA run.
+  - Maximum absolute drift from initialization. Both must remain zero for legacy
+    BiFOA. In SRJ-BiFOA, source-driven codebook drift is expected when
+    `source_update_codebook: true`; plus drift must still be zero unless its
+    trainability flag is enabled.
+
+- `encoder_*_drift`, `decoder_*_drift`, `codebook_*_from_init`, `plus_*_from_init`
+  - Component-level max-absolute, RMS, and relative-L2 displacement. Codebook
+    metrics also include mean/max per-atom L2 movement.
+
+- `source_assignment_agreement`
+  - Fraction of deterministic source validation fragments whose exact VQ index
+    still matches the initial source checkpoint assignment.
+
+- `source_val_au_accuracy`, `source_val_az_accuracy`,
+  `source_val_oracle_one_to_one_accuracy`, `source_val_active_codes`,
+  `source_val_usage_perplexity`
+  - Source-domain semantic and dictionary-health diagnostics. Labels are used
+    only after inference and never enter either optimization stream.
+
+- `source_mapping_majority_agreement`, `source_mapping_majority_agreement_au`
+  - Fraction of source code-majority labels that still match the independently
+    estimated run-start mapping, over A-Z or A-U reference codes respectively.
+
+- `optim_ood_codebook_update_enabled`, `optim_ood_codebook_ema_update_weight`
+  - Whether the current step admitted OOD codebook EMA updates and their
+    effective weight.
+
+### SRJ-BiFOA stability rule
+
+If a source-anchored run still loses code purity, assignment agreement, active
+codes, or usage perplexity, treat the first occurrence as a loss-balance problem,
+not an immediate scientific rejection. Reduce arithmetic MSE/L1 or target-side
+weights, or strengthen `source_v3_loss_weight`, and repeat the registered
+stability run before interpreting adaptation accuracy.
 
 - `val_au_accuracy`, `val_az_accuracy`, `val_active_codes`, `val_usage_perplexity`,
   `val_oracle_one_to_one_accuracy`
-  - OOD validation diagnostics under the fixed source mapping, plus code usage and
-    an oracle one-to-one diagnostic. Labels are used only after inference.
+  - OOD validation recognition under the current source mapping, plus code usage
+    and an oracle one-to-one diagnostic. Labels are used only after inference.
+
+- `val_fixed_au_accuracy`, `val_fixed_az_accuracy`
+  - OOD recognition decoded with the run-start source mapping, retained only as
+    an explicit code-identity/retention diagnostic.
+
+- `val_local_majority_vs_current_source_agreement`,
+  `val_local_majority_vs_fixed_source_agreement`
+  - Compare the OOD validation set's freshly recomputed local code-majority labels
+    with the current or run-start source mappings. These distinguish target-style
+    remapping from source-side mapping drift.
 
 - `page_records` in `baseline.json` and `adaptation_summary.json`
   - Per-page A-U/A-Z correct and total counts keyed by page path.
   - Enables paired hierarchical bootstrap across identical OOD test pages and
-    adaptation seeds without storing per-image logits.
+  adaptation seeds without storing per-image logits.
+
+### AGUSA resume
+
+- `resume_checkpoint`
+  - `src.adapt` checkpoint whose `v3_model`, `addition_model`, step, and optional
+    optimizer state are restored before continuing the same run directory.
+  - The resumed run must keep the same `run_name`, architecture, trainability
+    scope, and optimizer parameter groups.
+  - CLI: `--resume_checkpoint runs/<run_name>/latest.pt`.
+
+- `resume_optimizer`
+  - Restores AdamW moments and parameter-group state. Defaults to `true` when an
+    adaptation resume checkpoint is supplied.
+  - CLI `--no_resume_optimizer` intentionally starts fresh optimizer state.
+
+- `resume_start_step`, `resolved_resume_checkpoint`
+  - Runtime metadata written to the resolved run config. Loss schedules continue
+    from the absolute restored step; metrics append to the existing files.
+  - Source assignment and component drift remain measured against the original
+    pretrained V3, not against the resumed checkpoint.
 
 ## Visualization
 
@@ -577,6 +1002,13 @@ not put them in source configs.
 
 - `resolved_plus_operator`
   - Plus operator actually validated and used.
+
+- `resolved_canonical_code_mapping_path`, `resolved_canonical_code_mapping_sha256`
+  - Absolute AOST mapping path and its content checksum.
+
+- `resolved_addition_init_checkpoint`, `resolved_addition_init_checkpoint_sha256`,
+  `resolved_addition_init_source_step`
+  - Frozen operator initialization provenance copied into each joint run.
 
 - `resolved_resume_step`
   - Checkpoint step loaded when resuming.

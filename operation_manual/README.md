@@ -37,7 +37,10 @@ PY
 
 ## Experiment
 
-Goal: train label-free content-space addition on V3 uppercase representations. Most baselines freeze V3; SSJ-VQ+ jointly trains V3 on same-style page samples while synchronizing addition triples within each page.
+Goal: train label-free content-space addition on V3 uppercase representations.
+Most baselines freeze V3; SSJ-VQ+ uses one same-style page stream, while
+SDJ-VQ+ combines the original page stream with independent mixed-style
+seen-palette addition triplets.
 
 Defaults:
 
@@ -74,6 +77,16 @@ Main label-free config families:
 - `configs/agusa_recon_only_c128.yaml`
 - `configs/agusa_pred_only_c128.yaml`
 - `configs/agusa_bifoa_c128.yaml`
+- `configs/agusa_srj_pred_only_fullv3_v3w100_addw001_c128.yaml`
+- `configs/agusa_srj_bifoa_fullv3_v3w100_addw001_tgw01_c128.yaml`
+- `configs/rq3_c128_k26_hardce_h2048x2_20k.yaml`
+- `configs/rq3_c128_k26_hardce_h1024x2_20k.yaml`
+- `configs/rq3_sdj_c128_k26_hardce_h1024x2_v3w1_s0_200e.yaml`
+- `configs/rq3_sdj_c128_k26_hardce_h1024x2_v3w3_s0_200e.yaml`
+- `configs/rq3_sdj_c128_k26_hardce_h1024x2_encscale0_s0_200e.yaml`
+- `configs/rq3_sdj_c128_k26_hardce_h1024x2_encscale001_s0_200e.yaml`
+- `configs/rq3_vvi_exact_c128_k26_v3only_s0_200e.yaml`
+- `configs/rq3_sdj_c128_k26_h1024x2_semgate165_cap01_s0_200e.yaml`
 
 Config switches:
 
@@ -94,6 +107,9 @@ Config switches:
   control the separated `c`-encoder gradient. The default weight `0` preserves
   the historical detached-target objective.
 - `train_input_mode: v3_page_sync` enables SSJ-VQ+ same-style page training for joint V3 runs.
+- `train_input_mode: v3_page_plus_triplet` enables SDJ-VQ+: original same-style
+  V3 pages and independent mixed-style, seen-palette addition triplets are
+  consumed in the same optimizer step.
 - `plus_hidden_dim`, `plus_hidden_layers`, `learning_rate`, and `max_steps` are the first knobs for bigger-net, LR, and longer overfit sweeps.
 - `vis_sample_seed` controls reproducible random sampling for `triplet_grid_step_<N>.png`; if omitted, `seed` is used.
 - `triplet_grid_keep_last` controls how many `triplet_grid_step_<N>.png` files to keep per run; default is `3`, and `0` means keep all.
@@ -153,14 +169,73 @@ Available SSJ-VQ+ configs:
 - `configs/ssj_vq_plus_h4096x4_lr3e4_msel1_staged_predvq.yaml`
 
 These configs are retained for reproduction. Their scientific outcomes and the
-decision not to expand the source-joint sweep are recorded in
+decision not to expand the C512 same-page SSJ family are recorded in
 [RQ3](../research/directions/RQ3_JOINT_TRAINING.md).
 
 Notes:
 
-- Joint V3 training must use `v3_page_sync`; random-style triplet batches violate the V3 sample assumption.
+- SSJ-VQ+ uses `v3_page_sync`; a random-style triplet must never be treated as
+  the page sample for the original V3 loss.
 - Addition triples are gathered from within each same-style page, not loaded as independent random-style fragments.
 - Labels, numbers, letters, and style names are allowed for construction and diagnostics only; they are not loss targets.
+
+## SDJ-VQ+ Joint Training Entry
+
+**Seen-Style Dual-Stream Joint VQ-Plus (SDJ-VQ+)** keeps V3's original sample
+assumption while allowing arithmetic fragments to have different source styles:
+
+```text
+same-style page loader --------> random-init V3 ------> full V3 loss
+                                      ^
+mixed seen-style triplet loader ---- encoder ----> random-init plus 1024x2
+                                                   | hard VQ CE on a/b
+                                                   + latent MSE+L1 on c
+```
+
+Only the page stream updates V3's EMA codebook. The triplet stream preserves BN
+running statistics but still sends gradients into the encoder. Static V3 weights
+and a fixed `1e-3` encoder scale failed because they did not bound relative
+arithmetic pressure. The current parity pair therefore uses filesystem/glob page
+order and VVI's original loader-to-VQ global RNG sequence. Its health arm uses `v3_page_only`, so
+it does not construct an addition model. Its matched joint arm trains plus-net
+from step 1 but keeps arithmetic-to-V3 gradients off through step `107900`, then
+warms them up for five epochs with a hard arithmetic/V3 encoder-gradient ratio
+cap of `0.1`.
+
+Submit a long run with the Bash launcher so SLURM's default `/bin/sh` does not
+interfere with conda activation or pipeline failure handling:
+
+```bash
+RUN_NAME="$(date +%Y%m%d-%H%M)__rq3_vvi_exact_c128_k26_v3only_s0_200e"
+mkdir -p "runs/${RUN_NAME}"
+sbatch -p ws-ia -N 1 --gres=gpu:1 --mem=32G -c 4 --time=24:00:00 \
+  --output="runs/${RUN_NAME}/slurm-%j.out" \
+  --wrap="bash scripts/run_train_slurm.sh \
+configs/rq3_vvi_exact_c128_k26_v3only_s0_200e.yaml ${RUN_NAME}"
+```
+
+## AOST Oracle Sufficiency Test
+
+**Arithmetic-Oracle Sufficiency Test (AOST)** first trains a deliberately
+label-supervised perfect operator, then removes labels and freezes that operator
+for source-domain joint training. **Hungarian-Canonical Frozen Operator Joint
+Training (HCFO-JT)** is an upper-bound diagnostic, not a label-free method.
+
+The oracle gate requires perfect accuracy on all 231 canonical A-U pairs and a
+worst-pair target probability of at least `.99` for five evaluations. The three
+joint jobs use `afterok` on the teacher job, so a failed gate prevents them from
+starting.
+
+Submit the complete study with:
+
+```bash
+bash scripts/submit_aost.sh
+```
+
+This submits one prerequisite teacher job followed by three joint jobs. With
+two available GPUs, SLURM runs two joint arms and keeps the third pending. The
+canonical mapping is generated from source `train` pages at
+`experiment_records/aost/c128_k26_epoch165_hungarian_mapping.json`.
 
 ## AGUSA And BiFOA
 
@@ -177,6 +252,9 @@ Operational invariants:
 - The plus-net, source codebook, decoder, style head, and BatchNorm running
   statistics remain frozen during adaptation.
 - Codebook and plus drift must remain exactly zero.
+- Formal adaptation runs default to 10000 steps. A longer run must be registered
+  as a separate continuation so the original budget and selected checkpoint
+  remain auditable.
 
 Generate the reproducible OOD dataset on a compute node:
 

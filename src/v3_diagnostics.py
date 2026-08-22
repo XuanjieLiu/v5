@@ -5,7 +5,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict
 
+import numpy as np
 import torch
+from scipy.optimize import linear_sum_assignment
 
 from .data import UppercasePageIndex
 
@@ -30,6 +32,71 @@ def _majority_micro_purity(counter: NestedCounter) -> float:
         total += count_total
         correct += counts.most_common(1)[0][1]
     return correct / max(total, 1)
+
+
+def hungarian_code_assignment(counts: np.ndarray) -> dict:
+    """Return the globally optimal label/code bijection for a count matrix.
+
+    ``counts`` is indexed as ``[code, label]``. AOST requires a square table so
+    every source label receives exactly one canonical VQ atom.
+    """
+    counts = np.asarray(counts, dtype=np.int64)
+    if counts.ndim != 2 or counts.shape[0] != counts.shape[1]:
+        raise ValueError(
+            "Hungarian canonical assignment requires a square [code, label] "
+            f"matrix, got {tuple(counts.shape)}."
+        )
+    rows, cols = linear_sum_assignment(-counts)
+    label_to_code = {int(label): int(code) for code, label in zip(rows, cols)}
+    code_to_label = {int(code): int(label) for code, label in zip(rows, cols)}
+    matched_count = int(counts[rows, cols].sum())
+    total_count = int(counts.sum())
+    return {
+        "label_to_code": {
+            str(label): code for label, code in sorted(label_to_code.items())
+        },
+        "code_to_label": {
+            str(code): label for code, label in sorted(code_to_label.items())
+        },
+        "matched_count": matched_count,
+        "total_count": total_count,
+        "accuracy": matched_count / max(total_count, 1),
+    }
+
+
+def _assignment_metrics(counts: np.ndarray) -> dict:
+    counts = np.asarray(counts, dtype=np.float64)
+    usage = counts.sum(axis=1)
+    total = float(usage.sum())
+    if total <= 0:
+        return {
+            "oracle_one_to_one_accuracy": 0.0,
+            "macro_atom_purity": 0.0,
+            "codebook_purity": 0.0,
+            "active_codes": 0,
+            "usage_perplexity": 0.0,
+            "dominant_label_coverage": 0,
+        }
+    active = usage > 0
+    usage_prob = usage[active] / total
+    normalized = counts / (counts.sum(axis=1, keepdims=True) + 1e-7)
+    normalized_total = float(normalized.sum())
+    assignment = hungarian_code_assignment(counts)
+    dominant_labels = np.argmax(counts[active], axis=1)
+    return {
+        "oracle_one_to_one_accuracy": float(assignment["accuracy"]),
+        "macro_atom_purity": (
+            float(normalized.max(axis=1).sum() / normalized_total)
+            if normalized_total > 0
+            else 0.0
+        ),
+        "codebook_purity": float(counts.max(axis=1).sum() / total),
+        "active_codes": int(active.sum()),
+        "usage_perplexity": float(
+            np.exp(-np.sum(usage_prob * np.log(usage_prob)))
+        ),
+        "dominant_label_coverage": int(len(np.unique(dominant_labels))),
+    }
 
 
 def _summarize_label_mapping(
@@ -196,6 +263,7 @@ def compute_v3_content_diagnostics(
     number_max: int,
     number_to_letter: Dict[int, str],
     initial_codebook: torch.Tensor | None = None,
+    reference_assignments: torch.Tensor | None = None,
     step: int | None = None,
 ) -> dict:
     page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
@@ -204,6 +272,7 @@ def compute_v3_content_diagnostics(
     label_to_code_counts: NestedCounter = defaultdict(Counter)
     code_to_label_counts: NestedCounter = defaultdict(Counter)
     code_to_style_counts: NestedCounter = defaultdict(Counter)
+    assignment_chunks = []
 
     was_training = v3_wrapper.model.training
     v3_wrapper.eval()
@@ -212,6 +281,7 @@ def compute_v3_content_diagnostics(
         batch = fragments[start:stop].unsqueeze(1).to(v3_wrapper.device)
         _, _, _, indices, _ = v3_wrapper.encode_and_quantize(batch, freeze_codebook=True)
         idx_flat = indices.reshape(-1).detach().cpu()
+        assignment_chunks.append(idx_flat)
         label_flat = labels[start:stop].reshape(-1)
         style_flat = styles[start:stop].reshape(-1)
         for atom_idx, label_idx, style_idx in zip(idx_flat.tolist(), label_flat.tolist(), style_flat.tolist()):
@@ -223,6 +293,18 @@ def compute_v3_content_diagnostics(
             code_to_style_counts[code][style] += 1
     if was_training:
         v3_wrapper.train()
+
+    assignments = torch.cat(assignment_chunks, dim=0)
+    if reference_assignments is None:
+        assignment_agreement = None
+    else:
+        reference = reference_assignments.detach().cpu().reshape(-1)
+        if reference.numel() != assignments.numel():
+            raise ValueError(
+                "Reference/current V3 assignments have different fragment counts: "
+                f"{reference.numel()} != {assignments.numel()}."
+            )
+        assignment_agreement = float((assignments == reference).float().mean().item())
 
     code_to_letter: Dict[str, str] = {}
     code_to_label: Dict[str, int] = {}
@@ -245,6 +327,15 @@ def compute_v3_content_diagnostics(
         number_min=number_min,
         number_max=number_max,
     )
+    n_codes = int(v3_wrapper.model.vq.codebook.size(0))
+    n_labels = 26
+    confusion = np.zeros((n_codes, n_labels), dtype=np.int64)
+    for code, counts in code_to_label_counts.items():
+        for label, count in counts.items():
+            if 0 <= int(code) < n_codes and 0 <= int(label) < n_labels:
+                confusion[int(code), int(label)] = int(count)
+    assignment_summary = _assignment_metrics(confusion)
+    hungarian_assignment = hungarian_code_assignment(confusion)
     style_summary = _summarize_style_leakage(code_to_style_counts, style_metadata)
     codebook_summary = _codebook_summary(v3_wrapper, initial_codebook)
     summary = {
@@ -261,6 +352,13 @@ def compute_v3_content_diagnostics(
         "unique_majority_code_fraction": label_summary["unique_majority_code_fraction"],
         "one_to_one_label_fraction": label_summary["one_to_one_label_fraction"],
         "one_to_one_score": label_summary["one_to_one_score"],
+        "oracle_one_to_one_accuracy": assignment_summary["oracle_one_to_one_accuracy"],
+        "macro_atom_purity": assignment_summary["macro_atom_purity"],
+        "codebook_purity": assignment_summary["codebook_purity"],
+        "active_codes": assignment_summary["active_codes"],
+        "usage_perplexity": assignment_summary["usage_perplexity"],
+        "dominant_label_coverage": assignment_summary["dominant_label_coverage"],
+        "assignment_agreement": assignment_agreement,
         "observed_style_count": style_summary["observed_style_count"],
         "content_style_majority_micro_purity": style_summary["content_style_majority_micro_purity"],
         "content_style_chance_purity": style_summary["content_style_chance_purity"],
@@ -274,5 +372,8 @@ def compute_v3_content_diagnostics(
         "mapping_summary": label_summary,
         "style_summary": style_summary,
         "style_metadata": style_metadata,
+        "confusion_code_by_label": confusion.tolist(),
+        "hungarian_assignment": hungarian_assignment,
         "summary": summary,
+        "_assignment_indices": assignments,
     }

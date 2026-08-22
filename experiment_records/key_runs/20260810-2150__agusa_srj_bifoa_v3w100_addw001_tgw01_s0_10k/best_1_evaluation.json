@@ -1,0 +1,164 @@
+{
+  "checkpoint": "best_1.pt",
+  "step": 2500,
+  "label_free_val_objective": 0.044792324071750045,
+  "ood_test": {
+    "au_accuracy": 0.5064639136904762,
+    "az_accuracy": 0.5230055588942307,
+    "active_codes": 26,
+    "usage_perplexity": 23.800670623779297,
+    "oracle_one_to_one_accuracy": 0.5291654146634616,
+    "unknown_prediction_count": 0,
+    "per_style": {
+      "cyan": {
+        "au_accuracy": 0.07366071428571429,
+        "az_accuracy": 0.06024639423076923
+      },
+      "gold": {
+        "au_accuracy": 0.6558779761904762,
+        "az_accuracy": 0.689453125
+      },
+      "gray": {
+        "au_accuracy": 0.7371651785714286,
+        "az_accuracy": 0.7630709134615384
+      },
+      "lime": {
+        "au_accuracy": 0.7609747023809523,
+        "az_accuracy": 0.7853064903846154
+      },
+      "magenta": {
+        "au_accuracy": 0.39564732142857145,
+        "az_accuracy": 0.4269831730769231
+      },
+      "peru": {
+        "au_accuracy": 0.8214285714285714,
+        "az_accuracy": 0.8435997596153846
+      },
+      "pink": {
+        "au_accuracy": 0.08872767857142858,
+        "az_accuracy": 0.07166466346153846
+      },
+      "salmon": {
+        "au_accuracy": 0.5182291666666666,
+        "az_accuracy": 0.5437199519230769
+      }
+    }
+  },
+  "seen_test": {
+    "au_accuracy": 0.8495421245421245,
+    "az_accuracy": 0.8692751479289941,
+    "active_codes": 26,
+    "usage_perplexity": 25.649816513061523,
+    "oracle_one_to_one_accuracy": 0.87698224852071,
+    "unknown_prediction_count": 0,
+    "per_style": {
+      "black": {
+        "au_accuracy": 0.8677888073658466,
+        "az_accuracy": 0.8806646525679759
+      },
+      "blue": {
+        "au_accuracy": 0.8307692307692308,
+        "az_accuracy": 0.8518343195266272
+      },
+      "brown": {
+        "au_accuracy": 0.8606060606060606,
+        "az_accuracy": 0.8807692307692307
+      },
+      "green": {
+        "au_accuracy": 0.8651268890789849,
+        "az_accuracy": 0.8848456932289268
+      },
+      "orange": {
+        "au_accuracy": 0.8121611721611721,
+        "az_accuracy": 0.836094674556213
+      },
+      "purple": {
+        "au_accuracy": 0.8552875695732839,
+        "az_accuracy": 0.8748751248751249
+      },
+      "red": {
+        "au_accuracy": 0.8561327561327561,
+        "az_accuracy": 0.874009324009324
+      },
+      "teal": {
+        "au_accuracy": 0.8476791347453808,
+        "az_accuracy": 0.8705411307934967
+      }
+    }
+  },
+  "source_val": {
+    "au_accuracy": 0.8422619047619048,
+    "az_accuracy": 0.8644831730769231,
+    "active_codes": 26,
+    "usage_perplexity": 25.598979949951172,
+    "oracle_one_to_one_accuracy": 0.8780048076923077,
+    "unknown_prediction_count": 0,
+    "per_style": {
+      "black": {
+        "au_accuracy": 0.8783068783068783,
+        "az_accuracy": 0.8910256410256411
+      },
+      "blue": {
+        "au_accuracy": 0.8424908424908425,
+        "az_accuracy": 0.8668639053254438
+      },
+      "brown": {
+        "au_accuracy": 0.8367346938775511,
+        "az_accuracy": 0.8589743589743589
+      },
+      "green": {
+        "au_accuracy": 0.873015873015873,
+        "az_accuracy": 0.8846153846153846
+      },
+      "orange": {
+        "au_accuracy": 0.7838827838827839,
+        "az_accuracy": 0.8165680473372781
+      },
+      "purple": {
+        "au_accuracy": 0.8351648351648352,
+        "az_accuracy": 0.863905325443787
+      },
+      "red": {
+        "au_accuracy": 0.8484848484848485,
+        "az_accuracy": 0.8636363636363636
+      },
+      "teal": {
+        "au_accuracy": 0.8276643990929705,
+        "az_accuracy": 0.8589743589743589
+      }
+    }
+  },
+  "source_val_v3_loss": {
+    "v3_total_loss": 0.15120831411331892,
+    "v3_recon_loss": 0.15120831411331892,
+    "v3_content_loss": 0.0,
+    "v3_style_loss": 0.0,
+    "v3_sample_loss": 0.0,
+    "v3_fragment_loss": 0.0,
+    "v3_cross_batch_loss": 0.0,
+    "v3_cross_frag_loss": 0.0,
+    "v3_commit_loss": 0.0,
+    "count": 128
+  },
+  "source_assignment_agreement": 0.8981370329856873,
+  "delta_ood_test_au": 0.0439453125,
+  "seen_retention_delta_au": 0.02637362637362639,
+  "encoder_drift": {
+    "max_abs": 0.0049340128898620605,
+    "rms": 0.0005123102434999158,
+    "relative_l2": 0.012855750963677588
+  },
+  "decoder_drift": {
+    "max_abs": 0.004943825304508209,
+    "rms": 0.0002987368055801093,
+    "relative_l2": 0.016645368747297617
+  },
+  "codebook_drift": {
+    "max_abs": 0.19563984870910645,
+    "rms": 0.07674042086386768,
+    "relative_l2": 0.027689657140034036,
+    "mean_item_l2": 0.6963150537753108,
+    "max_item_l2": 1.9819135810027393
+  },
+  "plus_max_abs_drift": 0.0
+}

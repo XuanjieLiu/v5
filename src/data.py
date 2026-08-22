@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import random
 import string
+from glob import glob
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence, Tuple
@@ -104,9 +105,17 @@ class PageRecord:
 
 
 class UppercasePageIndex:
-    def __init__(self, letter_dir: str | Path, fragment_len: int = 32):
+    def __init__(
+        self,
+        letter_dir: str | Path,
+        fragment_len: int = 32,
+        record_order: str = "sorted",
+    ):
         self.letter_dir = Path(letter_dir)
         self.fragment_len = fragment_len
+        self.record_order = str(record_order)
+        if self.record_order not in {"sorted", "filesystem"}:
+            raise ValueError("record_order must be 'sorted' or 'filesystem'.")
         self.records = self._load_records()
         if not self.records:
             raise FileNotFoundError(f"No uppercase page PNG files found in {self.letter_dir}")
@@ -114,7 +123,11 @@ class UppercasePageIndex:
         self.style_to_idx = {style: idx for idx, style in enumerate(self.style_names)}
 
     def _load_records(self) -> List[PageRecord]:
-        paths = sorted(self.letter_dir.glob("*.png"))
+        if self.record_order == "filesystem":
+            # Match VVI's historical glob-based LettersDataset exactly.
+            paths = [Path(path) for path in glob(str(self.letter_dir / "*.png"))]
+        else:
+            paths = sorted(self.letter_dir.glob("*.png"))
         records: List[PageRecord] = []
         for path in paths:
             letters, style = _parse_page_path(path)
@@ -232,6 +245,19 @@ class AdditionTripletDataset(Dataset):
         return item
 
 
+class CanonicalAdditionTableDataset(Dataset):
+    """Label-only arithmetic table used by supervised AOST oracle teachers."""
+
+    def __init__(self, triplets: Sequence[Triplet]):
+        self.triplets = list(triplets)
+
+    def __len__(self) -> int:
+        return len(self.triplets)
+
+    def __getitem__(self, idx: int):
+        return {"numbers": torch.tensor(self.triplets[idx], dtype=torch.long)}
+
+
 class V3PageDataset(Dataset):
     def __init__(
         self,
@@ -240,10 +266,15 @@ class V3PageDataset(Dataset):
         n_fragments: int = 26,
         deterministic: bool = False,
         sample_seed: int = 0,
+        record_order: str = "sorted",
     ):
         if not 1 <= int(n_fragments) <= 26:
             raise ValueError("n_fragments must be in [1, 26] for uppercase V3 page samples.")
-        self.page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
+        self.page_index = UppercasePageIndex(
+            letter_dir,
+            fragment_len=fragment_len,
+            record_order=record_order,
+        )
         self.fragment_len = int(fragment_len)
         self.n_fragments = int(n_fragments)
         self.deterministic = bool(deterministic)
@@ -299,6 +330,8 @@ def make_triplet_loader(
     num_workers: int = 0,
     pin_memory: bool = False,
     prefetch_factor: int | None = None,
+    generator: torch.Generator | None = None,
+    persistent_workers: bool | None = None,
 ) -> DataLoader:
     dataset = AdditionTripletDataset(
         triplets=triplets,
@@ -312,12 +345,32 @@ def make_triplet_loader(
         "batch_size": batch_size,
         "shuffle": shuffle,
         "num_workers": num_workers,
-        "persistent_workers": num_workers > 0,
+        "persistent_workers": (
+            num_workers > 0
+            if persistent_workers is None
+            else bool(persistent_workers) and num_workers > 0
+        ),
         "pin_memory": pin_memory,
+        "generator": generator,
     }
     if num_workers > 0 and prefetch_factor is not None:
         loader_kwargs["prefetch_factor"] = int(prefetch_factor)
     return DataLoader(dataset, **loader_kwargs)
+
+
+def make_canonical_table_loader(
+    triplets: Sequence[Triplet],
+    batch_size: int,
+    shuffle: bool = False,
+    generator: torch.Generator | None = None,
+) -> DataLoader:
+    return DataLoader(
+        CanonicalAdditionTableDataset(triplets),
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=0,
+        generator=generator,
+    )
 
 
 def make_v3_page_loader(
@@ -331,6 +384,9 @@ def make_v3_page_loader(
     num_workers: int = 0,
     pin_memory: bool = False,
     prefetch_factor: int | None = None,
+    record_order: str = "sorted",
+    generator: torch.Generator | None = None,
+    persistent_workers: bool | None = None,
 ) -> DataLoader:
     dataset = V3PageDataset(
         letter_dir=letter_dir,
@@ -338,13 +394,19 @@ def make_v3_page_loader(
         n_fragments=n_fragments,
         deterministic=deterministic,
         sample_seed=sample_seed,
+        record_order=record_order,
     )
     loader_kwargs = {
         "batch_size": batch_size,
         "shuffle": shuffle,
         "num_workers": num_workers,
-        "persistent_workers": num_workers > 0,
+        "persistent_workers": (
+            num_workers > 0
+            if persistent_workers is None
+            else bool(persistent_workers) and num_workers > 0
+        ),
         "pin_memory": pin_memory,
+        "generator": generator,
     }
     if num_workers > 0 and prefetch_factor is not None:
         loader_kwargs["prefetch_factor"] = int(prefetch_factor)

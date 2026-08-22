@@ -157,6 +157,14 @@ def scheduled_target_grad_weight(
     return max_weight * progress
 
 
+def scale_gradient(tensor: torch.Tensor, scale: float) -> torch.Tensor:
+    """Preserve forward values while scaling gradients into tensor's source."""
+    scale = float(scale)
+    if not 0.0 <= scale <= 1.0:
+        raise ValueError("Gradient scale must be between 0 and 1.")
+    return tensor.detach() + scale * (tensor - tensor.detach())
+
+
 def directional_addition_losses(
     pred_vq: torch.Tensor,
     target_vq: torch.Tensor,
@@ -164,6 +172,8 @@ def directional_addition_losses(
     mse_weight: float,
     l1_weight: float,
     target_grad_weight: float,
+    target_mse_weight: float | None = None,
+    target_l1_weight: float | None = None,
 ) -> dict[str, torch.Tensor]:
     """Split prediction and target gradients so neither side chases the other."""
     pred_mse = F.mse_loss(pred_vq, target_vq.detach())
@@ -171,8 +181,15 @@ def directional_addition_losses(
     target_mse = F.mse_loss(pred_vq.detach(), target_vq)
     target_l1 = F.l1_loss(pred_vq.detach(), target_vq)
     pred_loss = float(mse_weight) * pred_mse + float(l1_weight) * pred_l1
+    resolved_target_mse_weight = (
+        float(mse_weight) if target_mse_weight is None else float(target_mse_weight)
+    )
+    resolved_target_l1_weight = (
+        float(l1_weight) if target_l1_weight is None else float(target_l1_weight)
+    )
     target_loss = float(target_grad_weight) * (
-        float(mse_weight) * target_mse + float(l1_weight) * target_l1
+        resolved_target_mse_weight * target_mse
+        + resolved_target_l1_weight * target_l1
     )
     return {
         "pred_mse": pred_mse,

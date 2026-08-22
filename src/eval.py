@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, Iterable, List, Sequence, Tuple
 
 import torch
 import torch.nn.functional as F
@@ -46,6 +46,30 @@ def estimate_codebook_mapping(
     }
 
 
+def compare_code_majority_mappings(
+    reference_mapping: Dict[int | str, int | str],
+    current_mapping: Dict[int | str, int | str],
+    *,
+    label_max: int | None = None,
+) -> Dict[str, float | int]:
+    """Compare code identities using independently estimated majority labels."""
+    reference = {int(code): int(label) for code, label in reference_mapping.items()}
+    current = {int(code): int(label) for code, label in current_mapping.items()}
+    compared_codes = [
+        code
+        for code, label in reference.items()
+        if label_max is None or label <= int(label_max)
+    ]
+    matching = sum(
+        reference[code] == current.get(code) for code in compared_codes
+    )
+    return {
+        "agreement": matching / max(len(compared_codes), 1),
+        "matching_code_count": int(matching),
+        "compared_code_count": int(len(compared_codes)),
+    }
+
+
 def _indices_to_numbers(indices: torch.Tensor, code_to_number: Dict[int, int]) -> torch.Tensor:
     flat = indices.reshape(-1).detach().cpu().tolist()
     mapped = [code_to_number.get(int(idx), -1) for idx in flat]
@@ -81,11 +105,111 @@ def target_vq_cross_entropy(
     return -(target_probs * log_probs).sum(dim=-1).mean()
 
 
+@torch.no_grad()
+def evaluate_canonical_arithmetic_table(
+    *,
+    addition_model,
+    v3_wrapper,
+    triplets: Sequence[tuple[int, int, int]],
+    label_to_code: Dict[int, int] | Dict[str, int],
+    temperature: float = 1.0,
+) -> Dict[str, object]:
+    """Evaluate a code-logits operator on every Hungarian-canonical pair."""
+    if addition_model.prediction_mode != "code_logits":
+        raise ValueError("Canonical arithmetic-table evaluation requires code_logits.")
+    normalized_mapping = {int(label): int(code) for label, code in label_to_code.items()}
+    numbers = torch.tensor(list(triplets), dtype=torch.long, device=v3_wrapper.device)
+    if numbers.ndim != 2 or numbers.size(1) != 3:
+        raise ValueError("Canonical arithmetic triplets must have shape [N, 3].")
+    missing = sorted(set(numbers.reshape(-1).tolist()).difference(normalized_mapping))
+    if missing:
+        raise ValueError(f"Canonical mapping is missing labels: {missing}")
+    mapping = torch.full(
+        (max(normalized_mapping) + 1,),
+        -1,
+        dtype=torch.long,
+        device=v3_wrapper.device,
+    )
+    for label, code in normalized_mapping.items():
+        mapping[label] = code
+    canonical_indices = mapping[numbers]
+    codebook = v3_wrapper.model.vq.codebook.detach().to(v3_wrapper.device)
+    canonical_content = codebook[canonical_indices]
+
+    was_training = addition_model.training
+    addition_model.eval()
+    pred_raw, pred_vq, pred_indices, _ = addition_model.plus_content(
+        v3_wrapper,
+        canonical_content[:, 0],
+        canonical_content[:, 1],
+        freeze_codebook=True,
+    )
+    logits = addition_model.codebook_logits(
+        v3_wrapper,
+        pred_raw,
+        temperature=temperature,
+    )
+    targets = canonical_indices[:, 2]
+    probs = F.softmax(logits, dim=-1)
+    target_probs = probs.gather(1, targets[:, None]).squeeze(1)
+    masked_logits = logits.clone()
+    masked_logits.scatter_(1, targets[:, None], float("-inf"))
+    target_logits = logits.gather(1, targets[:, None]).squeeze(1)
+    margins = target_logits - masked_logits.max(dim=1).values
+    correct = pred_indices.reshape(-1) == targets
+    if was_training:
+        addition_model.train()
+
+    count = int(numbers.size(0))
+    heatmap_total = torch.zeros(21, 21, dtype=torch.float32)
+    heatmap_correct = torch.zeros(21, 21, dtype=torch.float32)
+    confusion = torch.zeros(21, 21, dtype=torch.float32)
+    code_to_label = {code: label for label, code in normalized_mapping.items()}
+    for row, is_correct, pred_code in zip(numbers.cpu(), correct.cpu(), pred_indices.cpu()):
+        left, right, target = (int(value) for value in row.tolist())
+        heatmap_total[left, right] += 1
+        if bool(is_correct.item()):
+            heatmap_correct[left, right] += 1
+        pred_label = code_to_label.get(int(pred_code.item()), -1)
+        if 0 <= pred_label <= 20:
+            confusion[target, pred_label] += 1
+    heatmap = torch.full((21, 21), float("nan"))
+    valid = heatmap_total > 0
+    heatmap[valid] = heatmap_correct[valid] / heatmap_total[valid]
+
+    ce = F.cross_entropy(logits, targets)
+    mse = F.mse_loss(pred_vq, canonical_content[:, 2])
+    l1 = F.l1_loss(pred_vq, canonical_content[:, 2])
+    accuracy = float(correct.float().mean().item())
+    return {
+        "loss": float(ce.item()),
+        "plus_loss": float(mse.item()),
+        "plus_l1_loss": float(l1.item()),
+        "raw_plus_loss": 0.0,
+        "target_vq_ce_loss": float(ce.item()),
+        "projector_recon_loss": 0.0,
+        "symmetry_loss": 0.0,
+        "commit_loss": 0.0,
+        "code_accuracy": accuracy,
+        "number_accuracy": accuracy,
+        "count": count,
+        "heatmap": heatmap.numpy(),
+        "heatmap_total": heatmap_total.numpy(),
+        "confusion": confusion.numpy(),
+        "canonical_table_accuracy": accuracy,
+        "canonical_table_ce": float(ce.item()),
+        "canonical_table_min_target_probability": float(target_probs.min().item()),
+        "canonical_table_min_logit_margin": float(margins.min().item()),
+        "canonical_table_count": count,
+    }
+
+
 def _empty_eval_accumulators() -> dict:
     return {
         "total": 0,
         "pred_code_correct": 0,
         "pred_number_correct": 0,
+        "pred_fixed_number_correct": 0,
         "loss_total_sum": 0.0,
         "plus_loss_sum": 0.0,
         "plus_l1_loss_sum": 0.0,
@@ -116,6 +240,7 @@ def _finalize_eval(acc: dict) -> Dict[str, object]:
         "commit_loss": acc["commit_loss_sum"] / denom,
         "code_accuracy": acc["pred_code_correct"] / denom,
         "number_accuracy": acc["pred_number_correct"] / denom,
+        "fixed_number_accuracy": acc["pred_fixed_number_correct"] / denom,
         "count": acc["total"],
         "heatmap": heatmap.numpy(),
         "heatmap_total": acc["heatmap_total"].numpy(),
@@ -132,6 +257,7 @@ def _accumulate_addition_eval(
     target_indices: torch.Tensor,
     numbers: torch.Tensor,
     code_to_number: Dict[int, int],
+    fixed_code_to_number: Dict[int, int] | None,
     use_symmetry: bool,
     plus_loss_weight: float,
     plus_l1_loss_weight: float,
@@ -209,6 +335,11 @@ def _accumulate_addition_eval(
     number_correct = pred_numbers == target_numbers
     acc["pred_number_correct"] += int(number_correct.sum().item())
 
+    fixed_mapping = code_to_number if fixed_code_to_number is None else fixed_code_to_number
+    fixed_pred_numbers = _indices_to_numbers(pred_indices, fixed_mapping).to(numbers.device)
+    fixed_number_correct = fixed_pred_numbers == target_numbers
+    acc["pred_fixed_number_correct"] += int(fixed_number_correct.sum().item())
+
     for i in range(batch_size):
         left = int(numbers[i, 0].item())
         right = int(numbers[i, 1].item())
@@ -239,6 +370,7 @@ def evaluate_loader(
     target_vq_soft_top_k: int = 0,
     projector_recon_loss_weight: float = 0.0,
     plus_l1_loss_weight: float = 0.0,
+    fixed_code_to_number: Dict[int, int] | None = None,
 ) -> Dict[str, object]:
     addition_model.eval()
     acc = _empty_eval_accumulators()
@@ -248,10 +380,12 @@ def evaluate_loader(
         numbers = batch["numbers"].to(v3_wrapper.device, non_blocking=True)
         if addition_model.uses_native_vq:
             _, _, _, content_vq, target_indices, _ = (
-                v3_wrapper.encode_and_quantize_native(images)
+                v3_wrapper.encode_and_quantize_native(images, freeze_codebook=True)
             )
         else:
-            _, _, content_vq, target_indices, _ = v3_wrapper.encode_and_quantize(images)
+            _, _, content_vq, target_indices, _ = v3_wrapper.encode_and_quantize(
+                images, freeze_codebook=True
+            )
         _accumulate_addition_eval(
             acc,
             addition_model=addition_model,
@@ -260,6 +394,7 @@ def evaluate_loader(
             target_indices=target_indices,
             numbers=numbers,
             code_to_number=code_to_number,
+            fixed_code_to_number=fixed_code_to_number,
             use_symmetry=use_symmetry,
             plus_loss_weight=plus_loss_weight,
             plus_l1_loss_weight=plus_l1_loss_weight,
@@ -296,6 +431,7 @@ def evaluate_fixed_codes(
     projector_recon_loss_weight: float = 0.0,
     batch_size: int = 128,
     plus_l1_loss_weight: float = 0.0,
+    fixed_code_to_number: Dict[int, int] | None = None,
 ) -> Dict[str, object]:
     addition_model.eval()
     acc = _empty_eval_accumulators()
@@ -313,6 +449,7 @@ def evaluate_fixed_codes(
             target_indices=target_indices,
             numbers=numbers,
             code_to_number=code_to_number,
+            fixed_code_to_number=fixed_code_to_number,
             use_symmetry=use_symmetry,
             plus_loss_weight=plus_loss_weight,
             plus_l1_loss_weight=plus_l1_loss_weight,

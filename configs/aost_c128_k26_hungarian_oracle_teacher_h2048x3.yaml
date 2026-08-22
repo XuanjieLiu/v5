@@ -1,0 +1,74 @@
+run_name: aost_c128_k26_hungarian_oracle_teacher_h2048x3
+output_root: runs
+device: cuda
+seed: 0
+deterministic_algorithms: true
+
+v3_root: ../variance-versus-invariance
+v3_config: ../variance-versus-invariance/logs/20260807-1506__VVI-RQ1A-C128-K26-S0/config.yaml
+v3_checkpoint: ../variance-versus-invariance/logs/20260807-1506__VVI-RQ1A-C128-K26-S0/cp_best_macro_atom_purity_epoch165.pt
+v3_init_mode: checkpoint
+train_v3: false
+v3_freeze_codebook: true
+
+letter_train_dir: ../data/UppercaseLetters/train
+letter_eval_dir: ../data/UppercaseLetters/test
+number_min: 0
+number_max: 20
+fragment_len: 32
+triplet_split_mode: all
+train_ratio: 1.0
+split_seed: 0
+
+# AOST-only supervised oracle mode. Labels define canonical input and target atoms.
+train_input_mode: fixed_v3_codes
+addition_supervision_mode: canonical_label_codes
+canonical_code_mapping_path: experiment_records/aost/c128_k26_epoch165_hungarian_mapping.json
+canonical_mapping_auto_generate: true
+canonical_mapping_dir: ../data/UppercaseLetters/train
+canonical_mapping_max_pages: 512
+
+batch_size: 128
+eval_batch_size: 231
+num_workers: 0
+pin_memory: false
+max_steps: 20000
+eval_interval: 500
+save_top_k: 1
+checkpoint_selection_metric: canonical_table_ce
+
+content_dim: 128
+plus_hidden_dim: 2048
+plus_hidden_layers: 3
+plus_operator: mlp
+operation_space: identity
+operation_dim: 128
+prediction_mode: code_logits
+learning_rate: 0.0001
+weight_decay: 0.0
+train_addition_model: true
+
+use_symmetry: false
+plus_loss_weight: 0.0
+plus_l1_loss_weight: 0.0
+raw_plus_loss_weight: 0.0
+target_vq_ce_loss_weight: 1.0
+target_vq_ce_temperature: 1.0
+target_vq_ce_mode: hard
+target_vq_soft_temperature: 1.0
+target_vq_soft_top_k: 0
+symmetry_loss_weight: 0.0
+pred_commit_loss_weight: 0.0
+target_grad_weight: 0.0
+projector_recon_loss_weight: 0.0
+pred_freeze_codebook: true
+
+canonical_gate_required: true
+canonical_gate_accuracy: 1.0
+canonical_gate_min_target_probability: 0.99
+canonical_gate_patience: 5
+
+mapping_max_pages: 512
+vis_num_examples: 8
+triplet_grid_keep_last: 3
+
