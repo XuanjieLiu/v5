@@ -1,11 +1,8 @@
 # V5 research dashboard
-
-Last updated: 2026-08-21
-
+Last updated: 2026-08-28
 This file is the canonical cross-project decision ledger for V5 addition,
 joint V3 training, and arithmetic-guided adaptation. Detailed V3 training
 evidence remains in the VVI research ledger and is linked rather than copied.
-
 ## Research Contract
 
 - Training is label-free: number, letter, and style metadata may construct data
@@ -19,7 +16,6 @@ evidence remains in the VVI research ledger and is linked rather than copied.
   dashboard records only decision-relevant evidence.
 - Status vocabulary: `supported`, `not supported`, `partial`, `engineering only`,
   `running`, and `pending`.
-
 ## Question Dashboard
 
 | ID | Research question | Status | Current evidence | Next decision |
@@ -27,7 +23,7 @@ evidence remains in the VVI research ledger and is linked rather than copied.
 | [RQ1](research/directions/RQ1_V3_REPRESENTATION.md) | What V3 representation is a viable symbolic substrate? | partial | C128/K26 passes seed-0 semantic gates; C64/K26 and C64/K52 fail; K104-D4/D8 preserves semantics but not addition | Recompute the oracle ceiling on C128; test C96/K26 and later additional seeds |
 | [RQ2](research/directions/RQ2_ADDITION_OPERATOR.md) | Which label-free addition operator and target geometry learn useful dynamics? | partial | Matched C128 Teacher A passes while nearest-VQ Teacher B fails; native D4/D8 observed-alias probes also fail | Design an alias-invariant latent target instead of scaling the same regression |
 | [RQ3](research/directions/RQ3_JOINT_TRAINING.md) | Can source-domain joint training improve both V3 symbols and addition? | not supported across tested AOST doses | CE `.1` briefly peaks at `.8855` but misses the gate and ends `.5770`; CE `1.0` collapses to 4 codes; `.001/.01` show no delayed gain | Stop dose escalation; investigate gradient-balanced or structurally constrained objectives |
-| [RQ4](research/directions/RQ4_AGUSA.md) | Can arithmetic dynamics adapt V3 to unseen styles? | partial; corrected OOD gain, causality open | Source-weight 100 selected OOD current/oracle reaches `.5185/.5327` from `.4625/.4915`, but new-style addition improves only modestly | Run matched source-replay Recon-only |
+| [RQ4](research/directions/RQ4_AGUSA.md) | Can arithmetic dynamics adapt V3 to unseen styles? | target-VQ-CE arm improves seed-0 stability; mechanism and arithmetic causality pending | CE/no-`c`-gradient reaches OOD-test `.5271/.5113` at selected/final versus MSE-only BiFOA `.5171/.4695`; removing L1 is null; all 26 codes and source majority identities remain healthy | Test native V3 structure on same-style OOD triplets; then run matched MSE Pred-only and reconstruction-only weight-1 controls |
 
 ## Trusted Findings
 
@@ -69,6 +65,13 @@ evidence remains in the VVI research ledger and is linked rather than copied.
   accuracy reaches zero.
 - The separated `c` target gradient is engineering-validated: unit tests and a
   CUDA smoke show the intended gradient isolation with zero plus/codebook drift.
+- Replacing latent MSE/L1 with target-VQ CE materially improves AGUSA seed-0
+  stability: selected/final OOD A-U reaches `.5271/.5113`, versus
+  `.5171/.4695` for MSE-only. Final paired CE-minus-MSE improvement is `4.18`
+  points with 95% CI `[3.84,4.52]`. Removing L1 alone is null. The CE arm also
+  removes the `c` gradient and both arms use triplet reconstruction, so CE
+  geometry and arithmetic causality remain unproven until matched MSE Pred-only
+  and reconstruction-only weight-1 controls are run.
 - Unanchored Teacher-A adaptation fails: Pred-only ends at OOD/seen A-U
   `.1215/.1402`, while BiFOA ends at `.1187/.1188`. BiFOA's encoder drift is
   larger (`5.02%` vs `3.05%`), so the `c` gradient does not rescue this setup.
@@ -89,8 +92,8 @@ evidence remains in the VVI research ledger and is linked rather than copied.
 - Mapping-corrected SRJ source-weight 100 raises selected OOD-test current A-U
   from `.4625` to `.5185` and oracle A-Z from `.4915` to `.5327`, while seen
   current/oracle improves to `.8673/.8835`. New-style addition rises only from
-  `.4238/.3945` to `.4473/.4033` (number/exact) and later fades, so adaptation
-  is supported but arithmetic causality remains open pending Recon-only.
+  `.4238/.3945` to `.4473/.4033` (number/exact) and later fades. The later
+  reconstruction-only control shows this is not evidence for arithmetic causality.
 - In the matched low-target-weight ablation, label-free selected Pred-only
   `best_1@3000` reaches OOD/seen A-U `.5177/.8762`, improving over zero-shot by
   `5.52/5.30` points with 26 active codes. This clears the zero-shot and
@@ -106,6 +109,13 @@ evidence remains in the VVI research ledger and is linked rather than copied.
   points above Pred-only and `1.41` above self-reconstruction. Its selected
   addition `.4961/.4453` is essentially tied with Pred-only `.4941/.4414`, so
   operation-conditioned pixel consistency is not independently supported.
+- The matched direct-triplet reconstruction control resolves the outstanding
+  attribution question. At weight 2, arithmetic-free reconstruction matches
+  BiFOA at the selected OOD checkpoint (`.5082/.5074`) and is `5.09` points
+  better at step 10000 (`.4924/.4415`). Increasing BiFOA reconstruction from
+  weight 1 to 2 also lowers its selected/final OOD result from `.5162/.4703` to
+  `.5074/.4415`. Target-domain reconstruction helps, but frozen Teacher-A
+  arithmetic adds no demonstrated adaptation benefit in this family.
 
 ## Active Formal Runs
 
@@ -113,10 +123,10 @@ See [research/ACTIVE_RUNS.md](research/ACTIVE_RUNS.md). No formal job is active.
 
 ## Decision Queue
 
-1. Run the matched source-replay Recon-only control.
+1. Run matched AGUSA MSE Pred-only and triplet-reconstruction-only weight-1
+   controls; only if target-VQ CE beats both should it be replicated at seeds 1/2.
 2. Recompute oracle exact-code and number accuracy for C128/K26 epoch 165.
-3. If Pred-only remains better than Recon-only, replicate seed 0 with seeds 1/2.
-4. In parallel VVI work, test C96/K26 and design an alias-invariant arithmetic target.
+3. In parallel VVI work, test C96/K26 and design an alias-invariant arithmetic target.
 
 ## Document Map
 

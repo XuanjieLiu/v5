@@ -8,12 +8,21 @@ Config documentation lives in [CONFIG_REFERENCE.md](CONFIG_REFERENCE.md). Every
 code change that adds, removes, renames, or changes the meaning of a config key
 must update that reference in the same change.
 
+Train/adapt data flow and loss composition are documented in
+[PIPELINES.md](PIPELINES.md). Use `python -m src.pipelines.catalog` to expand a
+specific config; every new run also records `pipeline.md` and `pipeline.json`.
+
 ## Resource rule
 
-Do not run training or heavy recomputation on the login node. Start training through a
-SLURM GPU job step. On this cluster, use `salloc` plus `srun`; a plain
-`salloc ... bash -lc` shell can allocate a GPU node while still leaving CUDA
-invisible inside Python.
+Do not run project Python commands on the login node. This includes training,
+smoke runs, evaluation, dataset generation, unit tests, and `py_compile`.
+Use the login node only for editing files and submitting/querying SLURM jobs.
+On this cluster, use `salloc` plus an inner `srun`; a plain
+`salloc ... bash -lc` shell can allocate a GPU node while still executing its
+command on the submission host or leaving CUDA invisible inside Python.
+
+Every Python command shown later in this manual is intended to run inside such
+an `srun` job step, even where the allocation wrapper is omitted for brevity.
 
 ```bash
 salloc -p ws-ia -N 1 --gres=gpu:nvidia-rtx-5000-ada-generation:1 --mem=32G srun bash -lc '
@@ -56,7 +65,10 @@ Self-supervised boundary:
 - The training loss may use only observed perceptual images, same-style V3 page samples, and V3 content/VQ representations from those observations.
 - Numeric/letter ids are allowed for constructing the synthetic perceptual triplet stream and for diagnostics.
 - Numeric/letter ids must not define the loss target, a canonical target code, or extra same-class positives.
-- `number_accuracy`, heatmaps, confusion plots, and V3 code-to-letter mappings are labelled probes, not training signals.
+- `number_accuracy`, LMCA, MLCCR, heatmaps, confusion plots, and V3
+  code-to-letter mappings are labelled probes, not training signals. LMCA
+  idealizes `a/b/c` as their current label-majority VQ atoms; MLCCR checks
+  majority label/code round-trip health on balanced A-U and A-Z probes.
 
 Main label-free config families:
 

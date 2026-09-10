@@ -15,6 +15,8 @@ using V3 content representations and ELPIS/S3Plus-style dynamics.
   resume, data generation, and artifact commands.
 - [operation_manual/CONFIG_REFERENCE.md](operation_manual/CONFIG_REFERENCE.md):
   canonical definition of every V5 config field.
+- [operation_manual/PIPELINES.md](operation_manual/PIPELINES.md): train/adapt
+  data flow, loss equations, and gradient destinations for every mode.
 - [evaluation.md](evaluation.md): metric and visualization semantics.
 
 ## Current Priority

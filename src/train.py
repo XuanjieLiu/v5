@@ -38,9 +38,11 @@ from .eval import (
     estimate_codebook_mapping,
     evaluate_canonical_arithmetic_table,
     evaluate_fixed_codes,
+    evaluate_label_majority_code_arithmetic,
     evaluate_loader,
     evaluate_v3_reconstruction,
-    target_vq_cross_entropy,
+    label_majority_codes_from_mapping,
+    majority_label_code_consistency_from_mapping,
 )
 from .plus_model import (
     AdditivePlusNet,
@@ -50,14 +52,30 @@ from .plus_model import (
     LearnedProjector,
     NativeVQProjector,
     PCAProjector,
-    directional_addition_losses,
-    full_symmetry_loss,
     scale_gradient,
     scheduled_target_grad_weight,
 )
+from .objectives import (
+    compute_addition_objective,
+    triplet_self_reconstruction_loss,
+)
+from .pipelines.catalog import (
+    PAGE_TRAIN_MODES,
+    TRAIN_INPUT_MODES,
+    write_pipeline_snapshot,
+)
+from .pipelines.common import (
+    forward_v3_page,
+    sample_page_addition_batch,
+)
 from .v3_wrapper import FrozenV3, dump_yaml, load_yaml, prepend_sys_path, save_json
 from .v3_diagnostics import compute_v3_content_diagnostics
-from .visualize import plot_metrics, plot_v3_diagnostics, write_visuals
+from .visualize import (
+    plot_loss_curves,
+    plot_metrics,
+    plot_v3_diagnostics,
+    write_visuals,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -934,6 +952,7 @@ def should_run_v3_diagnostics(step: int, start_step: int, max_steps: int, interv
 V3_LOSS_METRIC_KEYS = [
     "v3_total_loss",
     "v3_recon_loss",
+    "v3_structure_loss",
     "v3_content_loss",
     "v3_style_loss",
     "v3_sample_loss",
@@ -956,18 +975,22 @@ def flatten_v3_losses(prefix: str, losses: dict | None) -> dict:
     if losses is None:
         return row
     aliases = {
-        "v3_total_loss": "total_loss",
-        "v3_recon_loss": "recon_loss",
-        "v3_content_loss": "content_loss",
-        "v3_style_loss": "style_loss",
-        "v3_sample_loss": "sample_loss",
-        "v3_fragment_loss": "fragment_loss",
-        "v3_cross_batch_loss": "cross_batch_loss",
-        "v3_cross_frag_loss": "cross_frag_loss",
-        "v3_commit_loss": "commit_loss",
+        "v3_total_loss": ("total_loss",),
+        "v3_recon_loss": ("recon_loss",),
+        "v3_structure_loss": ("v3_loss",),
+        "v3_content_loss": ("content_loss",),
+        "v3_style_loss": ("style_loss",),
+        "v3_sample_loss": ("sample_loss", "cross_batch_loss"),
+        "v3_fragment_loss": ("fragment_loss", "cross_frag_loss"),
+        "v3_cross_batch_loss": ("cross_batch_loss",),
+        "v3_cross_frag_loss": ("cross_frag_loss",),
+        "v3_commit_loss": ("commit_loss",),
     }
-    for metric_key, loss_key in aliases.items():
-        value = losses.get(loss_key)
+    for metric_key, loss_keys in aliases.items():
+        value = next(
+            (losses[key] for key in loss_keys if losses.get(key) is not None),
+            None,
+        )
         if value is not None:
             row[f"{prefix}_{metric_key}"] = float(value.detach().item() if isinstance(value, torch.Tensor) else value)
     return row
@@ -994,6 +1017,7 @@ def empty_addition_eval() -> dict:
         "raw_plus_loss": 0.0,
         "target_vq_ce_loss": 0.0,
         "projector_recon_loss": 0.0,
+        "triplet_self_recon_loss": 0.0,
         "symmetry_loss": 0.0,
         "commit_loss": 0.0,
         "code_accuracy": 0.0,
@@ -1006,50 +1030,6 @@ def empty_addition_eval() -> dict:
     }
 
 
-def sample_page_addition_positions(
-    *,
-    content_labels: torch.Tensor,
-    triplets: torch.Tensor,
-    triplets_per_page: int,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Sample arithmetic triples and locate each label within its source page."""
-    batch_size = int(content_labels.size(0))
-    sample_count = max(int(triplets_per_page), 1)
-    sampled = torch.randint(
-        low=0,
-        high=int(triplets.size(0)),
-        size=(batch_size, sample_count),
-        device=content_labels.device,
-    )
-    sampled_triplets = triplets[sampled]
-    label_matches = content_labels[:, None, None, :] == sampled_triplets[:, :, :, None]
-    if not bool(label_matches.any(dim=-1).all().item()):
-        raise ValueError("A V3 page sample is missing at least one requested addition label.")
-    positions = label_matches.float().argmax(dim=-1)
-    return sampled_triplets, positions
-
-
-def sample_page_addition_batch(
-    *,
-    content_vq: torch.Tensor,
-    target_indices: torch.Tensor,
-    content_labels: torch.Tensor,
-    triplets: torch.Tensor,
-    triplets_per_page: int,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    batch_size = int(content_vq.size(0))
-    sampled_triplets, positions = sample_page_addition_positions(
-        content_labels=content_labels,
-        triplets=triplets,
-        triplets_per_page=triplets_per_page,
-    )
-    page_idx = torch.arange(batch_size, device=content_vq.device)[:, None, None].expand_as(positions)
-    gathered_content = content_vq[page_idx, positions].reshape(-1, 3, content_vq.size(-1))
-    gathered_indices = target_indices[page_idx, positions].reshape(-1, 3)
-    gathered_numbers = sampled_triplets.reshape(-1, 3)
-    return gathered_content, gathered_indices, gathered_numbers
-
-
 @torch.no_grad()
 def evaluate_v3_page_loss(v3: FrozenV3, v3_loss_fn, loader, max_batches: int = 0) -> dict:
     was_training = v3.model.training
@@ -1060,8 +1040,9 @@ def evaluate_v3_page_loss(v3: FrozenV3, v3_loss_fn, loader, max_batches: int = 0
         if max_batches > 0 and batch_idx >= max_batches:
             break
         images = batch["images"].to(v3.device, non_blocking=True)
-        outputs, emb_c, emb_c_vq, _, vq_commit_loss, emb_s = v3.model(images, freeze_codebook=True)
-        losses = v3_loss_fn.compute_loss(outputs, emb_c, emb_c_vq, vq_commit_loss, emb_s, images)
+        losses = forward_v3_page(
+            v3, images, v3_loss_fn, freeze_codebook=True
+        ).losses
         batch_size = int(images.size(0))
         flattened = flatten_v3_losses("", losses)
         for key in V3_LOSS_METRIC_KEYS:
@@ -1199,6 +1180,9 @@ def flatten_eval(prefix: str, payload: dict) -> dict:
         f"{prefix}_raw_plus_loss": payload["raw_plus_loss"],
         f"{prefix}_target_vq_ce_loss": payload["target_vq_ce_loss"],
         f"{prefix}_projector_recon_loss": payload["projector_recon_loss"],
+        f"{prefix}_triplet_self_recon_loss": payload.get(
+            "triplet_self_recon_loss", 0.0
+        ),
         f"{prefix}_symmetry_loss": payload["symmetry_loss"],
         f"{prefix}_commit_loss": payload["commit_loss"],
         f"{prefix}_code_accuracy": payload["code_accuracy"],
@@ -1207,6 +1191,23 @@ def flatten_eval(prefix: str, payload: dict) -> dict:
             "fixed_number_accuracy", payload["number_accuracy"]
         ),
         f"{prefix}_count": payload["count"],
+        f"{prefix}_evaluated_pair_count": payload.get("evaluated_pair_count"),
+        f"{prefix}_pair_sample_count_min": payload.get("pair_sample_count_min"),
+        f"{prefix}_pair_sample_count_max": payload.get("pair_sample_count_max"),
+    }
+
+
+def flatten_label_majority_code_eval(prefix: str, payload: dict | None) -> dict:
+    keys = (
+        "label_majority_code_accuracy",
+        "label_majority_code_correct_count",
+        "label_majority_code_count",
+        "label_majority_code_mapped_count",
+        "label_majority_code_missing_mapping_count",
+    )
+    return {
+        f"{prefix}_{key}": None if payload is None else payload[key]
+        for key in keys
     }
 
 
@@ -1222,6 +1223,16 @@ def train(config: dict) -> Path:
     metrics_jsonl = run_dir / "metrics.jsonl"
 
     config = dict(config)
+    config.setdefault("triplet_self_recon_loss_weight", 0.0)
+    config.setdefault("eval_image_triplets_per_pair", 1)
+    triplet_self_recon_loss_weight = float(
+        config["triplet_self_recon_loss_weight"]
+    )
+    if triplet_self_recon_loss_weight < 0.0:
+        raise ValueError("triplet_self_recon_loss_weight must be non-negative.")
+    eval_image_triplets_per_pair = int(config["eval_image_triplets_per_pair"])
+    if eval_image_triplets_per_pair <= 0:
+        raise ValueError("eval_image_triplets_per_pair must be positive.")
     config["resolved_run_dir"] = str(run_dir)
     dump_yaml(config, run_dir / "config.yaml")
 
@@ -1257,13 +1268,23 @@ def train(config: dict) -> Path:
     pin_memory = bool(config.get("pin_memory", False))
     dataloader_prefetch_factor = config.get("dataloader_prefetch_factor")
     train_input_mode = str(config.get("train_input_mode", "image"))
-    page_train_modes = {"v3_page_only", "v3_page_sync", "v3_page_plus_triplet"}
+    page_train_modes = PAGE_TRAIN_MODES
     addition_enabled = train_input_mode != "v3_page_only"
-    if train_input_mode not in {"image", "fixed_v3_codes", *page_train_modes}:
+    if train_input_mode not in TRAIN_INPUT_MODES:
         raise ValueError(
             "train_input_mode must be 'image', 'fixed_v3_codes', "
             "'v3_page_only', 'v3_page_sync', or 'v3_page_plus_triplet'."
         )
+    if triplet_self_recon_loss_weight > 0.0:
+        if train_input_mode != "v3_page_plus_triplet":
+            raise ValueError(
+                "triplet_self_recon_loss_weight > 0 requires "
+                "train_input_mode: v3_page_plus_triplet."
+            )
+        if not bool(config.get("train_v3", False)):
+            raise ValueError(
+                "triplet_self_recon_loss_weight > 0 requires train_v3: true."
+            )
     if addition_supervision_mode == "canonical_label_codes":
         if bool(config.get("train_v3", False)):
             raise ValueError(
@@ -1377,6 +1398,7 @@ def train(config: dict) -> Path:
                 shuffle=False,
                 num_workers=0,
                 generator=addition_eval_generator,
+                samples_per_triplet=eval_image_triplets_per_pair,
             )
     train_v3_eval_loader = None
     eval_v3_page_loader = None
@@ -1432,6 +1454,7 @@ def train(config: dict) -> Path:
                 shuffle=False,
                 num_workers=0,
                 generator=addition_eval_generator,
+                samples_per_triplet=eval_image_triplets_per_pair,
             )
 
     train_v3 = bool(config.get("train_v3", False))
@@ -1563,6 +1586,7 @@ def train(config: dict) -> Path:
         }
     )
     dump_yaml(config, run_dir / "config.yaml")
+    write_pipeline_snapshot(config, run_dir, "train")
     optimizer = build_optimizer(addition_model, v3, config)
     steps_per_epoch = len(train_loader) if train_input_mode in page_train_modes else 0
     config["resolved_steps_per_epoch"] = int(steps_per_epoch)
@@ -1771,8 +1795,10 @@ def train(config: dict) -> Path:
             addition_model.train(bool(config.get("train_addition_model", True)))
         if train_v3:
             v3.train()
+        zero = torch.zeros((), device=device)
         v3_losses = None
-        v3_total_loss = torch.zeros((), device=device)
+        v3_total_loss = zero
+        triplet_self_recon_loss = zero
         if train_input_mode == "fixed_v3_codes":
             content_vq, target_indices = sample_fixed_code_batch(
                 fixed_train_codes,
@@ -1784,18 +1810,19 @@ def train(config: dict) -> Path:
             batch = next(train_iter)
             images = batch["images"].to(device, non_blocking=True)
             content_labels = batch["content_labels"].to(device, non_blocking=True)
-            outputs, emb_c, page_content_vq, page_target_indices, vq_commit_loss, emb_s = v3.model(
+            page_forward = forward_v3_page(
+                v3,
                 images,
-                freeze_codebook=bool(config.get("v3_freeze_codebook", not train_v3)),
+                v3_loss_fn,
+                freeze_codebook=bool(
+                    config.get("v3_freeze_codebook", not train_v3)
+                ),
             )
-            v3_losses = v3_loss_fn.compute_loss(
-                outputs,
-                emb_c,
-                page_content_vq,
-                vq_commit_loss,
-                emb_s,
-                images,
-            )
+            emb_c = page_forward.raw_content
+            emb_s = page_forward.style
+            page_content_vq = page_forward.content_vq
+            page_target_indices = page_forward.target_indices
+            v3_losses = page_forward.losses
             v3_total_loss = v3_losses["total_loss"]
             v3_recon_loss = v3_losses["recon_loss"]
             if train_input_mode == "v3_page_sync":
@@ -1820,8 +1847,8 @@ def train(config: dict) -> Path:
                     if addition_model.uses_native_vq:
                         (
                             _,
-                            _,
-                            _,
+                            addition_emb_s,
+                            addition_decoder_content_vq,
                             content_vq,
                             target_indices,
                             _,
@@ -1830,12 +1857,20 @@ def train(config: dict) -> Path:
                             freeze_codebook=True,
                         )
                     else:
-                        _, _, content_vq, target_indices, _ = (
+                        _, addition_emb_s, content_vq, target_indices, _ = (
                             v3.encode_and_quantize(
                                 addition_images,
                                 freeze_codebook=True,
                             )
                         )
+                        addition_decoder_content_vq = content_vq
+                if triplet_self_recon_loss_weight > 0.0:
+                    triplet_self_recon_loss = triplet_self_reconstruction_loss(
+                        v3,
+                        addition_decoder_content_vq,
+                        addition_emb_s,
+                        addition_images,
+                    )
         else:
             batch = next(train_iter)
             images = batch["images"].to(device, non_blocking=True)
@@ -1874,7 +1909,6 @@ def train(config: dict) -> Path:
                 content_vq = content_vq.detach()
                 target_indices = target_indices.detach()
         codebook_l2_before_step = codebook_l2_from_initial(v3, initial_v3_codebook)
-        zero = torch.zeros((), device=device)
         plus_loss = zero
         plus_l1_loss = zero
         target_grad_mse_loss = zero
@@ -1920,78 +1954,62 @@ def train(config: dict) -> Path:
                 step,
                 codebook_l2_before_step,
             )
-            pred_raw, pred_vq, _, pred_commit = addition_model.plus_content(
-                v3,
-                a,
-                b,
-                freeze_codebook=not pred_codebook_update_enabled,
-                ema_update_weight=pred_codebook_ema_weight,
-            )
             effective_target_grad_weight = scheduled_target_grad_weight(
                 target_grad_weight,
                 step,
                 start_step=target_grad_start_step,
                 warmup_steps=target_grad_warmup_steps,
             )
-            directional_losses = directional_addition_losses(
-                pred_vq,
-                c,
+            addition_objective = compute_addition_objective(
+                addition_model=addition_model,
+                v3=v3,
+                a=a,
+                b=b,
+                c=c,
+                target_indices=target_indices,
+                projector_content=content_vq,
                 mse_weight=plus_loss_weight,
                 l1_weight=plus_l1_loss_weight,
                 target_grad_weight=effective_target_grad_weight,
                 target_mse_weight=target_grad_mse_loss_weight,
                 target_l1_weight=target_grad_l1_loss_weight,
+                raw_mse_weight=raw_plus_loss_weight,
+                target_vq_ce_weight=target_vq_ce_loss_weight,
+                target_vq_ce_temperature=target_vq_ce_temperature,
+                target_vq_ce_mode=target_vq_ce_mode,
+                target_vq_soft_temperature=target_vq_soft_temperature,
+                target_vq_soft_top_k=target_vq_soft_top_k,
+                projector_recon_weight=projector_recon_loss_weight,
+                symmetry_weight=symmetry_loss_weight,
+                commitment_weight=pred_commit_loss_weight,
+                use_symmetry=use_symmetry,
+                update_codebook=pred_codebook_update_enabled,
+                codebook_ema_weight=pred_codebook_ema_weight,
             )
-            plus_loss = directional_losses["pred_mse"]
-            plus_l1_loss = directional_losses["pred_l1"]
-            target_grad_mse_loss = directional_losses["target_mse"]
-            target_grad_l1_loss = directional_losses["target_l1"]
-            pred_direction_loss = directional_losses["pred_loss"]
-            target_direction_loss = directional_losses["target_loss"]
-            if raw_plus_loss_weight > 0 and pred_raw.shape == c.shape:
-                raw_plus_loss = F.mse_loss(pred_raw, c.detach())
-            if target_vq_ce_loss_weight > 0:
-                logits = addition_model.codebook_logits(
-                    v3,
-                    pred_raw,
-                    temperature=target_vq_ce_temperature,
-                )
-                target_c_indices = target_indices[:, 2].reshape(-1)
-                target_vq_ce_loss = target_vq_cross_entropy(
-                    logits,
-                    c.detach(),
-                    target_c_indices,
-                    v3,
-                    mode=target_vq_ce_mode,
-                    soft_temperature=target_vq_soft_temperature,
-                    soft_top_k=target_vq_soft_top_k,
-                )
-            if projector_recon_loss_weight > 0:
-                projector_recon_loss = addition_model.projector_recon_loss(
-                    content_vq.reshape(-1, content_vq.size(-1))
-                )
-            symmetry_commit = zero
-            if use_symmetry:
-                symmetry_loss, symmetry_commit = full_symmetry_loss(
-                    addition_model, v3, a, b, c.detach()
-                )
-            commit_loss = pred_commit + symmetry_commit
-            prediction_direction_objective = (
-                pred_direction_loss
-                + raw_plus_loss_weight * raw_plus_loss
-                + target_vq_ce_loss_weight * target_vq_ce_loss
-                + projector_recon_loss_weight * projector_recon_loss
-                + symmetry_loss_weight * symmetry_loss
-                + pred_commit_loss_weight * commit_loss
-            )
-            weighted_addition_loss = (
-                prediction_direction_objective + target_direction_loss
-            )
+            plus_loss = addition_objective.pred_mse
+            plus_l1_loss = addition_objective.pred_l1
+            target_grad_mse_loss = addition_objective.target_mse
+            target_grad_l1_loss = addition_objective.target_l1
+            pred_direction_loss = addition_objective.pred_direction
+            target_direction_loss = addition_objective.target_direction
+            raw_plus_loss = addition_objective.raw_mse
+            target_vq_ce_loss = addition_objective.target_vq_ce
+            projector_recon_loss = addition_objective.projector_reconstruction
+            symmetry_loss = addition_objective.symmetry
+            commit_loss = addition_objective.commitment
+            prediction_direction_objective = addition_objective.prediction_objective
+            weighted_addition_loss = addition_objective.total
         weighted_v3_loss = (
             v3_recon_loss_weight * v3_recon_loss
             + v3_loss_weight * v3_total_loss
         )
-        loss = weighted_addition_loss + weighted_v3_loss
+        weighted_triplet_self_recon_loss = (
+            triplet_self_recon_loss_weight * triplet_self_recon_loss
+        )
+        weighted_non_arithmetic_v3_loss = (
+            weighted_v3_loss + weighted_triplet_self_recon_loss
+        )
+        loss = weighted_addition_loss + weighted_non_arithmetic_v3_loss
         component_grad_metrics = {
             "optim_v3_encoder_grad_norm": None,
             "optim_prediction_encoder_grad_norm": None,
@@ -2000,6 +2018,7 @@ def train(config: dict) -> Path:
             "optim_arithmetic_to_v3_encoder_grad_ratio": None,
             "optim_raw_arithmetic_encoder_grad_norm": None,
             "optim_raw_arithmetic_to_v3_encoder_grad_ratio": None,
+            "optim_triplet_recon_encoder_grad_norm": None,
         }
         if report_step and train_v3 and not ratio_capped_arithmetic:
             encoder_params = list(v3.model.encoder.parameters())
@@ -2015,6 +2034,9 @@ def train(config: dict) -> Path:
             arithmetic_encoder_grad = grad_global_norm_for_loss(
                 weighted_addition_loss, encoder_params
             )
+            triplet_recon_encoder_grad = grad_global_norm_for_loss(
+                weighted_triplet_self_recon_loss, encoder_params
+            )
             component_grad_metrics = {
                 "optim_v3_encoder_grad_norm": v3_encoder_grad,
                 "optim_prediction_encoder_grad_norm": prediction_encoder_grad,
@@ -2027,13 +2049,16 @@ def train(config: dict) -> Path:
                 "optim_raw_arithmetic_to_v3_encoder_grad_ratio": (
                     arithmetic_encoder_grad / max(v3_encoder_grad, 1e-12)
                 ),
+                "optim_triplet_recon_encoder_grad_norm": (
+                    triplet_recon_encoder_grad
+                ),
             }
         optim_addition_lr = optimizer_group_lr(optimizer, "addition")
         optim_v3_lr = optimizer_group_lr(optimizer, "v3")
         if ratio_capped_arithmetic and arithmetic_scale_ceiling > 0.0:
             backward_metrics = backward_with_arithmetic_encoder_cap(
                 optimizer=optimizer,
-                v3_loss=weighted_v3_loss,
+                v3_loss=weighted_non_arithmetic_v3_loss,
                 addition_loss=weighted_addition_loss,
                 encoder_parameters=v3.model.encoder.parameters(),
                 scale_ceiling=arithmetic_scale_ceiling,
@@ -2098,6 +2123,7 @@ def train(config: dict) -> Path:
                 mapping.get("code_to_label", {}),
                 label_max=20,
             )
+            mlccr_metrics = majority_label_code_consistency_from_mapping(mapping)
             if run_v3_diagnostics:
                 v3_diag_payload = compute_v3_content_diagnostics(
                     v3_wrapper=v3,
@@ -2142,6 +2168,9 @@ def train(config: dict) -> Path:
                 "target_vq_soft_temperature": target_vq_soft_temperature,
                 "target_vq_soft_top_k": target_vq_soft_top_k,
                 "projector_recon_loss_weight": projector_recon_loss_weight,
+                "triplet_self_recon_loss_weight": (
+                    triplet_self_recon_loss_weight
+                ),
             }
             if not addition_enabled:
                 train_eval = empty_addition_eval()
@@ -2160,6 +2189,22 @@ def train(config: dict) -> Path:
             else:
                 train_eval = evaluate_loader(loader=train_eval_loader, **eval_kwargs)
                 eval_eval = evaluate_loader(loader=eval_loader, **eval_kwargs)
+            train_label_majority_code_eval = None
+            eval_label_majority_code_eval = None
+            if addition_enabled:
+                current_label_to_code = label_majority_codes_from_mapping(mapping)
+                train_label_majority_code_eval = evaluate_label_majority_code_arithmetic(
+                    addition_model=addition_model,
+                    v3_wrapper=v3,
+                    triplets=train_triplets,
+                    label_to_code=current_label_to_code,
+                )
+                eval_label_majority_code_eval = evaluate_label_majority_code_arithmetic(
+                    addition_model=addition_model,
+                    v3_wrapper=v3,
+                    triplets=eval_triplets,
+                    label_to_code=current_label_to_code,
+                )
             canonical_table_eval = None
             if canonical_label_to_code is not None and addition_enabled:
                 canonical_table_eval = evaluate_canonical_arithmetic_table(
@@ -2248,6 +2293,12 @@ def train(config: dict) -> Path:
                 "optim_symmetry_loss": float(symmetry_loss.item()),
                 "optim_commit_loss": float(commit_loss.item()),
                 "optim_v3_recon_loss": float(v3_recon_loss.item()),
+                "optim_triplet_self_recon_loss": float(
+                    triplet_self_recon_loss.item()
+                ),
+                "optim_weighted_triplet_self_recon_loss": float(
+                    weighted_triplet_self_recon_loss.item()
+                ),
                 "optim_pred_codebook_update_enabled": float(pred_codebook_update_enabled),
                 "optim_pred_codebook_ema_update_weight": (
                     0.0 if pred_codebook_ema_weight is None else float(pred_codebook_ema_weight)
@@ -2257,6 +2308,9 @@ def train(config: dict) -> Path:
                     addition_model, initial_addition_state
                 ),
                 "optim_weighted_v3_loss": float(weighted_v3_loss.item()),
+                "optim_weighted_non_arithmetic_v3_loss": float(
+                    weighted_non_arithmetic_v3_loss.item()
+                ),
                 "optim_weighted_addition_loss": float(weighted_addition_loss.item()),
                 "optim_plus_grad_norm": optim_plus_grad_norm,
                 "optim_v3_grad_norm": optim_v3_grad_norm,
@@ -2318,11 +2372,25 @@ def train(config: dict) -> Path:
             row.update(flatten_v3_eval_losses("eval", eval_v3_page_eval))
             row.update(flatten_eval("train", train_eval))
             row.update(flatten_eval("eval", eval_eval))
+            row.update(mlccr_metrics)
+            row.update(
+                flatten_label_majority_code_eval(
+                    "train", train_label_majority_code_eval
+                )
+            )
+            row.update(
+                flatten_label_majority_code_eval(
+                    "eval", eval_label_majority_code_eval
+                )
+            )
             row.update(flatten_v3_diagnostics(v3_diag_payload))
             append_metrics(metrics_csv, metrics_jsonl, row)
             checkpoint_eval = dict(eval_eval)
             checkpoint_eval["joint_selection_loss"] = eval_joint_selection_loss
             checkpoint_eval["target_direction_loss"] = eval_target_direction_eval
+            checkpoint_eval.update(mlccr_metrics)
+            if eval_label_majority_code_eval is not None:
+                checkpoint_eval.update(eval_label_majority_code_eval)
             if canonical_table_eval is not None:
                 checkpoint_eval.update(
                     {
@@ -2375,6 +2443,7 @@ def train(config: dict) -> Path:
                 vis_dir = run_dir / "vis"
                 vis_dir.mkdir(parents=True, exist_ok=True)
                 plot_metrics(metrics_csv, vis_dir / "metrics.png")
+                plot_loss_curves(metrics_csv, vis_dir / "loss_curves.png")
                 plot_v3_diagnostics(metrics_csv, vis_dir / "v3_diagnostics.png")
             diag_text = ""
             if v3_diag_payload is not None:
@@ -2392,12 +2461,20 @@ def train(config: dict) -> Path:
                 else f"{eval_v3_recon_eval['v3_recon_loss']:.6f}"
             )
             codebook_l2_text = "nan" if codebook_l2_after_step is None else f"{codebook_l2_after_step:.4f}"
+            lmca_text = (
+                "nan"
+                if eval_label_majority_code_eval is None
+                else f"{eval_label_majority_code_eval['label_majority_code_accuracy']:.4f}"
+            )
             print(
                 f"step={step} loss={eval_eval['loss']:.6f} "
                 f"v3_recon={v3_recon_loss.item():.6f} "
                 f"eval_v3_recon={eval_v3_recon_text} "
                 f"eval_num_acc={eval_eval['number_accuracy']:.4f} "
-                f"eval_code_acc={eval_eval['code_accuracy']:.4f}"
+                f"eval_code_acc={eval_eval['code_accuracy']:.4f} "
+                f"lmca={lmca_text} "
+                f"mlccr21={mlccr_metrics['mlccr_21']:.4f} "
+                f"mlccr26={mlccr_metrics['mlccr_26']:.4f}"
                 f" pred_cb_update={int(pred_codebook_update_enabled)}"
                 f" cb_l2={codebook_l2_text}"
                 f"{diag_text}"

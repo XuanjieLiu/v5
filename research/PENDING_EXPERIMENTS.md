@@ -4,15 +4,20 @@ This ledger contains experiments that are intended to run but have not yet been
 submitted to SLURM. A queued SLURM job belongs in `ACTIVE_RUNS.md`, not here.
 Smoke tests and uncommitted ideas are excluded.
 
-Updated 2026-08-21.
+Updated 2026-08-28.
 
 ## Queue
 
 | Priority | Run ID | Direction | Planned comparison | Readiness | Launch condition |
 |---:|---|---|---|---|---|
-| 1 | `V5-RQ4-SRJ-RECONONLY-S0-10K` | RQ4 | Matched source-replay Recon-only versus corrected-mapping SRJ arithmetic arms | ready to configure | Corrected SRJ endpoints are complete; this is now the decisive next run. |
-| 2 | `V5-RQ1-C128-ORACLE-CEILING` | RQ1 | Exact-code and number oracle ceiling for the accepted C128/K26 epoch-165 V3 | analysis entry needed | Run after the current GPU batch; no training resource is required. |
-| 3 | `VVI-RQ1-C96-K26-SEEDS` | RQ1 | C96/K26 boundary test between failed C64 and accepted C128 | VVI config needed | Coordinate in the VVI ledger after the current V5 GPU queue clears. |
+| 1 | `V5-RQ4-MSE-PREDONLY-TRIPLET-R1-S0` | RQ4 | Match the CE arm but use MSE-only prediction direction with no `c` target gradient | config variant needed | Isolate categorical CE geometry from removal of the `c` gradient. |
+| 2 | `V5-RQ4-TRIPLET-RECON-ONLY-R1-S0` | RQ4 | Match target-VQ CE's source replay and triplet reconstruction weight `1`, but set every arithmetic loss weight to zero | config variant needed | Run before CE seed replication or any arithmetic-specific claim. |
+| 3 | `V5-RQ1-C128-ORACLE-CEILING` | RQ1 | Exact-code and number oracle ceiling for the accepted C128/K26 epoch-165 V3 | analysis entry needed | No training resource is required. |
+| 4 | `VVI-RQ1-C96-K26-SEEDS` | RQ1 | C96/K26 boundary test between failed C64 and accepted C128 | VVI config needed | Coordinate in the VVI ledger before submission. |
+
+The matched RQ4 reconstruction-only control completed as
+`20260827-1414__agusa_tripletrecon_only_v3w30_r2_frozencb_s0_10k` and is
+recorded in `ARCHIVE.md`; it is no longer pending.
 
 ## Maintenance Rule
 

@@ -1,0 +1,70 @@
+run_name: agusa_srj_bifoa_v3w30_addw001_frozencb_triplet_selfrecon_r2_c128_s0_10k
+output_root: runs
+device: cuda
+seed: 0
+adaptation_mode: bifoa
+
+v3_root: ../variance-versus-invariance
+v3_config: ../variance-versus-invariance/logs/20260807-1506__VVI-RQ1A-C128-K26-S0/config.yaml
+v3_checkpoint: ../variance-versus-invariance/logs/20260807-1506__VVI-RQ1A-C128-K26-S0/cp_best_macro_atom_purity_epoch165.pt
+source_plus_checkpoint: runs/20260809-1744__agusa_c128_k26_hardce_teacher_20k/best_1.pt
+content_dim: 128
+
+source_mapping_dir: ../data/UppercaseLetters/train
+seen_test_dir: ../data/UppercaseLetters/test
+source_replay_enabled: true
+source_replay_train_dir: ../data/UppercaseLetters/train
+source_replay_val_dir: ../data/UppercaseLetters/val
+source_replay_batch_size: 32
+source_replay_eval_batch_size: 8
+source_replay_val_max_pages: 128
+source_v3_loss_weight: 30.0
+
+ood_adapt_dir: ../data/UppercaseLettersOODColors/adapt
+ood_val_dir: ../data/UppercaseLettersOODColors/val
+ood_test_dir: ../data/UppercaseLettersOODColors/test
+fragment_len: 32
+mapping_max_pages: 512
+mapping_batch_size: 128
+val_max_pages: 128
+ood_test_max_pages: 0
+seen_test_max_pages: 0
+
+batch_size: 8
+eval_batch_size: 8
+eval_page_batch_size: 8
+num_workers: 4
+pin_memory: true
+dataloader_prefetch_factor: 2
+addition_triplets_per_page: 8
+max_steps: 10000
+eval_interval: 500
+
+v3_adaptation_scope: full_v3
+v3_adaptation_learning_rate: 0.000003
+v3_adaptation_weight_decay: 0.0
+encoder_learning_rate: 0.000003
+encoder_weight_decay: 0.0
+train_plus_during_adaptation: false
+plus_adaptation_learning_rate: 0.00001
+plus_adaptation_weight_decay: 0.0
+
+source_update_codebook: false
+ood_update_codebook: false
+
+plus_loss_weight: 0.01
+plus_l1_loss_weight: 0.01
+target_grad_weight: 0.25
+target_grad_start_step: 1000
+target_grad_warmup_steps: 4000
+
+ood_self_recon_loss_weight: 0.0
+predicted_image_recon_loss_weight: 0.0
+triplet_self_recon_loss_weight: 2.0
+
+enforce_teacher_gate: true
+teacher_number_accuracy_min: 0.60
+teacher_code_accuracy_min: 0.50
+enforce_baseline_gate: true
+baseline_accuracy_min: 0.30
+baseline_accuracy_max: 0.90

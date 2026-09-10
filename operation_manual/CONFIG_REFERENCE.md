@@ -88,6 +88,30 @@ update this file in the same change.
   - The full V3 loss includes reconstruction, content, style, sample, fragment, and commit terms from the pretrained V3 config.
   - Defaults to `0.0` if omitted.
 
+- `triplet_self_recon_loss_weight`
+  - Weight on direct self-reconstruction of the observed addition triplet:
+    `decode(vq(encoder(x_i).content), encoder(x_i).style) -> x_i` for each
+    `i in {a,b,c}`.
+  - It never decodes the plus-net prediction. Gradients update the V3 content
+    path, style path, and decoder; the codebook and plus-net obey their own
+    freeze settings.
+  - In `src.train`, a positive value requires
+    `train_input_mode: v3_page_plus_triplet` and `train_v3: true`. In AGUSA it
+    requires `adaptation_mode: pred_only` or `bifoa`. Default `0.0` exactly
+  preserves previous runs.
+
+- `triplet_v3_structure_loss_weight`
+  - AGUSA-only weight on the original V3 structure sum evaluated on each
+    sampled same-style arithmetic triplet: `content_loss + style_loss +
+    sample_loss + fragment_loss`.
+  - Each `(a,b,c)` is treated as one three-fragment V3 sample. No labels enter
+    the loss. This is a local regularizer, not a replacement for the full
+    26-fragment source-page V3 loss.
+  - It updates raw/STE content and style encoder paths. It does not add
+    reconstruction or commitment loss; decoder updates still come from
+    `triplet_self_recon_loss_weight`, and codebook/plus freezing is unchanged.
+  - Default `0.0`; a conservative first treatment uses `0.1`.
+
 - `v3_lr_scheduler`
   - `none` or `exponential_decay` for the V3 optimizer group only.
   - The addition learning rate remains constant under this scheduler.
@@ -245,6 +269,16 @@ update this file in the same change.
 - `eval_batch_size`
   - Batch size for eval, V3 mapping estimation, PCA fitting, and fixed-code precompute.
   - Defaults to `batch_size` if omitted.
+
+- `eval_image_triplets_per_pair`
+  - Number of deterministic perceptual image triplets evaluated for every
+    arithmetic construction `(a,b,c)` in both train and eval addition plots.
+  - Default `1` preserves historical runs. AOST uses `16`: each operand cycles
+    across all eight seen styles twice and switches page on the second cycle.
+    Thus every valid heatmap cell averages 16 distinct image triplets instead
+    of reporting one binary trial.
+  - This changes evaluation only; it does not duplicate training samples or
+    affect LMCA, which evaluates the symbolic majority-code table directly.
 
 - `v3_eval_batch_size`
   - Batch size for V3 page-sync loss evaluation.
@@ -670,7 +704,33 @@ These are metrics columns, not input config keys.
 - `canonical_table_min_target_probability`, `canonical_table_min_logit_margin`,
   `canonical_table_count`
   - Worst-pair confidence, worst correct-vs-best-other logit margin, and number
-    of canonical pairs evaluated. A perfect AOST table has count `231`.
+  of canonical pairs evaluated. A perfect AOST table has count `231`.
+
+- `train_label_majority_code_accuracy`, `eval_label_majority_code_accuracy`
+  - Label-Majority-Code Arithmetic Accuracy (LMCA). Replaces `a/b/c` image
+    encodings with their freshly estimated current label-majority VQ atoms and
+    tests whether the operator predicts the target majority atom.
+  - This labelled ideal-encoder diagnostic is evaluated for every addition run;
+    it never enters the loss or checkpoint-selection objective.
+- Matching `train_*` / `eval_*` fields ending in
+  `label_majority_code_correct_count`, `label_majority_code_count`,
+  `label_majority_code_mapped_count`, or
+  `label_majority_code_missing_mapping_count`
+  - LMCA numerator, total denominator, mapping-covered triplets, and triplets
+    counted wrong because at least one label had no observed majority code.
+
+- `mlccr_21`, `mlccr_26`
+  - Majority Label-Code Consistency Rate for A-U and A-Z. A label is healthy
+    only if `label -> majority code -> majority label` returns to that label.
+  - Missing majority codes and round-trip mismatches remain in the fixed 21/26
+    denominators. MLCCR is evaluated for addition and V3-only runs alike.
+- `mlccr_{21,26}_healthy_label_count`,
+  `mlccr_{21,26}_missing_majority_code_count`,
+  `mlccr_{21,26}_roundtrip_mismatch_count`, `mlccr_{21,26}_label_count`
+  - MLCCR numerator, failure breakdown, and fixed denominator.
+- Mapping JSON fields `label_sample_counts`, `label_samples_balanced`
+  - Audit the diagnostic sample balance. Mapping estimation aborts unless all
+    26 labels contribute exactly the same number of image fragments.
 
 - `train_joint_selection_loss`, `eval_joint_selection_loss`
   - Combined label-free objectives used to compare and select SDJ-VQ+
@@ -687,8 +747,29 @@ pages during every adaptation step.
 - `adaptation_mode`
   - `zero_shot`: evaluate the frozen source model without optimization.
   - `recon_only`: update the permitted encoder parameters through a frozen-decoder reconstruction objective.
+  - `triplet_recon_only`: optimize sampled OOD `a/b/c` self-reconstruction
+    together with optional source replay, while requiring all arithmetic loss
+    weights to be zero. The frozen plus-net is still evaluated for diagnostics.
   - `pred_only`: update the encoder with only the prediction-direction arithmetic loss.
   - `bifoa`: update the encoder with separated prediction- and target-direction arithmetic losses.
+
+- `adaptation_prediction_loss`
+  - Selects the arithmetic prediction objective used by AGUSA adaptation.
+  - `embedding_distance` (default) compares the hard/STE predicted content atom
+    with the observed target atom using the configured MSE/L1 directions.
+  - `target_vq_ce` applies cross-entropy to the frozen Teacher-A code logits
+    using the observed target image's current VQ index `k_c`. It requires a
+    `code_logits` teacher, `adaptation_mode: pred_only`, and zero
+    `plus_loss_weight`, `plus_l1_loss_weight`, and `target_grad_weight`.
+  - `target_vq_ce` updates the `a/b` encoder paths through frozen plus-net
+    logits. The discrete `k_c` target has no gradient, so this mode does not
+    update the `c` encoder path.
+
+- `target_vq_ce_loss_weight`
+  - Multiplier on raw target-VQ cross-entropy when
+    `adaptation_prediction_loss: target_vq_ce`; it must be positive there and
+    zero for `embedding_distance`.
+  - The raw CE and its weighted optimizer contribution are logged separately.
 
 - `source_plus_checkpoint`
   - Checkpoint for the pretrained source-style addition teacher.
@@ -802,6 +883,23 @@ pages during every adaptation step.
     and frozen-for-OOD decoder. It does not update `c` content, style, decoder,
     plus-net, or OOD codebook. Default `0.0`.
 
+- `triplet_self_recon_loss_weight`
+  - AGUSA uses the same direct triplet reconstruction defined under Joint V3
+    Training. Unlike `ood_self_recon_loss_weight`, it reconstructs only sampled
+    `a/b/c`, does not detach style, and does not freeze the decoder on this
+    branch. Unlike `predicted_image_recon_loss_weight`, it never uses
+    `pred_vq`.
+  - A pure matched reconstruction control uses
+    `adaptation_mode: triplet_recon_only`; this requires a positive triplet
+    reconstruction weight, a frozen plus-net, and zero arithmetic/OOD auxiliary
+    weights.
+
+- `triplet_v3_structure_loss_weight`
+  - Weight on native V3 `content/style/sample/fragment` geometry for sampled
+    OOD same-style triplets. The metrics expose the four raw terms and their
+    sum for both train batches and deterministic OOD validation triplets.
+  - The field is valid only for `pred_only` and `bifoa`; default `0.0`.
+
 - `enforce_teacher_gate`
   - If true, abort trainable adaptation unless the selected teacher checkpoint's
     stored seen-style accuracies pass both thresholds below.
@@ -823,6 +921,14 @@ pages during every adaptation step.
 
 - `optim_pred_mse_loss`, `optim_pred_l1_loss`, `optim_pred_direction_loss`
   - Prediction-direction arithmetic losses that update the `a/b` encoder paths.
+  - The raw L1 diagnostic can remain nonzero when `plus_l1_loss_weight: 0`; in
+    that case it is measured but contributes exactly zero to the objective.
+
+- `optim_target_vq_ce_loss`, `optim_weighted_target_vq_ce_loss`,
+  `val_target_vq_ce_loss`
+  - Raw train CE, its configured-weight train contribution, and raw OOD
+    validation CE for the `target_vq_ce` objective. They are zero for
+    `embedding_distance` runs.
 
 - `optim_target_mse_loss`, `optim_target_l1_loss`, `optim_target_direction_loss`
   - Target-direction arithmetic losses that update only the `c` encoder path.
@@ -861,7 +967,20 @@ pages during every adaptation step.
 
 - `val_addition_exact_code_accuracy`
   - Fraction of predicted atom indices exactly equal to the current atom index
-    assigned to observed `x_c`.
+  assigned to observed `x_c`.
+
+- `val_label_majority_code_accuracy`
+  - AGUSA's LMCA curve, evaluated on all 231 A-U pairs with the current source
+    label-to-majority-code mapping. It isolates the operator from OOD image
+    encoding errors.
+- `val_label_majority_code_correct_count`, `val_label_majority_code_count`,
+  `val_label_majority_code_mapped_count`,
+  `val_label_majority_code_missing_mapping_count`
+  - Coverage and numerator fields for the AGUSA LMCA diagnostic.
+
+- `mlccr_21`, `mlccr_26` and their count fields
+  - Current balanced source-mapping health during AGUSA adaptation. They are
+    plotted in the source representation-health panel.
 
 - `val_addition_count`, `val_addition_unique_pair_count`
   - Number of deterministic OOD validation predictions and distinct ordered

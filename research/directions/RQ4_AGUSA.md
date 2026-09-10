@@ -6,7 +6,7 @@ Can a label-free arithmetic relation learned on source styles adapt V3's visual
 content encoder to color styles excluded from V3 pretraining?
 
 The task is **Arithmetic-Guided Unseen-Style Adaptation (AGUSA)**. The initial
-method is **Bidirectional Frozen-Operator Adaptation (BiFOA)**; the active
+method is **Bidirectional Frozen-Operator Adaptation (BiFOA)**; the source-replay
 follow-up is **Source-Replay Joint BiFOA (SRJ-BiFOA)**.
 
 ![AGUSA/BiFOA architecture](../../operation_manual/figures/arithmetic_guided_unseen_style_adaptation.png)
@@ -25,12 +25,15 @@ follow-up is **Source-Replay Joint BiFOA (SRJ-BiFOA)**.
 
 | ID | Hypothesis | Decisive comparison | State |
 |---|---|---|---|
-| RQ4-H1 | Frozen arithmetic dynamics improve OOD recognition beyond generic adaptation. | BiFOA vs zero-shot and Recon-only | not supported without source anchor |
+| RQ4-H1 | Frozen arithmetic dynamics improve OOD recognition beyond generic adaptation. | BiFOA vs zero-shot and Recon-only | not supported with or without source anchor at tested weights |
 | RQ4-H2 | The target-side `c` gradient contributes independently. | BiFOA vs Pred-only | not supported with or without source anchor |
 | RQ4-H3 | Latent nearest-VQ dynamics and categorical atom dynamics differ in adaptation utility. | Qualified Teacher B vs Teacher A | blocked by Teacher B gate |
-| RQ4-H4 | Source replay preserves the source dictionary while arithmetic gradients adapt unseen styles. | SRJ arithmetic arms vs zero-shot, unanchored adaptation, and Recon-only | partially supported; Recon-only pending |
+| RQ4-H4 | Source replay preserves the source dictionary while arithmetic gradients adapt unseen styles. | SRJ arithmetic arms vs zero-shot, unanchored adaptation, and Recon-only | source/reconstruction stabilization supported; arithmetic-specific gain not supported |
 | RQ4-H5 | Generic OOD self-reconstruction stabilizes the moving encoder beyond matched Pred-only. | Pred + OOD self-recon vs Pred-only | supported for 10k stability, not peak accuracy |
 | RQ4-H6 | Operation-conditioned pixel consistency adds information beyond generic OOD reconstruction. | Pred + predicted-image recon vs Pred + OOD self-recon | not supported at weight 1 |
+| RQ4-H7 | L1 geometry is responsible for part of BiFOA's late instability. | matched MSE-only BiFOA vs MSE+L1 BiFOA | not supported; curves and outcomes are effectively identical |
+| RQ4-H8 | Categorical target-VQ CE is a more stable arithmetic constraint than latent MSE/L1. | matched target-VQ CE vs MSE-only and original MSE+L1 | partially supported at seed 0; strong late stability, sub-gate selected advantage |
+| RQ4-H9 | Native V3 structure geometry on same-style OOD arithmetic triplets improves CE adaptation beyond reconstruction alone. | target-VQ CE + triplet recon, with vs without triplet V3 structure weight `.1` | not supported at seed 0 |
 
 ## Teacher Gate
 
@@ -73,7 +76,7 @@ also measures new-style arithmetic with deterministic triplets:
 - `val_addition_fixed_number_accuracy`: prediction decoded by run-start mapping.
 - `val_addition_exact_code_accuracy`: predicted atom equals current observed `c` atom.
 
-These curves occupy panel 3 of `adaptation_curves.png`. They are diagnostics and
+These curves occupy panel 4 of `adaptation_curves.png`. They are diagnostics and
 do not enter the adaptation loss or checkpoint selection.
 
 ### Corrected replication result
@@ -92,11 +95,10 @@ New-style addition improves only modestly and transiently. For source-weight
 near step 2000, and falls to `.4307/.4385/.3623` by 10k. Weight 30 shows the same
 pattern with more source remapping.
 
-Therefore corrected metrics restore evidence for OOD content adaptation, but
-not yet for arithmetic as its cause. Source replay and the full V3 objective may
-produce the same gain without arithmetic. A matched source-replay Recon-only arm
-is now the decisive next experiment; no arithmetic-specific claim should be made
-before that comparison.
+Therefore corrected metrics restored evidence for OOD content adaptation, but
+not for arithmetic as its cause. This was the motivation for the later matched
+reconstruction-only control documented below; that control ultimately did not
+support an arithmetic-specific claim.
 
 ## Unanchored Seed-0 Result
 
@@ -284,3 +286,207 @@ BiFOA uses encoder LR `3e-6`; `w(t)` is zero through step 1000 and warms to
    diagnostics; OOD test is read at step 0 and final only.
 6. If Pred-only remains above Recon-only, replicate it with seeds 1 and 2 and
    run `scripts/analyze_agusa.py`.
+
+## Frozen-Codebook Direct Triplet Reconstruction Replication
+
+The mapping-corrected Teacher-A BiFOA setting is rerun with both source and OOD
+codebook updates disabled. The plus-net remains frozen; full V3 scope keeps the
+encoder, style path, and decoder trainable while source V3 page replay remains
+active at weight `30`.
+
+Jobs `165421` and `165422` differ only by direct self-reconstruction of sampled
+OOD `a/b/c` images at weight `0` versus `1`. Reconstruction uses each image's
+own encoder-produced hard content atom and style embedding, never the plus-net
+prediction. This separates a perceptual anchor on the arithmetic data stream
+from operation-conditioned predicted-image reconstruction. Both arms run 10k
+steps and report refreshed-mapping recognition/addition, LMCA, MLCCR, source V3
+losses, triplet reconstruction, and frozen-component drift. Their superseded
+`165396/165397` run directories were deleted because the figures omitted the V3
+structure sum, its four component losses, and commitment loss; they contain no
+retained scientific result.
+
+### Replication result
+
+The direct-triplet reconstruction intervention is promising but transient. The
+no-reconstruction arm selects step 2500 with OOD-test A-U `.4923` and ends
+`.4491`, versus the `.4625` zero-shot baseline. Reconstruction weight `1.0`
+selects step 4000 with OOD-test A-U `.5162` (`+5.37` points over zero-shot and
+`+2.39` over the matched no-reconstruction arm) and ends `.4703`, still `+2.12`
+points above the matched final control. Its selected OOD-val addition
+number/exact-code accuracy is `.5029/.4453`, versus `.4600/.4268` without
+reconstruction. Both arms retain 26 active codes and zero plus/codebook drift.
+
+The gain is style-dependent: reconstruction improves gray, magenta, salmon and
+slightly peru, hurts lime and gold, and barely changes cyan/pink. It changes the
+decoder substantially and does not by itself establish arithmetic causality.
+The next conservative loss test is `triplet_self_recon_loss_weight: 2.0` with
+all other settings matched; do not increase the already-dominant source V3
+weight or the saturated zero-valued V3 structure terms first. A matched
+reconstruction-only control remains required.
+
+### Weight-2 and reconstruction-only result
+
+The matched seed-0 pair used frozen K26/Teacher-A components and the same
+source replay, optimizer, batches, and 10k budget. One arm is BiFOA with direct
+triplet reconstruction weight `2`; the other uses the new
+`triplet_recon_only` mode with the same reconstruction weight and all arithmetic
+loss weights set to zero. This pair tests whether the weight-1 gain is explained
+by target-domain perceptual reconstruction alone or requires frozen arithmetic
+dynamics. Jobs `165521/165522` run as
+`20260827-1414__agusa_bifoa_v3w30_addw001_frozencb_tripletrecon_r2_s0_10k`
+and `20260827-1414__agusa_tripletrecon_only_v3w30_r2_frozencb_s0_10k`.
+
+The result does not support an arithmetic-specific benefit. BiFOA selects step
+3000 with OOD-test A-U `.5074` and ends `.4415`; the arithmetic-free control
+selects step 9000 with `.5082` and ends `.4924`. Thus selected OOD differs by
+only `.08` point in favor of reconstruction-only, while the matched step-10000
+gap is `5.09` points in its favor. Reconstruction-only also retains seen A-U
+better at selection (`.8229` versus `.8080`). Both keep all 26 codes and have
+zero plus/codebook drift.
+
+Increasing reconstruction from weight `1` to `2` is not supported for BiFOA:
+the weight-1 arm reached `.5162` selected and `.4703` final. Arithmetic briefly
+raises OOD-val addition accuracy, but this does not translate into recognition
+or retention and reverses late. The clean conclusion is that direct target-domain
+reconstruction explains the observed adaptation in this family; frozen Teacher-A
+dynamics add no demonstrated benefit at the tested weights.
+
+## Prediction-Constraint Redesign
+
+The next matched seed-0 pair returns to triplet reconstruction weight `1` and
+source V3 replay weight `30`. The first arm changes only
+`plus_l1_loss_weight: .01 -> 0`, retaining BiFOA's scheduled MSE target
+direction. The second replaces all latent MSE/L1 arithmetic terms with
+`.01 * CE(logits, k_c)`: Teacher A and K26 remain frozen, logits update only the
+`a/b` encoder paths, and the observed target index supplies no `c` gradient.
+
+This pair tests loss geometry before changing arithmetic-pair sampling. Sum- or
+pair-balanced sampling is deliberately deferred so that a positive result can
+be attributed to the prediction constraint rather than to a changed data
+distribution.
+
+### Seed-0 result
+
+Removing L1 is a null intervention. MSE-only selects step 4000 with OOD-test
+A-U `.5171` and ends `.4695`; the original MSE+L1 arm selects step 4000 with
+`.5162` and ends `.4703`. The differences are `+0.09/-0.08` point, while the
+addition, source health, code usage, and loss trajectories also overlap.
+
+Target-VQ CE is materially more stable. Its label-free selected step 5000
+reaches OOD-test A-U `.5271`, then retains `.5113` at step 10000. This is
+`+6.46/+4.87` points over zero-shot at selected/final checkpoints and
+`+1.00/+4.18` points over MSE-only. The final paired page-bootstrap CE-minus-MSE
+95% interval is `[3.84,4.52]` points. Final OOD-val addition number/exact-code
+also rises to `.5215/.4482`, versus `.4697/.4033` for MSE-only. LMCA stays
+`.9048`, all 26 codes remain active, source majority identities remain `26/26`,
+and plus/codebook drift is zero.
+
+The result supports a treatment-arm stability claim, not yet an isolated CE or
+arithmetic-specific adaptation claim. Target-VQ CE has no differentiable `c`
+target, whereas MSE-only BiFOA retains the scheduled `c` gradient, so this
+comparison changes both target geometry and target-side gradient flow. A matched
+MSE-only Pred-only arm is required to isolate categorical CE from removing the
+`c` gradient.
+
+The selected advantage over MSE-only is only 1 point, below the registered
+2-point incremental gate, and both arms include direct triplet reconstruction.
+CE also moves the encoder more (`.141` relative L2 versus `.100`) and is
+style-selective: final gains over zero-shot are largest for gray, magenta, and
+salmon, while cyan and pink decline. Run a matched reconstruction-only weight-1
+control and a matched MSE-only Pred-only arm before seed replication or a causal
+arithmetic/CE claim.
+
+## Same-Style Triplet V3 Structure Treatment
+
+The next treatment is matched to
+`20260828-1834__agusa_pred_targetvqce_v3w30_ce001_frozencb_tripletrecon_r1_s0_10k`
+and adds only `triplet_v3_structure_loss_weight: .1`. Each OOD `(a,b,c)` shares
+one unseen style, so the three images form a valid local V3 sample. The native
+V3 content/style/sample/fragment hinge losses are applied to raw content, STE
+hard content, and style embeddings; labels, commitment, and predicted-image
+reconstruction are excluded.
+
+The smoke calibration measured weighted source V3 / triplet reconstruction /
+triplet structure / target-VQ CE at approximately `5.82/.149/.184/.035` on
+step 1. Thus `.1` makes the new constraint comparable to the existing OOD
+perceptual anchor while keeping it far below source replay. The formal decision
+compares selected and final OOD recognition, addition, MLCCR, source retention,
+and all five triplet-structure curves against the matched no-structure run.
+
+The formal run selected step 4500 and reached OOD-test A-U `.5244`, ending at
+`.5077`. The matched no-structure CE run reached `.5271/.5113`; both differences
+favor the control by less than half a point. All 26 codes remain active and the
+frozen plus/codebook have zero drift. The `.1` local structure treatment is
+therefore healthy but unsupported as an improvement at seed 0.
+
+The next matched arm removes `triplet_self_recon_loss_weight: 1` while keeping
+target-VQ CE `.01` and source replay unchanged. This isolates whether frozen
+categorical arithmetic alone can adapt OOD content, without target-domain pixel
+reconstruction or triplet structure.
+
+## 2026-09-08 Checkpoint-Level Post-hoc Audit
+
+The complete audit is under
+[`runs/posthoc/20260827_onward/`](../../runs/posthoc/20260827_onward/index.md).
+It re-evaluates all eight complete AGUSA runs from 2026-08-27 onward on the full
+balanced OOD test set. Each of the 208 `style x letter` cells has 256 images.
+Source majority and Hungarian mappings are rebuilt independently at initial,
+label-free-selected best, and final checkpoints.
+
+The recognition numbers below are A-Z aggregates over all eight OOD styles and
+therefore differ from the earlier A-U summaries:
+
+| Treatment | Best step | OOD initial | OOD best | OOD final | LMCA best/final |
+|---|---:|---:|---:|---:|---:|
+| BiFOA, no recon | 2500 | .4915 | .5153 | .4625 | .9048/.9048 |
+| BiFOA, recon 1 | 4000 | .4915 | .5373 | .4844 | .9048/.9048 |
+| BiFOA, recon 2 | 3000 | .4915 | .5300 | .4540 | .8442/.9048 |
+| Recon-only, recon 2 | 9000 | .4915 | .5212 | .5055 | .9048/.9048 |
+| BiFOA MSE-only, recon 1 | 4000 | .4915 | .5370 | .4831 | .9048/.9048 |
+| Target-VQ CE, recon 1 | 5000 | .4915 | **.5453** | **.5228** | .9048/.9048 |
+| Target-VQ CE + structure .1 | 4500 | .4915 | .5438 | .5191 | .9048/.9048 |
+| Target-VQ CE, no recon | 500 | .4915 | .5440 | .5222 | **.9351/.9351** |
+
+All treatments reach an early selected improvement, from `+2.38` to `+5.38`
+points. Embedding-distance BiFOA then loses the gain by step 10k, including the
+reconstruction arms. Target-VQ CE is markedly more stable: with, without, or
+with an extra triplet-structure term, final A-Z recognition remains about
+`.519-.523`. The local structure term remains a null addition. Reconstruction-
+only weight 2 ends above initial but below the categorical arms.
+
+This audit strengthens the stability advantage of categorical target-VQ CE but
+does not yet isolate arithmetic causality. The no-reconstruction CE arm is as
+strong as CE plus reconstruction, but both also contain source replay. A matched
+source-only continuation is still required before assigning its gain to the
+frozen operator.
+
+The matrices reveal strongly non-uniform adaptation. Salmon, magenta, and gray
+provide most of the best-checkpoint gain; pink and cyan remain near zero and are
+essentially unrepaired. B, C, and K tend to improve most, while N, P, and T
+often regress. Aggregate accuracy therefore hides both severe style floors and
+letter-specific tradeoffs.
+
+LMCA does not explain the late recognition decay. Initial LMCA is `.8571`; seven
+arms finish at `.9048`, and no-reconstruction target-VQ CE finishes at `.9351`.
+The recon-2 BiFOA selected checkpoint briefly falls to `.8442` before recovering.
+Even when aggregate LMCA is unchanged, its wrong-pair set turns over: common
+post-adaptation failures include `A+B/B+A (B->H)`, `D+N (Q->U)`,
+`G+H (N->H)`, and `H+I/I+H (P->J)`. Several red cells marked `P->P*` predict a P-majority atom that
+is not P's current label-majority target atom. The pair grids, rather than the
+scalar alone, are the source of truth for these failure modes.
+
+The reconstruction grids are diagnostic rather than a metric. They show many
+outputs becoming a canonical gray glyph instead of preserving the OOD color and
+noise pattern; `enc:X` often tracks the reconstructed glyph even when X is the
+wrong source-Hungarian label. This separates image-to-atom assignment errors
+from decoder rendering errors and also warns that background-dominated pixel MSE
+can look healthy without faithful style reconstruction.
+
+A matched source-replay reconstruction audit rules out an OOD-only or post-hoc
+plumbing explanation. Seen-style originals have the expected eight source
+colors, but initial, selected, and final reconstructions are also mostly
+gray/sepia. Direct style-vector ablations worsen reconstruction, so the decoder
+does consume the style embedding; it simply does not preserve hue as a useful
+style coordinate. This is a source-V3 reconstruction limitation that predates
+AGUSA. It also means triplet reconstruction cannot currently be cited as
+evidence of new-style rendering, only as a pixel-space adaptation anchor.

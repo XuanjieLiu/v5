@@ -4,7 +4,6 @@ import argparse
 import csv
 import hashlib
 import json
-from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -13,13 +12,41 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 
 from .data import V3PageDataset, enumerate_int_triplets, iter_batches_forever, make_v3_page_loader
-from .eval import compare_code_majority_mappings, estimate_codebook_mapping
+from .eval import (
+    compare_code_majority_mappings,
+    estimate_codebook_mapping,
+    evaluate_label_majority_code_arithmetic,
+    label_majority_codes_from_mapping,
+    majority_label_code_consistency_metrics,
+)
 from .plus_model import (
     AdditionModel,
     ContentPlusNet,
     IdentityProjector,
-    directional_addition_losses,
-    scheduled_target_grad_weight,
+)
+from .objectives import (
+    adaptation_prediction_losses,
+    combine_ood_objective,
+    ood_self_reconstruction_loss,
+    predicted_image_reconstruction_loss,
+    triplet_self_reconstruction_loss,
+    triplet_v3_structure_losses,
+)
+from .pipelines.catalog import (
+    ADAPTATION_MODES,
+    ADAPTATION_PREDICTION_LOSSES,
+    V3_ADAPTATION_SCOPES,
+    write_pipeline_snapshot,
+)
+from .pipelines.adaptation import (
+    AdaptationBatchConfig,
+    forward_adaptation_batch,
+)
+from .pipelines.common import (
+    encode_with_vq_ste,
+    forward_v3_page,
+    gather_page_triplet_values,
+    sample_page_addition_positions,
 )
 from .train import (
     append_metrics,
@@ -30,14 +57,10 @@ from .train import (
     grad_global_norm,
     resolve_path,
     resolve_v3_checkpoint,
-    sample_page_addition_positions,
     setup_seed,
 )
 from .v3_wrapper import FrozenV3, dump_yaml, load_yaml, save_json
-
-
-ADAPTATION_MODES = {"zero_shot", "recon_only", "pred_only", "bifoa"}
-V3_ADAPTATION_SCOPES = {"content_path", "encoder", "full_v3"}
+from .visualize import plot_loss_curves
 
 
 def sha256_file(path: str | Path) -> str:
@@ -240,28 +263,6 @@ def configure_encoder_adaptation(v3: FrozenV3) -> list[torch.nn.Parameter]:
     return [param for module in modules for param in module.parameters()]
 
 
-def encode_with_vq_ste(
-    v3: FrozenV3,
-    images: torch.Tensor,
-    *,
-    freeze_codebook: bool,
-    ema_update_weight: float | None = None,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Encode with a hard VQ value and an explicit encoder-side STE."""
-    emb_c, emb_s = v3.encode_triplet(images)
-    hard_vq, indices, _ = v3.quantize_content(
-        emb_c.detach(),
-        freeze_codebook=freeze_codebook,
-        ema_update_weight=ema_update_weight,
-    )
-    if hard_vq.shape != emb_c.shape:
-        raise ValueError(
-            "AGUSA v1 expects decoder-space VQ codes to match the content embedding shape."
-        )
-    content_vq = emb_c + (hard_vq - emb_c).detach()
-    return emb_c, emb_s, content_vq, indices
-
-
 def encode_with_frozen_vq_ste(
     v3: FrozenV3, images: torch.Tensor
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -315,14 +316,6 @@ def assignment_agreement(reference: torch.Tensor, current: torch.Tensor) -> floa
     return float((reference == current).float().mean().item())
 
 
-def should_update_ood_codebook(config: dict, step: int) -> bool:
-    if not bool(config.get("ood_update_codebook", False)):
-        return False
-    start = int(config.get("ood_codebook_update_start_step", 0))
-    interval = max(int(config.get("ood_codebook_update_interval", 1)), 1)
-    return int(step) >= start and (int(step) - start) % interval == 0
-
-
 def set_source_replay_train_mode(
     v3: FrozenV3, addition_model: AdditionModel, *, train_plus: bool
 ) -> None:
@@ -343,51 +336,6 @@ def set_ood_adaptation_mode(
     if update_codebook:
         v3.model.vq.train()
     addition_model.train(train_plus)
-
-
-@contextmanager
-def frozen_module_parameters(module: torch.nn.Module):
-    """Temporarily freeze a module while preserving gradients through its inputs."""
-    flags = [param.requires_grad for param in module.parameters()]
-    try:
-        for param in module.parameters():
-            param.requires_grad_(False)
-        yield
-    finally:
-        for param, requires_grad in zip(module.parameters(), flags):
-            param.requires_grad_(requires_grad)
-
-
-def gather_page_triplet_values(
-    page_values: torch.Tensor, positions: torch.Tensor
-) -> torch.Tensor:
-    """Gather [a,b,c] values using positions sampled within each page."""
-    page_idx = torch.arange(page_values.size(0), device=page_values.device)[:, None, None]
-    return page_values[page_idx, positions]
-
-
-def ood_self_reconstruction_loss(
-    v3: FrozenV3,
-    page_vq: torch.Tensor,
-    page_style: torch.Tensor,
-    page_images: torch.Tensor,
-) -> torch.Tensor:
-    with frozen_module_parameters(v3.model.decoder):
-        reconstructed = v3.reconstruct(page_vq, page_style.detach())
-    return F.mse_loss(reconstructed, page_images)
-
-
-def predicted_image_reconstruction_loss(
-    v3: FrozenV3,
-    pred_vq: torch.Tensor,
-    target_style: torch.Tensor,
-    target_images: torch.Tensor,
-) -> torch.Tensor:
-    with frozen_module_parameters(v3.model.decoder):
-        reconstructed = v3.reconstruct(
-            pred_vq.unsqueeze(1), target_style.detach().unsqueeze(1)
-        ).squeeze(1)
-    return F.mse_loss(reconstructed, target_images)
 
 
 def addition_accuracy_metrics(
@@ -421,21 +369,6 @@ def addition_accuracy_metrics(
         "exact_code_correct": int((pred_indices == target_indices).sum().item()),
         "count": int(pred_indices.numel()),
     }
-
-
-def combine_ood_objective(
-    arithmetic,
-    self_reconstruction,
-    predicted_image_reconstruction,
-    *,
-    self_recon_weight: float,
-    predicted_image_recon_weight: float,
-):
-    return (
-        arithmetic
-        + float(self_recon_weight) * self_reconstruction
-        + float(predicted_image_recon_weight) * predicted_image_reconstruction
-    )
 
 
 @torch.no_grad()
@@ -619,9 +552,15 @@ def evaluate_adaptation_objective(
     mse_weight: float,
     l1_weight: float,
     current_code_to_label: dict[int, int],
+    label_to_majority_code: dict[int, int],
     fixed_code_to_label: dict[int, int] | None = None,
+    prediction_loss_mode: str = "embedding_distance",
+    target_vq_ce_weight: float = 0.0,
     ood_self_recon_weight: float = 0.0,
     predicted_image_recon_weight: float = 0.0,
+    triplet_self_recon_weight: float = 0.0,
+    triplet_v3_structure_weight: float = 0.0,
+    v3_loss_fn=None,
 ) -> dict[str, float | int]:
     was_v3_training = v3.model.training
     was_plus_training = addition_model.training
@@ -629,10 +568,21 @@ def evaluate_adaptation_objective(
     addition_model.eval()
     pred_total = 0.0
     pred_count = 0
+    target_vq_ce_total = 0.0
     self_recon_total = 0.0
     self_recon_count = 0
     predimg_recon_total = 0.0
     predimg_recon_count = 0
+    triplet_recon_total = 0.0
+    triplet_recon_count = 0
+    triplet_structure_totals = {
+        "v3_loss": 0.0,
+        "content_loss": 0.0,
+        "style_loss": 0.0,
+        "sample_loss": 0.0,
+        "fragment_loss": 0.0,
+    }
+    triplet_structure_count = 0
     number_correct = 0
     fixed_number_correct = 0
     exact_code_correct = 0
@@ -670,22 +620,29 @@ def evaluate_adaptation_objective(
                     page_indices, positions
                 ).reshape(-1, 3)
                 gathered_numbers = sampled_triplets.reshape(-1, 3)
-                _, pred_vq, pred_indices, _ = addition_model.plus_content(
+                raw_pred, pred_vq, pred_indices, _ = addition_model.plus_content(
                     v3,
                     gathered_content[:, 0],
                     gathered_content[:, 1],
                     freeze_codebook=True,
                 )
-                losses = directional_addition_losses(
+                losses = adaptation_prediction_losses(
+                    raw_pred,
                     pred_vq,
                     gathered_content[:, 2],
+                    gathered_indices[:, 2],
+                    loss_mode=prediction_loss_mode,
                     mse_weight=mse_weight,
                     l1_weight=l1_weight,
                     target_grad_weight=0.0,
+                    target_vq_ce_weight=target_vq_ce_weight,
                 )
                 value = losses["pred_loss"]
                 batch_count = int(gathered_content.size(0))
                 pred_total += float(value.item()) * batch_count
+                target_vq_ce_total += (
+                    float(losses["target_vq_ce_loss"].item()) * batch_count
+                )
                 pred_count += batch_count
                 accuracy = addition_accuracy_metrics(
                     pred_indices,
@@ -702,9 +659,17 @@ def evaluate_adaptation_objective(
                     (int(a), int(b)) for a, b in gathered_numbers[:, :2].tolist()
                 )
 
-                if float(predicted_image_recon_weight) > 0.0:
+                gathered_images = None
+                gathered_styles = None
+                if (
+                    float(predicted_image_recon_weight) > 0.0
+                    or float(triplet_self_recon_weight) > 0.0
+                    or float(triplet_v3_structure_weight) > 0.0
+                ):
                     gathered_images = gather_page_triplet_values(images, positions)
                     gathered_styles = gather_page_triplet_values(emb_s, positions)
+
+                if float(predicted_image_recon_weight) > 0.0:
                     predimg = predicted_image_reconstruction_loss(
                         v3,
                         pred_vq,
@@ -716,6 +681,45 @@ def evaluate_adaptation_objective(
                     predimg_recon_total += float(predimg.item()) * batch_count
                     predimg_recon_count += batch_count
 
+                triplet_v3_losses = None
+                if float(triplet_v3_structure_weight) > 0.0:
+                    if v3_loss_fn is None:
+                        raise ValueError(
+                            "v3_loss_fn is required when triplet V3 structure loss is enabled."
+                        )
+                    gathered_raw_content = gather_page_triplet_values(
+                        emb_c, positions
+                    )
+                    triplet_v3_losses = triplet_v3_structure_losses(
+                        v3,
+                        v3_loss_fn,
+                        gathered_raw_content.reshape(
+                            -1, 3, emb_c.size(-1)
+                        ),
+                        gathered_content,
+                        gathered_styles.reshape(-1, 3, emb_s.size(-1)),
+                        gathered_images.reshape(-1, 3, *images.shape[2:]),
+                        reconstruct=float(triplet_self_recon_weight) > 0.0,
+                    )
+                    for key in triplet_structure_totals:
+                        triplet_structure_totals[key] += (
+                            float(triplet_v3_losses[key].item()) * batch_count
+                        )
+                    triplet_structure_count += batch_count
+
+                if float(triplet_self_recon_weight) > 0.0:
+                    if triplet_v3_losses is not None:
+                        triplet_recon = triplet_v3_losses["recon_loss"]
+                    else:
+                        triplet_recon = triplet_self_reconstruction_loss(
+                            v3,
+                            gathered_content,
+                            gathered_styles,
+                            gathered_images,
+                        )
+                    triplet_recon_total += float(triplet_recon.item()) * batch_count
+                    triplet_recon_count += batch_count
+
                 if float(ood_self_recon_weight) > 0.0:
                     self_recon = ood_self_reconstruction_loss(
                         v3, page_vq, emb_s, images
@@ -723,11 +727,27 @@ def evaluate_adaptation_objective(
                     page_count = int(images.size(0))
                     self_recon_total += float(self_recon.item()) * page_count
                     self_recon_count += page_count
+    label_majority_code_eval = evaluate_label_majority_code_arithmetic(
+        addition_model=addition_model,
+        v3_wrapper=v3,
+        triplets=triplets,
+        label_to_code=label_to_majority_code,
+    )
+    mlccr_metrics = majority_label_code_consistency_metrics(
+        label_to_code=label_to_majority_code,
+        code_to_label=current_code_to_label,
+    )
     v3.model.train(was_v3_training)
     addition_model.train(was_plus_training)
     pred_objective = pred_total / max(pred_count, 1)
+    target_vq_ce_objective = target_vq_ce_total / max(pred_count, 1)
     self_recon_objective = self_recon_total / max(self_recon_count, 1)
     predimg_recon_objective = predimg_recon_total / max(predimg_recon_count, 1)
+    triplet_recon_objective = triplet_recon_total / max(triplet_recon_count, 1)
+    triplet_structure_objectives = {
+        key: value / max(triplet_structure_count, 1)
+        for key, value in triplet_structure_totals.items()
+    }
     if mode == "recon_only":
         total_objective = self_recon_objective
     else:
@@ -738,17 +758,33 @@ def evaluate_adaptation_objective(
             self_recon_weight=ood_self_recon_weight,
             predicted_image_recon_weight=predicted_image_recon_weight,
         )
+        total_objective += (
+            float(triplet_self_recon_weight) * triplet_recon_objective
+        )
+        total_objective += (
+            float(triplet_v3_structure_weight)
+            * triplet_structure_objectives["v3_loss"]
+        )
     return {
         "total_objective": total_objective,
         "pred_direction_objective": pred_objective,
+        "target_vq_ce_loss": target_vq_ce_objective,
         "ood_self_recon_loss": self_recon_objective,
         "predicted_image_recon_loss": predimg_recon_objective,
+        "triplet_self_recon_loss": triplet_recon_objective,
+        "triplet_v3_structure_loss": triplet_structure_objectives["v3_loss"],
+        "triplet_v3_content_loss": triplet_structure_objectives["content_loss"],
+        "triplet_v3_style_loss": triplet_structure_objectives["style_loss"],
+        "triplet_v3_sample_loss": triplet_structure_objectives["sample_loss"],
+        "triplet_v3_fragment_loss": triplet_structure_objectives["fragment_loss"],
         "addition_number_accuracy": number_correct / max(addition_count, 1),
         "addition_fixed_number_accuracy": fixed_number_correct
         / max(addition_count, 1),
         "addition_exact_code_accuracy": exact_code_correct / max(addition_count, 1),
         "addition_count": addition_count,
         "addition_unique_pair_count": len(sampled_pairs),
+        **label_majority_code_eval,
+        **mlccr_metrics,
     }
 
 
@@ -782,6 +818,7 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
         rows = list(csv.DictReader(handle))
     if not rows:
         return
+
     def values(key: str) -> list[float]:
         result = []
         for row in rows:
@@ -791,17 +828,51 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
                 result.append(float("nan"))
         return result
 
+    def has_finite(series: list[float]) -> bool:
+        return bool(np.isfinite(np.asarray(series, dtype=float)).any())
+
+    def has_signal(series: list[float], *, atol: float = 1e-12) -> bool:
+        array = np.asarray(series, dtype=float)
+        finite = array[np.isfinite(array)]
+        return bool(finite.size and np.any(np.abs(finite) > atol))
+
+    def same_finite_values(left: list[float], right: list[float]) -> bool:
+        left_array = np.asarray(left, dtype=float)
+        right_array = np.asarray(right, dtype=float)
+        finite = np.isfinite(left_array) & np.isfinite(right_array)
+        return bool(
+            finite.any()
+            and np.allclose(
+                left_array[finite], right_array[finite], rtol=1e-9, atol=1e-12
+            )
+        )
+
+    def plot_if_active(axis, key: str, label: str, **kwargs) -> bool:
+        series = values(key)
+        if not has_signal(series):
+            return False
+        axis.plot(steps, series, label=label, **kwargs)
+        return True
+
     steps = [int(row["step"]) for row in rows]
-    fig, axes_grid = plt.subplots(2, 3, figsize=(16, 8.5))
+    fig, axes_grid = plt.subplots(3, 3, figsize=(16, 12.5))
     axes = axes_grid.reshape(-1)
 
-    axes[0].plot(steps, values("val_objective"), label="combined")
-    axes[0].plot(steps, values("val_pred_direction_objective"), label="prediction")
-    axes[0].plot(steps, values("val_ood_self_recon_loss"), label="self recon")
-    axes[0].plot(
-        steps,
-        values("val_predicted_image_recon_loss"),
-        label="predicted-image recon",
+    combined = values("val_objective")
+    prediction = values("val_pred_direction_objective")
+    axes[0].plot(steps, combined, label="combined objective")
+    if has_finite(prediction) and not same_finite_values(combined, prediction):
+        axes[0].plot(steps, prediction, label="prediction direction")
+    plot_if_active(axes[0], "val_ood_self_recon_loss", "OOD self recon")
+    plot_if_active(
+        axes[0],
+        "val_predicted_image_recon_loss",
+        "predicted-image recon",
+    )
+    plot_if_active(
+        axes[0],
+        "val_triplet_self_recon_loss",
+        "triplet self recon",
     )
     axes[0].set_title("Label-free validation objective")
     axes[0].legend(fontsize=8)
@@ -818,85 +889,164 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
     axes[1].set_ylim(0.0, 1.02)
     axes[1].legend(fontsize=8)
 
-    axes[2].plot(
-        steps, values("val_addition_number_accuracy"), label="number"
+    source_recognition_plotted = False
+    source_recognition_series = [
+        ("source_val_au_accuracy", "source A-U current map", "-"),
+        ("source_val_az_accuracy", "source A-Z current map", "-"),
+        ("source_val_fixed_au_accuracy", "source A-U run-start map", "--"),
+        ("source_val_fixed_az_accuracy", "source A-Z run-start map", "--"),
+    ]
+    for key, label, linestyle in source_recognition_series:
+        series = values(key)
+        if not has_finite(series):
+            continue
+        axes[2].plot(steps, series, label=label, linestyle=linestyle)
+        source_recognition_plotted = True
+    if source_recognition_plotted:
+        axes[2].set_title("Seen-source recognition reference")
+        axes[2].set_ylim(0.0, 1.02)
+        axes[2].legend(fontsize=8)
+    else:
+        axes[2].set_visible(False)
+
+    axes[3].plot(
+        steps,
+        values("val_addition_number_accuracy"),
+        label="number (current source map)",
     )
-    axes[2].plot(
+    axes[3].plot(
         steps,
         values("val_addition_fixed_number_accuracy"),
         linestyle="--",
-        label="number fixed map",
+        label="number (run-start map)",
     )
-    axes[2].plot(
-        steps, values("val_addition_exact_code_accuracy"), label="exact code"
+    axes[3].plot(
+        steps,
+        values("val_addition_exact_code_accuracy"),
+        label="observed-target exact code",
     )
-    axes[2].set_title("OOD addition accuracy")
-    axes[2].set_ylim(0.0, 1.02)
-    axes[2].legend(fontsize=8)
+    lmca = values("val_label_majority_code_accuracy")
+    if has_finite(lmca):
+        axes[3].plot(
+            steps,
+            lmca,
+            linewidth=2.0,
+            label="LMCA (ideal encoder)",
+        )
+    axes[3].set_title("OOD addition accuracy")
+    axes[3].set_ylim(0.0, 1.02)
+    axes[3].legend(fontsize=8)
 
-    axes[3].plot(
-        steps,
-        values("optim_target_direction_loss"),
-        label="target direction",
+    auxiliary_plotted = plot_if_active(
+        axes[4],
+        "optim_target_direction_loss",
+        "c-target direction (train)",
     )
-    axes[3].plot(
-        steps,
-        values("optim_weighted_ood_self_recon_loss"),
-        label="self recon",
+    auxiliary_plotted |= plot_if_active(
+        axes[4],
+        "optim_weighted_ood_self_recon_loss",
+        "OOD self recon (train)",
     )
-    axes[3].plot(
-        steps,
-        values("optim_weighted_predicted_image_recon_loss"),
-        label="predicted-image recon",
+    auxiliary_plotted |= plot_if_active(
+        axes[4],
+        "optim_weighted_predicted_image_recon_loss",
+        "predicted-image recon (train)",
     )
-    schedule_axis = axes[3].twinx()
-    schedule_axis.plot(
-        steps,
-        values("effective_target_grad_weight"),
+    auxiliary_plotted |= plot_if_active(
+        axes[4],
+        "optim_weighted_triplet_self_recon_loss",
+        "triplet self recon (train)",
+    )
+    auxiliary_plotted |= plot_if_active(
+        axes[4],
+        "optim_weighted_triplet_v3_structure_loss",
+        "triplet V3 structure (train)",
+    )
+    schedule_axis = axes[4].twinx()
+    schedule_plotted = plot_if_active(
+        schedule_axis,
+        "effective_target_grad_weight",
+        "target-gradient weight",
         color="black",
         linestyle="--",
-        label="target weight",
     )
-    schedule_axis.set_ylabel("Target weight")
-    axes[3].set_title("OOD auxiliary losses and schedule")
-    lines, labels = axes[3].get_legend_handles_labels()
+    if schedule_plotted:
+        schedule_axis.set_ylabel("Target-gradient weight")
+    else:
+        schedule_axis.set_yticks([])
+    axes[4].set_title("Training auxiliary losses and schedule")
+    lines, labels = axes[4].get_legend_handles_labels()
     schedule_lines, schedule_labels = schedule_axis.get_legend_handles_labels()
-    axes[3].legend(lines + schedule_lines, labels + schedule_labels, fontsize=7)
+    if auxiliary_plotted or schedule_plotted:
+        axes[4].legend(lines + schedule_lines, labels + schedule_labels, fontsize=7)
+    else:
+        axes[4].set_visible(False)
+        schedule_axis.set_visible(False)
 
-    axes[4].plot(
+    axes[5].plot(
         steps,
         values("val_oracle_one_to_one_accuracy"),
-        label="OOD oracle one-to-one",
+        label="OOD Hungarian accuracy (fragments)",
     )
-    axes[4].plot(
+    axes[5].set_title("OOD semantic separability")
+    axes[5].set_ylim(0.0, 1.02)
+    axes[5].legend(fontsize=8)
+
+    current_alignment = values(
+        "val_local_majority_vs_current_source_agreement"
+    )
+    if has_finite(current_alignment):
+        axes[6].plot(
+            steps,
+            current_alignment,
+            label="OOD vs current source",
+        )
+    axes[6].plot(
         steps,
         values("val_local_majority_vs_fixed_source_agreement"),
-        label="local majority vs fixed source",
+        linestyle="--",
+        label="OOD vs run-start source",
     )
-    axes[4].set_title("OOD representation separability")
-    axes[4].set_ylim(0.0, 1.02)
-    axes[4].legend(fontsize=8)
+    axes[6].set_title("Cross-domain majority semantics (codes)")
+    axes[6].set_ylim(0.0, 1.02)
+    axes[6].legend(fontsize=8)
 
-    source_health_series = [
-        ("source_assignment_agreement", "assignment agreement"),
-        ("source_val_oracle_one_to_one_accuracy", "oracle one-to-one"),
-        ("source_mapping_majority_agreement", "majority-map agreement"),
+    source_identity_series = [
+        ("source_assignment_agreement", "exact assignment retention"),
+        ("source_mapping_majority_agreement", "majority-map retention"),
     ]
-    source_health_plotted = False
-    for key, label in source_health_series:
-        if key not in rows[0]:
-            continue
+    source_identity_plotted = False
+    for key, label in source_identity_series:
         series = values(key)
-        if not np.isfinite(np.asarray(series, dtype=float)).any():
+        if not has_finite(series):
             continue
-        axes[5].plot(steps, series, label=label)
-        source_health_plotted = True
-    if source_health_plotted:
-        axes[5].set_title("Source representation health")
-        axes[5].set_ylim(0.0, 1.02)
-        axes[5].legend(fontsize=8)
+        axes[7].plot(steps, series, label=label)
+        source_identity_plotted = True
+    if source_identity_plotted:
+        axes[7].set_title("Source atom-identity retention")
+        axes[7].set_ylim(0.0, 1.02)
+        axes[7].legend(fontsize=8)
     else:
-        axes[5].set_visible(False)
+        axes[7].set_visible(False)
+
+    source_semantic_series = [
+        ("source_val_oracle_one_to_one_accuracy", "Hungarian accuracy (fragments)"),
+        ("mlccr_21", "MLCCR A-U"),
+        ("mlccr_26", "MLCCR A-Z"),
+    ]
+    source_semantic_plotted = False
+    for key, label in source_semantic_series:
+        series = values(key)
+        if not has_finite(series):
+            continue
+        axes[8].plot(steps, series, label=label)
+        source_semantic_plotted = True
+    if source_semantic_plotted:
+        axes[8].set_title("Source semantic health")
+        axes[8].set_ylim(0.0, 1.02)
+        axes[8].legend(fontsize=8)
+    else:
+        axes[8].set_visible(False)
     for axis in axes:
         if not axis.get_visible():
             continue
@@ -957,23 +1107,95 @@ def mapping_to_int_labels(mapping: dict) -> dict[int, int]:
 
 def adapt(config: dict) -> Path:
     config = dict(config)
+    config.setdefault("adaptation_prediction_loss", "embedding_distance")
+    config.setdefault("target_vq_ce_loss_weight", 0.0)
     config.setdefault("ood_self_recon_loss_weight", 0.0)
     config.setdefault("predicted_image_recon_loss_weight", 0.0)
-    for key in ("ood_self_recon_loss_weight", "predicted_image_recon_loss_weight"):
+    config.setdefault("triplet_self_recon_loss_weight", 0.0)
+    config.setdefault("triplet_v3_structure_loss_weight", 0.0)
+    for key in (
+        "ood_self_recon_loss_weight",
+        "predicted_image_recon_loss_weight",
+        "triplet_self_recon_loss_weight",
+        "triplet_v3_structure_loss_weight",
+    ):
         if float(config[key]) < 0.0:
             raise ValueError(f"{key} must be non-negative.")
     setup_seed(int(config["seed"]))
     device = choose_device(str(config.get("device", "cuda")))
     mode = str(config["adaptation_mode"])
+    prediction_loss_mode = str(config["adaptation_prediction_loss"])
     if mode not in ADAPTATION_MODES:
         raise ValueError(f"adaptation_mode must be one of {sorted(ADAPTATION_MODES)}")
+    if prediction_loss_mode not in ADAPTATION_PREDICTION_LOSSES:
+        raise ValueError(
+            "adaptation_prediction_loss must be one of "
+            f"{sorted(ADAPTATION_PREDICTION_LOSSES)}"
+        )
+    target_vq_ce_weight = float(config["target_vq_ce_loss_weight"])
+    if target_vq_ce_weight < 0.0:
+        raise ValueError("target_vq_ce_loss_weight must be non-negative.")
+    if prediction_loss_mode == "target_vq_ce":
+        if mode != "pred_only":
+            raise ValueError("target_vq_ce currently requires adaptation_mode: pred_only.")
+        if target_vq_ce_weight <= 0.0:
+            raise ValueError("target_vq_ce requires target_vq_ce_loss_weight > 0.")
+        if any(
+            float(config.get(key, 0.0)) != 0.0
+            for key in ("plus_loss_weight", "plus_l1_loss_weight", "target_grad_weight")
+        ):
+            raise ValueError(
+                "target_vq_ce replaces embedding MSE/L1 and requires "
+                "plus_loss_weight, plus_l1_loss_weight, and target_grad_weight to be zero."
+            )
+    elif target_vq_ce_weight != 0.0:
+        raise ValueError(
+            "target_vq_ce_loss_weight must be zero with embedding_distance."
+        )
     if mode == "pred_only" and float(config.get("target_grad_weight", 0.0)) != 0.0:
         raise ValueError("pred_only requires target_grad_weight: 0.0")
     if mode == "bifoa" and float(config.get("target_grad_weight", 0.0)) <= 0.0:
         raise ValueError("bifoa requires target_grad_weight > 0")
+    if mode == "triplet_recon_only":
+        if float(config["triplet_self_recon_loss_weight"]) <= 0.0:
+            raise ValueError(
+                "triplet_recon_only requires triplet_self_recon_loss_weight > 0."
+            )
+        if any(
+            float(config.get(key, 0.0)) != 0.0
+            for key in (
+                "plus_loss_weight",
+                "plus_l1_loss_weight",
+                "target_grad_weight",
+                "target_vq_ce_loss_weight",
+                "ood_self_recon_loss_weight",
+                "predicted_image_recon_loss_weight",
+            )
+        ):
+            raise ValueError(
+                "triplet_recon_only requires all arithmetic and other OOD "
+                "reconstruction weights to be zero."
+            )
+    if (
+        float(config["triplet_self_recon_loss_weight"]) > 0.0
+        and mode not in {"triplet_recon_only", "pred_only", "bifoa"}
+    ):
+        raise ValueError(
+            "triplet_self_recon_loss_weight > 0 requires triplet_recon_only, "
+            "pred_only, or bifoa."
+        )
+    if (
+        float(config["triplet_v3_structure_loss_weight"]) > 0.0
+        and mode not in {"pred_only", "bifoa"}
+    ):
+        raise ValueError(
+            "triplet_v3_structure_loss_weight > 0 requires pred_only or bifoa."
+        )
     source_replay_enabled = bool(config.get("source_replay_enabled", False))
     adaptation_scope = str(config.get("v3_adaptation_scope", "content_path"))
     train_plus = bool(config.get("train_plus_during_adaptation", False))
+    if mode == "triplet_recon_only" and train_plus:
+        raise ValueError("triplet_recon_only requires a frozen plus-net.")
     if adaptation_scope not in V3_ADAPTATION_SCOPES:
         raise ValueError(
             f"v3_adaptation_scope must be one of {sorted(V3_ADAPTATION_SCOPES)}"
@@ -1010,6 +1232,13 @@ def adapt(config: dict) -> Path:
     addition_model, _, teacher_metadata = build_teacher_addition_model(
         v3, source_plus_checkpoint
     )
+    if (
+        prediction_loss_mode == "target_vq_ce"
+        and addition_model.prediction_mode != "code_logits"
+    ):
+        raise ValueError(
+            "target_vq_ce requires a teacher with prediction_mode: code_logits."
+        )
     if bool(config.get("enforce_teacher_gate", True)) and mode != "zero_shot":
         teacher_number_accuracy = teacher_metadata["eval_number_accuracy"]
         teacher_code_accuracy = teacher_metadata["eval_code_accuracy"]
@@ -1038,6 +1267,7 @@ def adapt(config: dict) -> Path:
         }
     )
     dump_yaml(config, run_dir / "config.yaml")
+    write_pipeline_snapshot(config, run_dir, "adapt")
 
     fixed_source_mapping = estimate_adaptation_source_mapping(v3, config)
     save_json(fixed_source_mapping, run_dir / "source_code_to_letter_mapping.json")
@@ -1046,8 +1276,12 @@ def adapt(config: dict) -> Path:
         run_dir / "source_code_to_letter_mapping_initial.json",
     )
     fixed_source_code_to_label = mapping_to_int_labels(fixed_source_mapping)
+    fixed_source_label_to_code = label_majority_codes_from_mapping(
+        fixed_source_mapping
+    )
     current_source_mapping = fixed_source_mapping
     current_source_code_to_label = dict(fixed_source_code_to_label)
+    current_source_label_to_code = dict(fixed_source_label_to_code)
 
     triplets = torch.tensor(
         enumerate_int_triplets(0, 20), dtype=torch.long, device=device
@@ -1060,23 +1294,33 @@ def adapt(config: dict) -> Path:
     )
 
     recognition_kwargs = {
-        "current_code_to_label": current_source_code_to_label,
         "fixed_code_to_label": fixed_source_code_to_label,
         "batch_size": int(config["eval_batch_size"]),
         "fragment_len": int(config["fragment_len"]),
     }
+    v3_loss_fn = (
+        build_v3_loss(v3)
+        if float(config["triplet_v3_structure_loss_weight"]) > 0.0
+        else None
+    )
     baseline_ood_val = evaluate_content_recognition(
-        v3, config["ood_val_dir"], max_pages=int(config.get("val_max_pages", 0)), **recognition_kwargs
+        v3,
+        config["ood_val_dir"],
+        current_code_to_label=current_source_code_to_label,
+        max_pages=int(config.get("val_max_pages", 0)),
+        **recognition_kwargs,
     )
     baseline_ood_test = evaluate_content_recognition(
         v3,
         config["ood_test_dir"],
+        current_code_to_label=current_source_code_to_label,
         max_pages=int(config.get("ood_test_max_pages", 0)),
         **recognition_kwargs,
     )
     baseline_seen_test = evaluate_content_recognition(
         v3,
         config["seen_test_dir"],
+        current_code_to_label=current_source_code_to_label,
         max_pages=int(config.get("seen_test_max_pages", 0)),
         **recognition_kwargs,
     )
@@ -1094,17 +1338,28 @@ def adapt(config: dict) -> Path:
         triplets_per_page=int(config["addition_triplets_per_page"]),
         mse_weight=float(config["plus_loss_weight"]),
         l1_weight=float(config["plus_l1_loss_weight"]),
+        prediction_loss_mode=prediction_loss_mode,
+        target_vq_ce_weight=target_vq_ce_weight,
         current_code_to_label=current_source_code_to_label,
+        label_to_majority_code=current_source_label_to_code,
         fixed_code_to_label=fixed_source_code_to_label,
         ood_self_recon_weight=float(config["ood_self_recon_loss_weight"]),
         predicted_image_recon_weight=float(
             config["predicted_image_recon_loss_weight"]
         ),
+        triplet_self_recon_weight=float(
+            config["triplet_self_recon_loss_weight"]
+        ),
+        triplet_v3_structure_weight=float(
+            config["triplet_v3_structure_loss_weight"]
+        ),
+        v3_loss_fn=v3_loss_fn,
     )
     if source_replay_enabled:
         baseline["source_val"] = evaluate_content_recognition(
             v3,
             config["source_replay_val_dir"],
+            current_code_to_label=current_source_code_to_label,
             max_pages=int(config.get("source_replay_val_max_pages", 0)),
             **recognition_kwargs,
         )
@@ -1188,7 +1443,6 @@ def adapt(config: dict) -> Path:
     source_train_iter = None
     source_val_loader = None
     source_reference_indices = None
-    v3_loss_fn = None
     if source_replay_enabled:
         source_train_loader = make_v3_page_loader(
             resolve_path(config["source_replay_train_dir"]),
@@ -1209,7 +1463,8 @@ def adapt(config: dict) -> Path:
             fragment_len=int(config["fragment_len"]),
             max_pages=int(config.get("source_replay_val_max_pages", 0)),
         )
-        v3_loss_fn = build_v3_loss(v3)
+        if v3_loss_fn is None:
+            v3_loss_fn = build_v3_loss(v3)
         source_reference_indices = collect_page_code_indices(v3, source_val_loader)
         baseline["source_val_v3_loss"] = evaluate_v3_page_loss(
             v3, v3_loss_fn, source_val_loader
@@ -1256,7 +1511,6 @@ def adapt(config: dict) -> Path:
 
     for step in range(start_step + 1, max_steps + 1):
         optimizer.zero_grad(set_to_none=True)
-        zero = torch.zeros((), device=device)
         source_losses = None
         source_grad_norm = 0.0
         weighted_source_loss_value = 0.0
@@ -1264,18 +1518,13 @@ def adapt(config: dict) -> Path:
             set_source_replay_train_mode(v3, addition_model, train_plus=train_plus)
             source_batch = next(source_train_iter)
             source_images = source_batch["images"].to(device, non_blocking=True)
-            outputs, source_emb_c, source_vq, _, source_commit, source_emb_s = v3.model(
+            source_forward = forward_v3_page(
+                v3,
                 source_images,
+                v3_loss_fn,
                 freeze_codebook=not bool(config.get("source_update_codebook", True)),
             )
-            source_losses = v3_loss_fn.compute_loss(
-                outputs,
-                source_emb_c,
-                source_vq,
-                source_commit,
-                source_emb_s,
-                source_images,
-            )
+            source_losses = source_forward.losses
             weighted_source_loss = (
                 float(config.get("source_v3_loss_weight", 1.0))
                 * source_losses["total_loss"]
@@ -1284,108 +1533,24 @@ def adapt(config: dict) -> Path:
             weighted_source_loss_value = float(weighted_source_loss.detach().item())
             source_grad_norm = grad_global_norm(v3_params)
 
-        ood_codebook_update_enabled = should_update_ood_codebook(config, step)
+        ood_batch_config = AdaptationBatchConfig.from_config(config, step)
         set_ood_adaptation_mode(
             v3,
             addition_model,
             train_plus=train_plus,
-            update_codebook=ood_codebook_update_enabled,
+            update_codebook=ood_batch_config.update_codebook,
         )
-        batch = next(train_iter)
-        images = batch["images"].to(device, non_blocking=True)
-        labels = batch["content_labels"].to(device, non_blocking=True)
-        ood_ema_weight = (
-            float(config.get("ood_codebook_ema_update_weight", 1.0))
-            if ood_codebook_update_enabled
-            else None
+        ood_step = forward_adaptation_batch(
+            v3=v3,
+            addition_model=addition_model,
+            batch=next(train_iter),
+            triplets=triplets,
+            config=ood_batch_config,
+            step=step,
+            device=device,
+            v3_loss_fn=v3_loss_fn,
         )
-        emb_c, emb_s, page_vq, page_indices = encode_with_vq_ste(
-            v3,
-            images,
-            freeze_codebook=not ood_codebook_update_enabled,
-            ema_update_weight=ood_ema_weight,
-        )
-        pred_mse = pred_l1 = target_mse = target_l1 = zero
-        recon_loss = zero
-        ood_self_recon_loss = zero
-        predicted_image_recon_loss_value = zero
-        weighted_ood_self_recon_loss = zero
-        weighted_predicted_image_recon_loss = zero
-        effective_target_weight = 0.0
-        if mode == "recon_only":
-            recon = v3.reconstruct(page_vq, emb_s.detach())
-            recon_loss = F.mse_loss(recon, images)
-            arithmetic_loss = zero
-            pred_direction_loss = target_direction_loss = zero
-            loss = recon_loss
-        else:
-            sampled_triplets, positions = sample_page_addition_positions(
-                content_labels=labels,
-                triplets=triplets,
-                triplets_per_page=int(config["addition_triplets_per_page"]),
-            )
-            gathered_content = gather_page_triplet_values(page_vq, positions)
-            content_vq = gathered_content.reshape(-1, 3, page_vq.size(-1))
-            _, pred_vq, _, _ = addition_model.plus_content(
-                v3,
-                content_vq[:, 0],
-                content_vq[:, 1],
-                freeze_codebook=not ood_codebook_update_enabled,
-                ema_update_weight=ood_ema_weight,
-            )
-            if mode == "bifoa":
-                effective_target_weight = scheduled_target_grad_weight(
-                    float(config["target_grad_weight"]),
-                    step,
-                    int(config["target_grad_start_step"]),
-                    int(config["target_grad_warmup_steps"]),
-                )
-            losses = directional_addition_losses(
-                pred_vq,
-                content_vq[:, 2],
-                mse_weight=float(config["plus_loss_weight"]),
-                l1_weight=float(config["plus_l1_loss_weight"]),
-                target_grad_weight=effective_target_weight,
-            )
-            pred_mse = losses["pred_mse"]
-            pred_l1 = losses["pred_l1"]
-            target_mse = losses["target_mse"]
-            target_l1 = losses["target_l1"]
-            pred_direction_loss = losses["pred_loss"]
-            target_direction_loss = losses["target_loss"]
-            arithmetic_loss = pred_direction_loss + target_direction_loss
-
-            ood_self_recon_weight = float(config["ood_self_recon_loss_weight"])
-            if ood_self_recon_weight > 0.0:
-                ood_self_recon_loss = ood_self_reconstruction_loss(
-                    v3, page_vq, emb_s, images
-                )
-                weighted_ood_self_recon_loss = (
-                    ood_self_recon_weight * ood_self_recon_loss
-                )
-
-            predicted_image_recon_weight = float(
-                config["predicted_image_recon_loss_weight"]
-            )
-            if predicted_image_recon_weight > 0.0:
-                gathered_styles = gather_page_triplet_values(emb_s, positions)
-                gathered_images = gather_page_triplet_values(images, positions)
-                predicted_image_recon_loss_value = predicted_image_reconstruction_loss(
-                    v3,
-                    pred_vq,
-                    gathered_styles[:, :, 2].reshape(-1, emb_s.size(-1)),
-                    gathered_images[:, :, 2].reshape(-1, *images.shape[2:]),
-                )
-                weighted_predicted_image_recon_loss = (
-                    predicted_image_recon_weight * predicted_image_recon_loss_value
-                )
-            loss = combine_ood_objective(
-                arithmetic_loss,
-                ood_self_recon_loss,
-                predicted_image_recon_loss_value,
-                self_recon_weight=ood_self_recon_weight,
-                predicted_image_recon_weight=predicted_image_recon_weight,
-            )
+        loss = ood_step.total
 
         loss.backward()
         encoder_grad_norm = grad_global_norm(
@@ -1397,15 +1562,24 @@ def adapt(config: dict) -> Path:
         combined_v3_grad_norm = grad_global_norm(v3_params)
         plus_grad_norm = grad_global_norm(addition_model.parameters())
         optimizer.step()
-        weighted_arithmetic_loss_value = float(arithmetic_loss.detach().item())
-        weighted_self_recon_value = float(weighted_ood_self_recon_loss.detach().item())
-        weighted_predimg_recon_value = float(
-            weighted_predicted_image_recon_loss.detach().item()
-        )
-        total_loss_value = (
-            weighted_source_loss_value
-            + float(loss.detach().item())
-        )
+        ood_metric_values = ood_step.metric_values()
+        weighted_arithmetic_loss_value = ood_metric_values[
+            "optim_weighted_arithmetic_loss"
+        ]
+        weighted_self_recon_value = ood_metric_values[
+            "optim_weighted_ood_self_recon_loss"
+        ]
+        weighted_predimg_recon_value = ood_metric_values[
+            "optim_weighted_predicted_image_recon_loss"
+        ]
+        weighted_triplet_recon_value = ood_metric_values[
+            "optim_weighted_triplet_self_recon_loss"
+        ]
+        weighted_triplet_structure_value = ood_metric_values[
+            "optim_weighted_triplet_v3_structure_loss"
+        ]
+        effective_target_weight = ood_step.effective_target_grad_weight
+        total_loss_value = weighted_source_loss_value + float(loss.detach().item())
 
         if step == 1 or step % eval_interval == 0 or step == max_steps:
             v3.model.eval()
@@ -1414,6 +1588,10 @@ def adapt(config: dict) -> Path:
             current_source_code_to_label.clear()
             current_source_code_to_label.update(
                 mapping_to_int_labels(current_source_mapping)
+            )
+            current_source_label_to_code.clear()
+            current_source_label_to_code.update(
+                label_majority_codes_from_mapping(current_source_mapping)
             )
             save_json(
                 current_source_mapping,
@@ -1441,17 +1619,28 @@ def adapt(config: dict) -> Path:
                 triplets_per_page=int(config["addition_triplets_per_page"]),
                 mse_weight=float(config["plus_loss_weight"]),
                 l1_weight=float(config["plus_l1_loss_weight"]),
+                prediction_loss_mode=prediction_loss_mode,
+                target_vq_ce_weight=target_vq_ce_weight,
                 current_code_to_label=current_source_code_to_label,
+                label_to_majority_code=current_source_label_to_code,
                 fixed_code_to_label=fixed_source_code_to_label,
                 ood_self_recon_weight=float(config["ood_self_recon_loss_weight"]),
                 predicted_image_recon_weight=float(
                     config["predicted_image_recon_loss_weight"]
                 ),
+                triplet_self_recon_weight=float(
+                    config["triplet_self_recon_loss_weight"]
+                ),
+                triplet_v3_structure_weight=float(
+                    config["triplet_v3_structure_loss_weight"]
+                ),
+                v3_loss_fn=v3_loss_fn,
             )
             val_objective = float(val_objective_metrics["total_objective"])
             val_recognition = evaluate_content_recognition(
                 v3,
                 config["ood_val_dir"],
+                current_code_to_label=current_source_code_to_label,
                 max_pages=int(config.get("val_max_pages", 0)),
                 **recognition_kwargs,
             )
@@ -1464,23 +1653,7 @@ def adapt(config: dict) -> Path:
                 "step": step,
                 "optim_loss": total_loss_value,
                 "optim_weighted_source_v3_loss": weighted_source_loss_value,
-                "optim_weighted_arithmetic_loss": weighted_arithmetic_loss_value,
-                "optim_ood_self_recon_loss": float(ood_self_recon_loss.item()),
-                "optim_weighted_ood_self_recon_loss": weighted_self_recon_value,
-                "optim_predicted_image_recon_loss": float(
-                    predicted_image_recon_loss_value.item()
-                ),
-                "optim_weighted_predicted_image_recon_loss": weighted_predimg_recon_value,
-                "optim_pred_mse_loss": float(pred_mse.item()),
-                "optim_pred_l1_loss": float(pred_l1.item()),
-                "optim_pred_direction_loss": float(pred_direction_loss.item()),
-                "optim_target_mse_loss": float(target_mse.item()),
-                "optim_target_l1_loss": float(target_l1.item()),
-                "optim_target_direction_loss": float(target_direction_loss.item()),
-                "optim_recon_loss": float(recon_loss.item()),
-                "effective_target_grad_weight": effective_target_weight,
-                "optim_ood_codebook_update_enabled": float(ood_codebook_update_enabled),
-                "optim_ood_codebook_ema_update_weight": float(ood_ema_weight or 0.0),
+                **ood_metric_values,
                 "source_grad_norm": source_grad_norm,
                 "encoder_grad_norm": encoder_grad_norm,
                 "decoder_grad_norm": decoder_grad_norm,
@@ -1504,11 +1677,32 @@ def adapt(config: dict) -> Path:
                 "val_pred_direction_objective": val_objective_metrics[
                     "pred_direction_objective"
                 ],
+                "val_target_vq_ce_loss": val_objective_metrics[
+                    "target_vq_ce_loss"
+                ],
                 "val_ood_self_recon_loss": val_objective_metrics[
                     "ood_self_recon_loss"
                 ],
                 "val_predicted_image_recon_loss": val_objective_metrics[
                     "predicted_image_recon_loss"
+                ],
+                "val_triplet_self_recon_loss": val_objective_metrics[
+                    "triplet_self_recon_loss"
+                ],
+                "val_triplet_v3_structure_loss": val_objective_metrics[
+                    "triplet_v3_structure_loss"
+                ],
+                "val_triplet_v3_content_loss": val_objective_metrics[
+                    "triplet_v3_content_loss"
+                ],
+                "val_triplet_v3_style_loss": val_objective_metrics[
+                    "triplet_v3_style_loss"
+                ],
+                "val_triplet_v3_sample_loss": val_objective_metrics[
+                    "triplet_v3_sample_loss"
+                ],
+                "val_triplet_v3_fragment_loss": val_objective_metrics[
+                    "triplet_v3_fragment_loss"
                 ],
                 "val_addition_number_accuracy": val_objective_metrics[
                     "addition_number_accuracy"
@@ -1518,6 +1712,49 @@ def adapt(config: dict) -> Path:
                 ],
                 "val_addition_exact_code_accuracy": val_objective_metrics[
                     "addition_exact_code_accuracy"
+                ],
+                "val_label_majority_code_accuracy": val_objective_metrics[
+                    "label_majority_code_accuracy"
+                ],
+                "val_label_majority_code_correct_count": val_objective_metrics[
+                    "label_majority_code_correct_count"
+                ],
+                "val_label_majority_code_count": val_objective_metrics[
+                    "label_majority_code_count"
+                ],
+                "val_label_majority_code_mapped_count": val_objective_metrics[
+                    "label_majority_code_mapped_count"
+                ],
+                "val_label_majority_code_missing_mapping_count": (
+                    val_objective_metrics[
+                        "label_majority_code_missing_mapping_count"
+                    ]
+                ),
+                "mlccr_21": val_objective_metrics["mlccr_21"],
+                "mlccr_21_healthy_label_count": val_objective_metrics[
+                    "mlccr_21_healthy_label_count"
+                ],
+                "mlccr_21_label_count": val_objective_metrics[
+                    "mlccr_21_label_count"
+                ],
+                "mlccr_21_missing_majority_code_count": val_objective_metrics[
+                    "mlccr_21_missing_majority_code_count"
+                ],
+                "mlccr_21_roundtrip_mismatch_count": val_objective_metrics[
+                    "mlccr_21_roundtrip_mismatch_count"
+                ],
+                "mlccr_26": val_objective_metrics["mlccr_26"],
+                "mlccr_26_healthy_label_count": val_objective_metrics[
+                    "mlccr_26_healthy_label_count"
+                ],
+                "mlccr_26_label_count": val_objective_metrics[
+                    "mlccr_26_label_count"
+                ],
+                "mlccr_26_missing_majority_code_count": val_objective_metrics[
+                    "mlccr_26_missing_majority_code_count"
+                ],
+                "mlccr_26_roundtrip_mismatch_count": val_objective_metrics[
+                    "mlccr_26_roundtrip_mismatch_count"
                 ],
                 "val_addition_count": val_objective_metrics["addition_count"],
                 "val_addition_unique_pair_count": val_objective_metrics[
@@ -1544,6 +1781,7 @@ def adapt(config: dict) -> Path:
                 source_val_recognition = evaluate_content_recognition(
                     v3,
                     config["source_replay_val_dir"],
+                    current_code_to_label=current_source_code_to_label,
                     max_pages=int(config.get("source_replay_val_max_pages", 0)),
                     **recognition_kwargs,
                 )
@@ -1575,15 +1813,22 @@ def adapt(config: dict) -> Path:
                 best_value = val_objective
                 torch.save(state, run_dir / "best_1.pt")
             write_adaptation_curves(metrics_csv, run_dir / "vis" / "adaptation_curves.png")
+            plot_loss_curves(metrics_csv, run_dir / "vis" / "loss_curves.png")
             print(
                 f"step={step} mode={mode} loss={total_loss_value:.6f} "
                 f"source={weighted_source_loss_value:.6f} "
                 f"arithmetic={weighted_arithmetic_loss_value:.6f} "
+                f"target_vq_ce={ood_metric_values['optim_target_vq_ce_loss']:.6f} "
                 f"self_recon={weighted_self_recon_value:.6f} "
                 f"predimg_recon={weighted_predimg_recon_value:.6f} "
+                f"triplet_recon={weighted_triplet_recon_value:.6f} "
+                f"triplet_v3_structure={weighted_triplet_structure_value:.6f} "
                 f"val_objective={val_objective:.6f} "
                 f"val_au_acc={val_recognition['au_accuracy']:.4f} "
                 f"val_add_num={float(val_objective_metrics['addition_number_accuracy']):.4f} "
+                f"lmca={float(val_objective_metrics['label_majority_code_accuracy']):.4f} "
+                f"mlccr21={float(val_objective_metrics['mlccr_21']):.4f} "
+                f"mlccr26={float(val_objective_metrics['mlccr_26']):.4f} "
                 f"target_w={effective_target_weight:.4f} "
                 f"encoder_grad={encoder_grad_norm:.4f} "
                 f"plus_drift={plus_drift:.3g} "
@@ -1593,6 +1838,10 @@ def adapt(config: dict) -> Path:
     current_source_mapping = estimate_adaptation_source_mapping(v3, config)
     current_source_code_to_label.clear()
     current_source_code_to_label.update(mapping_to_int_labels(current_source_mapping))
+    current_source_label_to_code.clear()
+    current_source_label_to_code.update(
+        label_majority_codes_from_mapping(current_source_mapping)
+    )
     save_json(
         current_source_mapping,
         run_dir / "source_code_to_letter_mapping_current.json",
@@ -1603,12 +1852,14 @@ def adapt(config: dict) -> Path:
     final_ood_test = evaluate_content_recognition(
         v3,
         config["ood_test_dir"],
+        current_code_to_label=current_source_code_to_label,
         max_pages=int(config.get("ood_test_max_pages", 0)),
         **recognition_kwargs,
     )
     final_seen_test = evaluate_content_recognition(
         v3,
         config["seen_test_dir"],
+        current_code_to_label=current_source_code_to_label,
         max_pages=int(config.get("seen_test_max_pages", 0)),
         **recognition_kwargs,
     )
@@ -1621,12 +1872,22 @@ def adapt(config: dict) -> Path:
         triplets_per_page=int(config["addition_triplets_per_page"]),
         mse_weight=float(config["plus_loss_weight"]),
         l1_weight=float(config["plus_l1_loss_weight"]),
+        prediction_loss_mode=prediction_loss_mode,
+        target_vq_ce_weight=target_vq_ce_weight,
         current_code_to_label=current_source_code_to_label,
+        label_to_majority_code=current_source_label_to_code,
         fixed_code_to_label=fixed_source_code_to_label,
         ood_self_recon_weight=float(config["ood_self_recon_loss_weight"]),
         predicted_image_recon_weight=float(
             config["predicted_image_recon_loss_weight"]
         ),
+        triplet_self_recon_weight=float(
+            config["triplet_self_recon_loss_weight"]
+        ),
+        triplet_v3_structure_weight=float(
+            config["triplet_v3_structure_loss_weight"]
+        ),
+        v3_loss_fn=v3_loss_fn,
     )
     final = {
         "ood_test": final_ood_test,
@@ -1638,6 +1899,7 @@ def adapt(config: dict) -> Path:
         final["source_val"] = evaluate_content_recognition(
             v3,
             config["source_replay_val_dir"],
+            current_code_to_label=current_source_code_to_label,
             max_pages=int(config.get("source_replay_val_max_pages", 0)),
             **recognition_kwargs,
         )
@@ -1693,6 +1955,10 @@ def adapt(config: dict) -> Path:
     best_source_mapping = estimate_adaptation_source_mapping(v3, config)
     current_source_code_to_label.clear()
     current_source_code_to_label.update(mapping_to_int_labels(best_source_mapping))
+    current_source_label_to_code.clear()
+    current_source_label_to_code.update(
+        label_majority_codes_from_mapping(best_source_mapping)
+    )
     save_json(
         best_source_mapping,
         run_dir / "source_code_to_letter_mapping_best_1.json",
@@ -1703,12 +1969,14 @@ def adapt(config: dict) -> Path:
     best_ood_test = evaluate_content_recognition(
         v3,
         config["ood_test_dir"],
+        current_code_to_label=current_source_code_to_label,
         max_pages=int(config.get("ood_test_max_pages", 0)),
         **recognition_kwargs,
     )
     best_seen_test = evaluate_content_recognition(
         v3,
         config["seen_test_dir"],
+        current_code_to_label=current_source_code_to_label,
         max_pages=int(config.get("seen_test_max_pages", 0)),
         **recognition_kwargs,
     )
@@ -1725,12 +1993,22 @@ def adapt(config: dict) -> Path:
             triplets_per_page=int(config["addition_triplets_per_page"]),
             mse_weight=float(config["plus_loss_weight"]),
             l1_weight=float(config["plus_l1_loss_weight"]),
+            prediction_loss_mode=prediction_loss_mode,
+            target_vq_ce_weight=target_vq_ce_weight,
             current_code_to_label=current_source_code_to_label,
+            label_to_majority_code=current_source_label_to_code,
             fixed_code_to_label=fixed_source_code_to_label,
             ood_self_recon_weight=float(config["ood_self_recon_loss_weight"]),
             predicted_image_recon_weight=float(
                 config["predicted_image_recon_loss_weight"]
             ),
+            triplet_self_recon_weight=float(
+                config["triplet_self_recon_loss_weight"]
+            ),
+            triplet_v3_structure_weight=float(
+                config["triplet_v3_structure_loss_weight"]
+            ),
+            v3_loss_fn=v3_loss_fn,
         ),
         "ood_test": _compact_content_evaluation(best_ood_test),
         "seen_test": _compact_content_evaluation(best_seen_test),
@@ -1752,6 +2030,7 @@ def adapt(config: dict) -> Path:
         best_source_val = evaluate_content_recognition(
             v3,
             config["source_replay_val_dir"],
+            current_code_to_label=current_source_code_to_label,
             max_pages=int(config.get("source_replay_val_max_pages", 0)),
             **recognition_kwargs,
         )
@@ -1775,6 +2054,11 @@ def main() -> None:
     parser.add_argument("--run_name", default=None)
     parser.add_argument("--source_plus_checkpoint", default=None)
     parser.add_argument("--adaptation_mode", choices=sorted(ADAPTATION_MODES), default=None)
+    parser.add_argument(
+        "--adaptation_prediction_loss",
+        choices=sorted(ADAPTATION_PREDICTION_LOSSES),
+        default=None,
+    )
     parser.add_argument("--max_steps", type=int, default=None)
     parser.add_argument("--eval_interval", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
@@ -1790,9 +2074,12 @@ def main() -> None:
     parser.add_argument("--target_grad_weight", type=float, default=None)
     parser.add_argument("--target_grad_start_step", type=int, default=None)
     parser.add_argument("--target_grad_warmup_steps", type=int, default=None)
+    parser.add_argument("--target_vq_ce_loss_weight", type=float, default=None)
     parser.add_argument("--source_v3_loss_weight", type=float, default=None)
     parser.add_argument("--ood_self_recon_loss_weight", type=float, default=None)
     parser.add_argument("--predicted_image_recon_loss_weight", type=float, default=None)
+    parser.add_argument("--triplet_self_recon_loss_weight", type=float, default=None)
+    parser.add_argument("--triplet_v3_structure_loss_weight", type=float, default=None)
     parser.add_argument("--v3_adaptation_scope", choices=sorted(V3_ADAPTATION_SCOPES), default=None)
     parser.add_argument("--resume_checkpoint", default=None)
     parser.add_argument("--no_resume_optimizer", action="store_true")
@@ -1804,6 +2091,7 @@ def main() -> None:
         "run_name",
         "source_plus_checkpoint",
         "adaptation_mode",
+        "adaptation_prediction_loss",
         "max_steps",
         "eval_interval",
         "seed",
@@ -1819,9 +2107,12 @@ def main() -> None:
         "target_grad_weight",
         "target_grad_start_step",
         "target_grad_warmup_steps",
+        "target_vq_ce_loss_weight",
         "source_v3_loss_weight",
         "ood_self_recon_loss_weight",
         "predicted_image_recon_loss_weight",
+        "triplet_self_recon_loss_weight",
+        "triplet_v3_structure_loss_weight",
         "v3_adaptation_scope",
         "resume_checkpoint",
     ):

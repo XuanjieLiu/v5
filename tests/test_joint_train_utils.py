@@ -8,7 +8,7 @@ from torch import nn
 import numpy as np
 from PIL import Image
 
-from src.data import UppercasePageIndex
+from src.data import AdditionTripletDataset, STYLE_NAMES, UppercasePageIndex
 from src.plus_model import scale_gradient
 from src.eval import compare_code_majority_mappings
 from src.train import (
@@ -17,6 +17,7 @@ from src.train import (
     build_optimizer,
     build_v3_scheduler,
     freeze_batchnorm_running_stats,
+    flatten_v3_losses,
     gradient_ratio_limited_scale,
     initialize_addition_model,
     majority_mapping_can_change,
@@ -24,10 +25,60 @@ from src.train import (
     scheduled_arithmetic_encoder_scale,
     set_module_trainable,
 )
+from src.visualize import _overlap_linestyle
 from src.v3_diagnostics import _assignment_metrics
 
 
 class JointTrainUtilsTest(unittest.TestCase):
+    def test_v3_loss_flattening_records_structure_sum_and_all_components(self):
+        losses = {
+            "total_loss": torch.tensor(11.5),
+            "recon_loss": torch.tensor(1.0),
+            "v3_loss": torch.tensor(10.0),
+            "content_loss": torch.tensor(1.0),
+            "style_loss": torch.tensor(2.0),
+            "sample_loss": torch.tensor(3.0),
+            "fragment_loss": torch.tensor(4.0),
+            "commit_loss": torch.tensor(5.0),
+        }
+
+        row = flatten_v3_losses("optim", losses)
+
+        self.assertEqual(row["optim_v3_structure_loss"], 10.0)
+        self.assertEqual(row["optim_v3_content_loss"], 1.0)
+        self.assertEqual(row["optim_v3_style_loss"], 2.0)
+        self.assertEqual(row["optim_v3_sample_loss"], 3.0)
+        self.assertEqual(row["optim_v3_fragment_loss"], 4.0)
+        self.assertEqual(row["optim_v3_commit_loss"], 5.0)
+
+    def test_v3_loss_flattening_normalizes_adapted_component_names(self):
+        row = flatten_v3_losses(
+            "eval",
+            {
+                "v3_loss": torch.tensor(7.0),
+                "cross_batch_loss": torch.tensor(3.0),
+                "cross_frag_loss": torch.tensor(4.0),
+            },
+        )
+
+        self.assertEqual(row["eval_v3_structure_loss"], 7.0)
+        self.assertEqual(row["eval_v3_sample_loss"], 3.0)
+        self.assertEqual(row["eval_v3_fragment_loss"], 4.0)
+        self.assertEqual(row["eval_v3_cross_batch_loss"], 3.0)
+        self.assertEqual(row["eval_v3_cross_frag_loss"], 4.0)
+
+    def test_later_overlapping_curves_use_distinct_dashed_styles(self):
+        solid = [0.5, 0.6, 0.7]
+        almost_same = [0.501, 0.599, 0.702]
+
+        self.assertEqual(_overlap_linestyle(solid, [], atol=0.005), "-")
+        self.assertEqual(
+            _overlap_linestyle(almost_same, [solid], atol=0.005), "--"
+        )
+        self.assertEqual(
+            _overlap_linestyle(almost_same, [solid, solid], atol=0.005), ":"
+        )
+
     def test_append_metrics_migrates_existing_csv_schema(self):
         with TemporaryDirectory() as temp_dir:
             metrics_csv = Path(temp_dir) / "metrics.csv"
@@ -267,6 +318,55 @@ class JointTrainUtilsTest(unittest.TestCase):
             self.assertEqual(
                 [record.path.name for record in sorted_index.records],
                 sorted(path.name for path in root.glob("*.png")),
+            )
+
+    def test_deterministic_eval_stratifies_sixteen_samples_per_pair(self):
+        letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        rotated_letters = letters[1:] + letters[:1]
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            for style_idx, style in enumerate(STYLE_NAMES):
+                Image.new(
+                    "RGB", (26, 1), color=(style_idx, 0, 0)
+                ).save(root / f"{letters}_{style}.png")
+                Image.new(
+                    "RGB", (26, 1), color=(style_idx, 1, 0)
+                ).save(root / f"{rotated_letters}_{style}.png")
+
+            dataset = AdditionTripletDataset(
+                triplets=[(0, 1, 1)],
+                letter_dir=root,
+                number_to_letter={0: "A", 1: "B"},
+                fragment_len=1,
+                deterministic=True,
+                sample_seed=7701,
+                samples_per_triplet=16,
+            )
+            samples = [dataset[idx] for idx in range(len(dataset))]
+
+            self.assertEqual(len(dataset), 16)
+            self.assertEqual(len({tuple(item["page_paths"]) for item in samples}), 16)
+            for operand_idx in range(3):
+                styles = [item["styles"][operand_idx] for item in samples]
+                paths = [item["page_paths"][operand_idx] for item in samples]
+                self.assertEqual(
+                    {style: styles.count(style) for style in STYLE_NAMES},
+                    {style: 2 for style in STYLE_NAMES},
+                )
+                self.assertEqual(len(set(paths)), 16)
+
+            repeated = AdditionTripletDataset(
+                triplets=[(0, 1, 1)],
+                letter_dir=root,
+                number_to_letter={0: "A", 1: "B"},
+                fragment_len=1,
+                deterministic=True,
+                sample_seed=7701,
+                samples_per_triplet=16,
+            )
+            self.assertEqual(
+                [item["page_paths"] for item in samples],
+                [repeated[idx]["page_paths"] for idx in range(len(repeated))],
             )
 
     def test_rng_preservation_isolates_plus_initialization(self):

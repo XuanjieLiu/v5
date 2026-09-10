@@ -6,6 +6,33 @@ run status belong in [EXPERIMENT_SUMMARY.md](EXPERIMENT_SUMMARY.md) and the
 
 This guide explains how V5 metrics and visualizations are computed, how to read them, and what ideal behavior should look like. All metrics here are diagnostics. The training objective remains label-free unless explicitly stated otherwise in a config.
 
+## Metric Types And Comparison Rules
+
+Before comparing two curves, identify their statistical unit. V5 uses five
+different units that all produce numbers in `[0,1]` but do not mean the same
+thing:
+
+| Unit | Typical denominator | Example | What one observation means |
+|---|---:|---|---|
+| image fragment | number of images | recognition, Hungarian accuracy | one encoded glyph |
+| image triplet | number of sampled additions | number/exact-code accuracy | one perceptual `a+b=c` trial |
+| symbolic pair | 231 A-U pairs | LMCA, CATA | one idealized arithmetic construction |
+| VQ code atom | number of compared active codes | majority-mapping agreement | one code identity |
+| content label | 21 or 26 labels | MLCCR | one letter/number identity |
+
+Metrics with different units may be shown together only to diagnose different
+failure modes. Their magnitudes must not be subtracted or ranked as if they were
+the same accuracy. In particular:
+
+- Hungarian accuracy is fragment-weighted and permutation-invariant.
+- majority-mapping agreement is code-weighted and code-id-sensitive.
+- assignment agreement is fragment-weighted but requires the exact original
+  code id.
+- MLCCR is label-weighted and ignores within-label concentration.
+
+The sections below state the dataset, denominator, mapping source, and
+permutation sensitivity for every AGUSA curve.
+
 ## Dataset Splits
 
 V5 uses ordered addition triples:
@@ -203,6 +230,112 @@ How to read it:
   semantic accuracy. A gap from `number_accuracy` means the majority mapping
   moved during training.
 
+### `eval_label_majority_code_accuracy` (`LMCA`)
+
+Full name: **Label-Majority-Code Arithmetic Accuracy**.
+
+LMCA asks how accurately the addition operator would work under an idealized
+encoder that always emits the current majority VQ code of the image label. At
+each evaluation, first estimate the current source contingency counts
+`N(label, code)` and define:
+
+```text
+m(label) = argmax_code N(label, code)
+```
+
+Then replace image encodings with codebook atoms and evaluate every configured
+arithmetic triplet directly:
+
+```text
+predicted_code = Plus(codebook[m(a)], codebook[m(b)])
+correct        = predicted_code == m(c)
+```
+
+Formally:
+
+```text
+LMCA = (1 / |T|) * sum_(a,b,c in T)
+       1[all three mappings exist and predicted_code == m(c)]
+```
+
+- A triplet with a missing `a`, `b`, or `c` majority-code mapping is retained
+  in the denominator and counted as incorrect.
+- `eval_label_majority_code_count`, `eval_label_majority_code_mapped_count`, and
+  `eval_label_majority_code_missing_mapping_count` expose that coverage
+  explicitly.
+- The standard training entry writes matched `train_*` and `eval_*` LMCA fields
+  on their respective arithmetic-pair splits. AGUSA writes
+  `val_label_majority_code_accuracy` and corresponding count fields.
+- Whenever the V3 encoder or codebook is trainable, the mapping is freshly
+  estimated from the current V3 state before LMCA is computed.
+- LMCA is a labelled diagnostic only. It never contributes to a loss or
+  checkpoint selection.
+
+Interpretation:
+
+- High LMCA but low image-based `number_accuracy`: the operator works on the
+  current symbolic prototypes; image-level encoder variation or style
+  sensitivity is the likely bottleneck.
+- Low LMCA: even ideal majority-code inputs do not make the operator implement
+  the current arithmetic table; the operator or current code geometry is the
+  bottleneck.
+- LMCA does not prove a healthy representation. Multiple labels may share one
+  majority code, so always read it with active-code, purity, and one-to-one
+  diagnostics.
+- Unlike `code_accuracy`, LMCA does not use the observed `x_c` encoding. Unlike
+  `number_accuracy`, it also idealizes the `a/b` encoder outputs instead of
+  evaluating the actual input images.
+
+### `mlccr_21` and `mlccr_26`
+
+Full name: **Majority Label-Code Consistency Rate (MLCCR)**.
+
+MLCCR checks whether each label survives a round trip through the two current
+majority mappings. From a balanced code-by-label contingency table define:
+
+```text
+major_code(label)  = argmax_code  N(label, code)
+major_label(code)  = argmax_label N(label, code)
+```
+
+A label is healthy only when both mappings exist and:
+
+```text
+major_label(major_code(label)) == label
+```
+
+The two reported rates are:
+
+```text
+mlccr_21 = healthy labels among A-U / 21
+mlccr_26 = healthy labels among A-Z / 26
+```
+
+- A missing label-to-majority-code mapping is unhealthy and remains in the
+  fixed denominator.
+- A label whose majority code is dominated by another label is also unhealthy.
+- `*_healthy_label_count`, `*_missing_majority_code_count`, and
+  `*_roundtrip_mismatch_count` expose these cases separately.
+- The mapping probe loads complete uppercase pages, so every selected page
+  contributes exactly one fragment to each A-Z label. The evaluator explicitly
+  checks that all 26 label sample counts are equal and raises an error if they
+  are not. Mapping JSON files record `label_sample_counts` and
+  `label_samples_balanced: true`.
+- Whenever the V3 encoder or codebook is mutable, both majority mappings are
+  freshly estimated from the current V3 state before every eval.
+- MLCCR is a labelled health diagnostic only; it is never optimized or used for
+  checkpoint selection.
+
+Interpretation:
+
+- High Hungarian one-to-one with lower MLCCR means a global reassignment can
+  still separate labels, but the local majority mappings contain collisions or
+  inconsistent code identities.
+- `mlccr_21 > mlccr_26` localizes most unhealthy labels to V-Z, outside the
+  arithmetic A-U table.
+- MLCCR does not measure within-label concentration or code purity magnitude;
+  read it together with purity, active-code, and Hungarian diagnostics.
+
 ### `v3_mapping_majority_agreement`
 
 ```text
@@ -244,9 +377,18 @@ Ideal:
 
 What it shows:
 
-- Left panel: train/eval loss curves from `metrics.csv`.
-- Middle panel: diagnostic train/eval number and exact-code accuracy.
-- Right panel: weighted V3 and addition contributions when joint training records them.
+- The 2-by-3 overview separates overall loss, addition loss components,
+  image-triplet number accuracy, image-triplet exact-code accuracy, idealized
+  LMCA/CATA, and weighted V3/addition optimizer contributions.
+- In the idealized-operator panel, `train LMCA` and `eval LMCA` are the
+  label-majority-code accuracies. For an all-pairs run they use the same current
+  majority mapping and the same 231 symbolic constructions, so they are
+  expected to coincide.
+- Within each panel, when a later curve is numerically or visually
+  indistinguishable from one
+  already plotted, the later curve uses `--`, `:`, or `-.` rather than another
+  solid line. This applies in particular to current/run-start accuracy when the
+  mapping has not changed, and to LMCA/CATA curves near `1.0` in AOST.
 
 How to read it:
 
@@ -696,11 +838,16 @@ Blank cells:
 
 - Pair is absent from the train split, or invalid because `a+b>20`.
 
-Why cells are often 0 or 1:
+Why historical cells are often 0 or 1:
 
-- Current deterministic eval samples one perceptual example per present pair.
-- With one example per pair, per-cell accuracy is binary.
-- Intermediate values require repeated eval samples per pair.
+- Historical configs use `eval_image_triplets_per_pair: 1`, so each present
+  pair has one deterministic perceptual trial and its cell is binary.
+- AOST correction runs use `eval_image_triplets_per_pair: 16`. For each pair,
+  each operand cycles over the eight seen styles twice and changes page in the
+  second cycle. A cell is then the mean of 16 distinct image triplets and can
+  take values in increments of `1/16`.
+- The plot title reports `n/pair`; metrics also store
+  `pair_sample_count_min/max`, so the aggregation denominator is auditable.
 
 Ideal:
 
@@ -791,6 +938,12 @@ Ideal:
 - `val_addition_exact_code_accuracy`: predicted atom id equals the current VQ
   atom id of observed target image `x_c`. This is stricter about current atom
   identity and can disagree with number accuracy when codes are remapped.
+- `val_label_majority_code_accuracy`: LMCA on all 231 A-U pairs using the
+  freshly estimated current source label-to-majority-code mapping. It removes
+  OOD image-encoding errors from the addition probe and isolates operator
+  compatibility with the current symbolic prototypes.
+- `mlccr_21`, `mlccr_26`: current source mapping round-trip health for A-U and
+  A-Z. These use the same balanced source-page probe refreshed at each eval.
 - `val_addition_count`, `val_addition_unique_pair_count`: evaluated predictions
   and covered ordered `(a,b)` pairs. Every validation uses seed `7701`, eight
   pairs per page, and the same deterministic OOD pages, so step-wise curves are
@@ -802,26 +955,423 @@ Ideal:
   dictionary; `optim_ood_codebook_update_enabled` must remain zero, separating
   source-driven dictionary motion from forbidden OOD updates.
 
+### AGUSA metric index
+
+| Plot/field | Dataset | Unit and denominator | Mapping | Main question |
+|---|---|---|---|---|
+| `val_au_accuracy` | OOD val A-U | fragments | current source majority map | Do current source semantics recognize target-style A-U images? |
+| `val_az_accuracy` | OOD val A-Z | fragments | current source majority map | Does recognition generalize outside the arithmetic A-U subset? |
+| `val_fixed_au_accuracy` | OOD val A-U | fragments | run-start source majority map | Are original source atom identities still usable on OOD? |
+| `source_val_au/az_accuracy` | held-out seen-source val | fragments | current source majority map | What is the matched seen-style recognition reference? |
+| `val_oracle_one_to_one_accuracy` | OOD val A-Z | fragments | Hungarian mapping refit on OOD | Are OOD labels separable if code identities may be reassigned? |
+| `val_local_majority_vs_current_source_agreement` | OOD val vs source mapping pages | source codes | local OOD majority map vs current source map | Does each code id have the same majority meaning across domains now? |
+| `val_local_majority_vs_fixed_source_agreement` | OOD val vs run-start source | run-start source codes | local OOD majority map vs fixed source map | Does each code id retain its original cross-domain meaning? |
+| `source_assignment_agreement` | fixed source-val fragments | fragments | exact current id vs initial id | Did each source image keep exactly the same code? |
+| `source_mapping_majority_agreement` | current vs initial source mapping | source codes | source majority maps | Did each source code retain its majority label? |
+| `source_val_oracle_one_to_one_accuracy` | source val A-Z | fragments | Hungarian mapping refit on source | Is the current source representation semantically separable? |
+| `mlccr_21/26` | balanced source mapping set | labels | current bidirectional majority maps | How many labels survive label-code-label round trip? |
+| `val_addition_number_accuracy` | deterministic OOD val triplets | triplets | current source majority map | Does the image-conditioned operator predict the target label? |
+| `val_addition_exact_code_accuracy` | deterministic OOD val triplets | triplets | none | Does prediction equal the observed target image's current code id? |
+| `val_label_majority_code_accuracy` | all 231 A-U pairs | symbolic pairs | current source label-majority codes | Would the operator work with an ideal prototype encoder? |
+
+`source_val_*` is a seen-style reference, not a mathematical upper bound on OOD
+performance. It is nevertheless the most direct way to visualize the remaining
+domain gap because it uses the same current source mapping and a held-out page
+split.
+
+### OOD majority agreement versus Hungarian accuracy
+
+These metrics answer complementary questions but are not directly comparable.
+Let `C_ood[k,y]` count OOD fragments with current code `k` and label `y`.
+
+OOD Hungarian accuracy fits the best one-to-one code-to-label permutation:
+
+```text
+pi* = argmax_bijection_pi sum_k C_ood[k, pi(k)]
+OOD Hungarian accuracy = sum_k C_ood[k, pi*(k)] / number_of_OOD_fragments
+```
+
+It is fragment-weighted and ignores atom identity. A coherent permutation such
+as all OOD `A` images moving from code 7 to code 12 can still score highly.
+
+OOD majority versus current source first defines independent local majority
+labels:
+
+```text
+m_ood(k) = argmax_y C_ood[k,y]
+m_src(k) = current majority label of code k on balanced source mapping pages
+```
+
+Then it computes:
+
+```text
+agreement =
+  #{k in current source codes : m_ood(k) exists and m_ood(k) == m_src(k)}
+  / #{current source codes compared}
+```
+
+It is code-weighted and code-id-sensitive. A source code absent on OOD counts as
+a mismatch. The run-start variant replaces `m_src` with the initial source
+mapping.
+
+Read the pair qualitatively:
+
+| OOD Hungarian | OOD/source majority agreement | Interpretation |
+|---|---|---|
+| high | high | OOD labels are separable and use source-aligned atom meanings |
+| high | low | OOD labels remain separable but atoms are permuted or domain-specific |
+| low | high | majority atom meanings agree, but many fragments scatter or collide |
+| low | low | both OOD separability and cross-domain semantic alignment are poor |
+
+Do not compute their difference. The old combined subplot encouraged precisely
+that misreading, so the current visualization places them in separate panels.
+
+### Mapping refresh contract
+
+When the V3 encoder or codebook is trainable, every periodic AGUSA evaluation
+uses the following order:
+
+1. Put V3 and the addition model in evaluation mode.
+2. Re-encode the balanced source mapping pages with the current V3.
+3. Rebuild both current `code -> majority label` and
+   `label -> majority code` mappings.
+4. Save `source_code_to_letter_mapping_step_<step>.json`.
+5. Evaluate the OOD objective, recognition, arithmetic, MLCCR, and source
+   health metrics.
+
+The mapping probe is label-balanced because every evaluated V3 page contains
+exactly one fragment for each of A-Z. The `mapping_max_pages` limit therefore
+changes the number of examples per label, but not their relative frequency.
+
+The mappings called `fixed` or `run-start` are the only intentional exception:
+they are copied before adaptation and never refreshed. They measure retention
+of the original atom semantics. Metrics called `current` use the freshly
+rebuilt source mapping. Metrics called `local` or `oracle` rebuild a mapping or
+assignment from the dataset being evaluated at that same step.
+
+For `20260821-2025__agusa_srj_bifoa_v3w30_addw001_currentmap_s0_10k`, all 21
+metric steps (`1, 500, ..., 10000`) have a matching step-specific mapping JSON.
+The current-map and run-start-map recognition/arithmetic curves begin to differ
+at step 2000, providing a runtime check that evaluation consumed the refreshed
+mapping rather than a stale copy.
+
+### Adaptation curve panels
+
+#### 1. Label-free validation objective
+
+- `combined objective` is the objective used for checkpoint selection:
+  prediction-direction arithmetic plus whichever OOD reconstruction terms are
+  enabled by the arm.
+- `prediction direction` is MSE/L1 between the predicted VQ embedding and the
+  detached VQ embedding of observed `x_c`.
+- `OOD self recon` reconstructs each OOD fragment from its own content code and
+  detached style.
+- `predicted-image recon` decodes the predicted addition code with target style
+  and compares it with `x_c`.
+
+These metrics do not use a label mapping. The plot suppresses inactive all-zero
+components and suppresses `prediction direction` when it is exactly identical
+to `combined objective`.
+
+#### 2. OOD recognition
+
+Let `q_t(x)` be the current VQ index, `m_t^src` the freshly estimated source
+`code -> label` mapping, and `m_0^src` its run-start version.
+
+```text
+current-map accuracy = mean[ m_t^src(q_t(x)) == label(x) ]
+run-start-map accuracy = mean[ m_0^src(q_t(x)) == label(x) ]
+```
+
+`A-U current map` and `A-Z current map` measure whether current source semantics
+transfer to unseen styles. `A-U fixed map` measures whether the original atom
+identities still transfer. Labels are diagnostic only.
+
+#### 3. Seen-source recognition reference
+
+- Source A-U/A-Z current-map recognition evaluates held-out seen-style pages
+  using the current source majority mapping.
+- Source A-U/A-Z run-start-map recognition uses the fixed initial mapping.
+- These curves expose source retention and provide a same-scale reference for
+  OOD recognition. They are not a guaranteed OOD upper bound.
+
+#### 4. OOD addition accuracy
+
+- `number (current source map)` decodes the predicted atom with `m_t^src` and
+  compares it with the arithmetic target label `c`.
+- `number (run-start map)` performs the same test with `m_0^src`.
+- `observed-target exact code` checks whether the predicted atom id exactly
+  equals `q_t(x_c)`. It uses no label mapping and measures current perceptual
+  target-code consistency. Collapse can inflate it, so it must be read beside
+  active-code, MLCCR, and oracle metrics.
+- `LMCA (ideal encoder)` replaces all three image encodings with the current
+  source label-majority codes before applying the operator. It isolates
+  operator compatibility from image-level encoding errors.
+
+Current-map number accuracy and LMCA refresh their source mappings before every
+eval; run-start number accuracy is deliberately fixed; exact-code accuracy is
+mapping-free.
+
+#### 5. Training auxiliary losses and schedule
+
+- `c-target direction (train)` is the weighted target-direction MSE/L1 from the
+  current training minibatch. Its prediction input is detached, so this branch
+  updates the `c` encoder path rather than the operator.
+- OOD self-reconstruction and predicted-image reconstruction are weighted
+  training-minibatch losses.
+- `target-gradient weight` is the scheduled multiplier `w(t)`.
+
+These are optimizer diagnostics, not validation metrics, and use no label
+mapping. Inactive all-zero curves are hidden.
+
+#### 6. OOD semantic separability
+
+- `OOD Hungarian accuracy (fragments)` builds the current OOD code-by-label
+  contingency table and refits a Hungarian bijection at every eval. It measures
+  separability while ignoring atom identity.
+
+Its denominator is OOD image fragments. It is plotted alone so it cannot be
+mistaken for a code-level mapping agreement rate.
+
+#### 7. Cross-domain majority semantics
+
+- `OOD vs current source` independently estimates the OOD local
+  `code -> majority label` mapping and compares it with `m_t^src` by code id.
+- `OOD vs run-start source` compares that same freshly estimated OOD mapping
+  with `m_0^src`.
+
+Both use codes, rather than fragments, as observations. They are
+alignment/identity metrics, not recognition or separability accuracies.
+
+#### 8. Source atom-identity retention
+
+- `exact assignment retention` compares every fixed source-validation
+  fragment's current atom id with its run-start atom id. It uses no majority
+  mapping and is sensitive to any code permutation.
+- `majority-map retention` compares the freshly rebuilt source
+  `code -> majority label` mapping with the run-start mapping by code id.
+
+#### 9. Source semantic health
+
+- `Hungarian accuracy (fragments)` refits a one-to-one assignment on current
+  source validation encodings at every eval. It is permutation-invariant.
+- `MLCCR A-U/A-Z` checks the round trip
+  `label -> current majority code -> current majority label` for 21 or 26
+  balanced labels.
+
+The source panels separate exact image-level identity, code-level majority
+identity, fragment-level semantic separability, and label-level round-trip
+health rather than overlaying all four units.
+
 `baseline.json` evaluates OOD and seen-style pages before optimization.
 `adaptation_summary.json` stores baseline/final metrics, per-style results,
 per-page paired-bootstrap records, retention deltas, and frozen-component drift.
 OOD test is read only at step 0 and final; periodic rows use OOD validation.
 
-`vis/adaptation_curves.png` uses a 2-by-3 layout:
+`vis/adaptation_curves.png` uses a 3-by-3 layout:
 
 1. Combined label-free validation objective and active component objectives.
 2. OOD A-U/A-Z recognition under current and fixed source mappings.
-3. OOD addition number accuracy under current/fixed mappings and exact-code accuracy.
-4. Target-gradient weight and active OOD reconstruction losses.
-5. OOD oracle one-to-one accuracy from a newly fitted Hungarian mapping.
-6. Source assignment agreement and source oracle one-to-one accuracy.
+3. Held-out seen-source A-U/A-Z recognition under current and run-start maps.
+4. OOD image-based addition accuracies plus ideal-encoder LMCA.
+5. Target-gradient weight and active OOD reconstruction losses.
+6. OOD Hungarian semantic separability, with fragments as observations.
+7. OOD/source current and run-start majority-semantic agreement, with codes as
+   observations.
+8. Source exact-assignment and majority-map identity retention.
+9. Source Hungarian semantic separability and MLCCR A-U/A-Z health.
 
-Panel 2 separates current semantics from original atom identity. Panel 5 shows
-both Hungarian separability and the OOD set's current local-majority agreement
-with the fixed source semantics. Panel 3 measures the operator under both mapping
-interpretations. A healthy adaptation should improve current-mapping arithmetic
+Panels 2 and 3 expose the target/source recognition gap. Panels 6 and 7 keep
+fragment-weighted separability separate from code-weighted cross-domain
+alignment. Panel 4 measures the operator under both mapping interpretations. A
+healthy adaptation should improve current-mapping arithmetic
 without silently trading away fixed identity, separability, or source health.
-Missing fields in historical metrics are omitted, so old runs remain plottable.
+Inactive zero-valued loss components and duplicate objective curves are hidden;
+missing fields in historical metrics are omitted, so old runs remain plottable.
+
+`vis/loss_curves.png` is shared by AGUSA adaptation and dual-stream joint
+training. Its responsive grid separates losses that were previously compressed
+into one total:
+
+1. Raw source/V3 total loss for the optimization batch and validation pages.
+2. Raw source/V3 reconstruction component.
+3. Training-batch V3 `content/style/sample/fragment` losses and their unweighted
+   sum, `v3_structure_loss`.
+4. Validation V3 `content/style/sample/fragment` losses and the same sum.
+5. VQ commitment loss for the V3 training batch and validation pages.
+6. Addition code-prediction loss: MSE/L1 prediction and target directions for
+   AGUSA, or hard-VQ CE for AOST.
+7. Direct addition-triplet self-reconstruction for train/eval when enabled.
+8. OOD triplet V3 structure sum and its `content/style/sample/fragment`
+   components when enabled.
+9. Weighted source-V3, code-prediction, reconstruction, and triplet-structure
+   top-level components that are actually added together.
+10. Total optimizer loss.
+
+Raw losses answer "how well does this branch satisfy its objective?" Weighted
+optimizer components answer "how much does this branch contribute numerically
+to the objective being differentiated?" If a raw branch loss is `L_i` and its
+outer config weight is `w_i`, the weighted curve is `w_i * L_i`. For example,
+the run with source weight `30`, target-VQ CE weight `.01`, triplet
+reconstruction weight `1`, and triplet structure weight `.1` optimizes
+
+```text
+optim_loss
+  = 30 * optim_source_v3_total_loss
+  + .01 * optim_target_vq_ce_loss
+  + 1 * optim_triplet_self_recon_loss
+  + .1 * optim_triplet_v3_structure_loss
+```
+
+`Total optimizer loss` is exactly this sum for the current sampled training
+batch. It is neither a validation mean nor a moving average, so its curve is
+expected to be noisier than validation objectives. In target-VQ-CE-only runs,
+`optim_weighted_arithmetic_loss` and
+`optim_weighted_target_vq_ce_loss` describe the same contribution. The weighted
+panel therefore plots only the top-level arithmetic term; the raw CE remains in
+the code-prediction panel. The total is still added exactly once.
+
+`v3_structure_loss` is the exact `v3_loss` returned by the original V3 loss
+implementation: `content_loss + style_loss + sample_loss + fragment_loss`. For
+adapted V3 variants, `cross_batch_loss/cross_frag_loss` are additionally exposed
+under the normalized `sample_loss/fragment_loss` names. Later exactly-overlapping
+loss curves also use non-solid line styles.
+
+`triplet_self_recon_loss` always means that each observed `a/b/c` image is
+decoded from its own encoder-produced hard content code and its own style
+embedding. It never means decoding `pred_vq`. The no-reconstruction arm records
+zero in the schema and omits the inactive panel/curve from the figure.
+
+`triplet_v3_structure_loss` applies the original V3 structure geometry to the
+same sampled OOD triplets. Because all three images share a style, one triplet
+is treated as a three-fragment sample. Its exact definition is
+
+```text
+triplet_v3_structure_loss
+  = triplet_v3_content_loss
+  + triplet_v3_style_loss
+  + triplet_v3_sample_loss
+  + triplet_v3_fragment_loss
+```
+
+It excludes reconstruction and VQ commitment. In particular, a zero style or
+fragment term means that hinge ratio already satisfies the V3 margin; it does
+not mean the branch was disabled. When `triplet_v3_structure_loss_weight > 0`,
+the renderer keeps such an all-zero component and labels it `identically 0`.
+This is why the 2026-08-28 triplet-structure run now shows all four terms: its
+missing-looking term was `fragment_loss`, which was computed but remained zero
+throughout train and validation. The statistic differs from source page V3 loss
+because it sees three arithmetic-correlated fragments rather than all 26
+letters. It should therefore be interpreted as a local same-style regularizer,
+not an unbiased estimate of page-level V3 health.
+
+## AGUSA Checkpoint-Level Post-hoc Evaluation
+
+`scripts/posthoc_agusa.py` compares three states without selecting on OOD test
+accuracy:
+
+- `initial`: source V3 epoch 165 plus frozen Teacher A.
+- `best`: the run's existing `best_1.pt`, selected by its label-free validation
+  objective.
+- `final`: `latest.pt`.
+
+For every state, the evaluator first re-encodes balanced source pages and
+independently rebuilds all three mappings used downstream:
+
+```text
+source code -> majority label       OOD recognition and LMCA output labels
+source label -> majority code       LMCA canonical input/target atoms
+source Hungarian code <-> label     reconstruction-grid encoder annotations
+```
+
+No initial mapping is carried into `best` or `final`. This is essential when
+the encoder is trainable even though the codebook is frozen: atom assignments
+can change without the codebook vectors moving.
+
+### OOD recognition grids
+
+The absolute grids have rows `A-Z + Overall` and columns
+`pink/salmon/gold/lime/cyan/magenta/gray/peru + Overall`, hence shape `27x9`.
+Each atomic cell contains all 256 OOD-test images for one style and letter. The
+prediction is the current source majority label of the image's current VQ code.
+The Overall row and column are recomputed from summed correct/total counts; they
+are not arithmetic means of already-rounded cell accuracies. Evaluation aborts
+if the atomic cells are not balanced. Difference grids show `best-initial` and
+`final-best` with a shared symmetric muted red/green scale across all evaluated
+runs.
+
+### LMCA pair grids
+
+LMCA removes image-level encoder errors and asks whether the frozen operator
+computes on the current source label-majority atoms. For every one of the 231
+ordered relations `(a,b,c)` with `a,b in A-U` and `a+b=c<=U`, it feeds the
+current majority atoms for `a` and `b` to the plus-net and requires the predicted
+atom to equal the current majority atom for `c`. Both `(A,B)` and `(B,A)` remain
+in the grid. Missing label-majority atoms count as wrong. A red `C->C*` cell
+means the predicted atom is not the target majority atom even though that
+different atom's own majority label is also C.
+
+### Reconstruction grids
+
+A fixed seed (`20260827`) chooses one OOD-test fragment for each of 26 letters
+and eight unseen styles. The same 208-image manifest is reused for every run and
+checkpoint. Each reconstruction uses that image's current hard content atom and
+current style embedding with the current decoder; the plus-net is not involved.
+`enc:X` reports the content atom under that checkpoint's current source
+Hungarian assignment. A wrong `enc:X` with a reconstruction resembling X points
+primarily to encoder assignment; a correct `enc:X` with a poor image points more
+toward decoder/style reconstruction.
+
+### Source-replay reconstruction audit
+
+`scripts/audit_reconstruction_domain.py` renders the same `initial`, `best`,
+and `final` comparison on an arbitrary page domain. By default it uses the
+run's balanced `source_replay_val_dir`, so it tests styles that were already
+seen during V3 pretraining rather than OOD colors. Each reconstruction still
+uses the image's own hard content atom and its own style embedding:
+
+```text
+image -> V3 encoder -> (content VQ atom, style embedding) -> V3 decoder
+```
+
+For the 2026-08-28 target-VQ-CE plus triplet-structure run, source originals
+retain the expected black/blue/green/red/teal/purple/orange/brown colors, while
+the source reconstructions are already predominantly gray/sepia at the initial
+checkpoint and become paler at the adapted checkpoints. A separate style
+ablation confirms that replacing the inferred style vector by zero or by
+another sample's vector changes the decoder output and worsens MSE. Therefore
+the style vector is passed to and used by the decoder, but the learned V3
+reconstruction does not preserve color hue faithfully.
+
+This distinction matters: low full-image MSE can mostly reward white
+background, glyph shape, and denoising. It does not by itself prove that the
+decoder learned the semantic color component of style. Triplet reconstruction
+in these runs should consequently be interpreted as a perceptual anchor, not
+as evidence that the model learned to render the unseen palette.
+
+The canonical output root is
+`runs/posthoc/20260827_onward/`. Each run contains 11 PNGs plus raw state JSON,
+cell-level recognition CSV, and pair-level LMCA CSV. Root `summary.csv` and
+`index.md` provide the checkpoint-level overview.
+
+### AGUSA prediction-objective diagnostics
+
+AGUSA can use one of two mutually exclusive arithmetic objectives:
+
+- `embedding_distance`: compare `pred_vq` with the observed target atom
+  `c_vq` using separated MSE/L1 prediction and target directions. This is the
+  original BiFOA objective and can send a separately weighted gradient into
+  the `c` encoder path.
+- `target_vq_ce`: let frozen Teacher A produce 26 logits from the current
+  `a/b` atoms and minimize `CE(logits, k_c)`, where `k_c` is the current VQ
+  index of observed image `x_c`. The integer index is a non-differentiable
+  target, so gradients pass through logits into only the `a/b` encoder paths.
+
+`optim_target_vq_ce_loss` and `val_target_vq_ce_loss` are raw CE values.
+`optim_weighted_target_vq_ce_loss` is the quantity actually added to the
+optimizer objective. In MSE-only ablations, raw `optim_pred_l1_loss` may still
+be reported as a diagnostic distance, but `plus_l1_loss_weight: 0` guarantees
+that it contributes no gradient or loss.
 
 ## Checkpoint Files
 

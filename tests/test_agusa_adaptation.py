@@ -8,18 +8,25 @@ import torch
 from src.adapt import (
     addition_accuracy_metrics,
     build_teacher_addition_model,
-    combine_ood_objective,
     configure_v3_adaptation,
-    gather_page_triplet_values,
     load_adaptation_resume,
-    ood_self_reconstruction_loss,
-    predicted_image_reconstruction_loss,
     set_ood_adaptation_mode,
     set_source_replay_train_mode,
-    should_update_ood_codebook,
+)
+from src.objectives import (
+    adaptation_prediction_losses,
+    combine_ood_objective,
+    ood_self_reconstruction_loss,
+    predicted_image_reconstruction_loss,
+    triplet_self_reconstruction_loss,
+    triplet_v3_structure_losses,
+)
+from src.pipelines.adaptation import should_update_ood_codebook
+from src.pipelines.common import (
+    gather_page_triplet_values,
+    sample_page_addition_positions,
 )
 from src.plus_model import AdditionModel, ContentPlusNet, IdentityProjector
-from src.train import sample_page_addition_positions
 
 
 class FakeV3:
@@ -73,6 +80,26 @@ class ReconstructionFakeV3:
 
     def reconstruct(self, content, style):
         return self.model.decoder(content, style)
+
+
+class TinyTripletV3Loss:
+    def compute_loss(self, x_hat, z_c, z_c_vq, commit_loss, z_s, x):
+        content_loss = z_c.square().mean()
+        style_loss = z_s.square().mean()
+        sample_loss = z_c_vq.square().mean()
+        fragment_loss = (z_c - z_c_vq).square().mean()
+        structure_loss = content_loss + style_loss + sample_loss + fragment_loss
+        recon_loss = torch.nn.functional.mse_loss(x_hat, x)
+        return {
+            "recon_loss": recon_loss,
+            "v3_loss": structure_loss,
+            "content_loss": content_loss,
+            "style_loss": style_loss,
+            "sample_loss": sample_loss,
+            "fragment_loss": fragment_loss,
+            "commit_loss": commit_loss,
+            "total_loss": recon_loss + structure_loss,
+        }
 
 
 class AGUSATeacherCompatibilityTest(unittest.TestCase):
@@ -226,6 +253,67 @@ class SRJAdaptationControlTest(unittest.TestCase):
 
 
 class AGUSAReconstructionTest(unittest.TestCase):
+    def test_target_vq_ce_only_backpropagates_through_logits(self):
+        logits = torch.randn(3, 5, requires_grad=True)
+        pred_vq = torch.randn(3, 4, requires_grad=True)
+        target_vq = torch.randn(3, 4, requires_grad=True)
+        target_indices = torch.tensor([1, 3, 0])
+
+        losses = adaptation_prediction_losses(
+            logits,
+            pred_vq,
+            target_vq,
+            target_indices,
+            loss_mode="target_vq_ce",
+            mse_weight=0.0,
+            l1_weight=0.0,
+            target_grad_weight=0.0,
+            target_vq_ce_weight=0.01,
+        )
+        losses["pred_loss"].backward()
+
+        self.assertIsNotNone(logits.grad)
+        self.assertGreater(float(logits.grad.abs().sum()), 0.0)
+        self.assertIsNone(pred_vq.grad)
+        self.assertIsNone(target_vq.grad)
+        self.assertAlmostEqual(
+            float(losses["pred_loss"]),
+            0.01 * float(losses["target_vq_ce_loss"]),
+            places=6,
+        )
+
+    def test_embedding_mode_matches_directional_gradient_boundaries(self):
+        logits = torch.randn(3, 5, requires_grad=True)
+        pred_vq = torch.randn(3, 4, requires_grad=True)
+        target_vq = torch.randn(3, 4, requires_grad=True)
+
+        losses = adaptation_prediction_losses(
+            logits,
+            pred_vq,
+            target_vq,
+            torch.tensor([1, 3, 0]),
+            loss_mode="embedding_distance",
+            mse_weight=0.01,
+            l1_weight=0.0,
+            target_grad_weight=0.25,
+            target_vq_ce_weight=0.0,
+        )
+        (losses["pred_loss"] + losses["target_loss"]).backward()
+
+        self.assertIsNone(logits.grad)
+        self.assertGreater(float(pred_vq.grad.abs().sum()), 0.0)
+        self.assertGreater(float(target_vq.grad.abs().sum()), 0.0)
+        self.assertAlmostEqual(
+            float(losses["pred_loss"]),
+            0.01 * float(losses["pred_mse"]),
+            places=6,
+        )
+        self.assertAlmostEqual(
+            float(losses["target_loss"]),
+            0.25 * 0.01 * float(losses["target_mse"]),
+            places=6,
+        )
+
     def test_zero_reconstruction_weights_preserve_pred_only_objective(self):
         arithmetic = torch.tensor(1.25, requires_grad=True)
         self_recon = torch.tensor(9.0, requires_grad=True)
@@ -271,6 +359,51 @@ class AGUSAReconstructionTest(unittest.TestCase):
         self.assertIsNone(style.grad)
         self.assertTrue(all(param.grad is None for param in v3.model.decoder.parameters()))
         self.assertTrue(all(param.requires_grad for param in v3.model.decoder.parameters()))
+
+    def test_triplet_self_reconstruction_updates_code_style_and_decoder(self):
+        v3 = ReconstructionFakeV3()
+        content = torch.randn(2, 4, 3, 4, requires_grad=True)
+        style = torch.randn(2, 4, 3, 2, requires_grad=True)
+        target = torch.randn(2, 4, 3, 3)
+
+        loss = triplet_self_reconstruction_loss(v3, content, style, target)
+        loss.backward()
+
+        self.assertGreater(float(content.grad.abs().sum()), 0.0)
+        self.assertGreater(float(style.grad.abs().sum()), 0.0)
+        self.assertTrue(
+            all(param.grad is not None for param in v3.model.decoder.parameters())
+        )
+
+    def test_triplet_v3_structure_uses_three_fragment_samples(self):
+        v3 = ReconstructionFakeV3()
+        raw_content = torch.randn(2, 4, 3, 4, requires_grad=True)
+        content_vq = torch.randn(2, 4, 3, 4, requires_grad=True)
+        style = torch.randn(2, 4, 3, 2, requires_grad=True)
+        images = torch.randn(2, 4, 3, 3)
+
+        losses = triplet_v3_structure_losses(
+            v3,
+            TinyTripletV3Loss(),
+            raw_content,
+            content_vq,
+            style,
+            images,
+            reconstruct=True,
+        )
+        losses["v3_loss"].backward()
+
+        self.assertGreater(float(raw_content.grad.abs().sum()), 0.0)
+        self.assertGreater(float(content_vq.grad.abs().sum()), 0.0)
+        self.assertGreater(float(style.grad.abs().sum()), 0.0)
+        self.assertTrue(
+            all(param.grad is None for param in v3.model.decoder.parameters())
+        )
+        expected = sum(
+            losses[key]
+            for key in ("content_loss", "style_loss", "sample_loss", "fragment_loss")
+        )
+        self.assertTrue(torch.allclose(losses["v3_loss"], expected))
 
     def test_predicted_image_reconstruction_only_updates_prediction_input(self):
         v3 = ReconstructionFakeV3()

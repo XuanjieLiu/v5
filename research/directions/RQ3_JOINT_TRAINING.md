@@ -444,3 +444,47 @@ at `.8677` at step 12000 and ends at `.8478`. Across `.001/.01/.1/1.0`, stronger
 pressure improves arithmetic fitting but progressively damages V3 semantics.
 The `.1` transient is scientifically interesting, but it is neither large enough
 nor stable enough to pass the AOST sufficiency gate.
+
+## Phase 8 - Direct Triplet Reconstruction Control
+
+The frozen-oracle CE `.01` setting is rerun from the epoch-165 V3 with a strictly
+frozen K26 codebook and frozen oracle plus-net. Both arms retain full source V3
+page replay and train the encoder/style path/decoder. The only matched difference
+is whether each random-style addition triplet is also reconstructed from its own
+encoder-produced content atom and style embedding at weight `1.0`.
+
+This is not predicted-image reconstruction: `pred_vq` never enters the decoder.
+The comparison asks whether target-image preservation on the arithmetic data
+stream stabilizes representation learning independently of operator quality.
+Jobs `165398` (no recon) and `165399` (direct triplet recon) were canceled before
+starting because their image-based addition eval used only one image triplet per
+arithmetic construction. They contain no scientific result.
+
+The corrected runs use `eval_image_triplets_per_pair: 16`. Each operand cycles
+over all eight seen styles twice and changes page on the second cycle, giving 16
+distinct, deterministic image triplets per construction. Heatmap cells now report
+the mean of those 16 trials; metrics record the minimum and maximum denominator
+per pair. Training, LMCA, and MLCCR are unchanged. The replacement jobs retain
+the same no-reconstruction versus direct-triplet-reconstruction intervention.
+The first eval-16 replacements `165405/165406` were stopped and deleted because
+their figures omitted the V3 structure sum, its four components, and commitment
+loss. Final replacements `165423/165424` record and plot those losses while
+continuing to monitor full V3 diagnostics, code prediction CE, and every
+raw/weighted loss component.
+
+### Phase 8 result
+
+Direct triplet reconstruction does not rescue AOST. The no-reconstruction arm
+peaks at A-Z oracle one-to-one `.8680` at step 7000 and ends `.8545`; its robust
+16-image-per-pair addition number/exact-code accuracies peak at `.8233/.6753`.
+The reconstruction arm reaches a slightly higher transient one-to-one `.8717`
+at step 5000 and selected addition `.8347/.6859`, but ends at one-to-one `.8499`,
+LMCA `.9134`, MLCCR A-U/A-Z `.9524/.9615`, and current/fixed number accuracy
+`.7573/.8195`. The widening current/fixed gap shows late code-semantic remapping.
+
+Both arms remain below the matched V3-only final one-to-one `.8696` plus the
+registered two-point margin. Reconstruction therefore improves the operator's
+transient image-level fit but provides no sustained source-symbol benefit. The
+source V3 structure hinge is zero on all logged training batches, so replay is
+effectively reconstruction plus commitment rather than an active structural
+constraint.

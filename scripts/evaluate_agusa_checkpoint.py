@@ -19,9 +19,9 @@ from src.adapt import (
     make_limited_page_loader,
     mapping_to_int_labels,
 )
-from src.eval import compare_code_majority_mappings
+from src.eval import compare_code_majority_mappings, label_majority_codes_from_mapping
 from src.data import enumerate_int_triplets
-from src.train import choose_device, resolve_path, resolve_v3_checkpoint
+from src.train import build_v3_loss, choose_device, resolve_path, resolve_v3_checkpoint
 from src.v3_wrapper import FrozenV3, load_yaml, save_json
 
 
@@ -74,11 +74,27 @@ def evaluate_checkpoint(run_dir: Path, checkpoint_name: str, device_name: str) -
         triplets_per_page=int(config["addition_triplets_per_page"]),
         mse_weight=float(config["plus_loss_weight"]),
         l1_weight=float(config["plus_l1_loss_weight"]),
+        prediction_loss_mode=str(
+            config.get("adaptation_prediction_loss", "embedding_distance")
+        ),
+        target_vq_ce_weight=float(config.get("target_vq_ce_loss_weight", 0.0)),
         current_code_to_label=current_code_to_label,
+        label_to_majority_code=label_majority_codes_from_mapping(current_mapping),
         fixed_code_to_label=fixed_code_to_label,
         ood_self_recon_weight=float(config.get("ood_self_recon_loss_weight", 0.0)),
         predicted_image_recon_weight=float(
             config.get("predicted_image_recon_loss_weight", 0.0)
+        ),
+        triplet_self_recon_weight=float(
+            config.get("triplet_self_recon_loss_weight", 0.0)
+        ),
+        triplet_v3_structure_weight=float(
+            config.get("triplet_v3_structure_loss_weight", 0.0)
+        ),
+        v3_loss_fn=(
+            build_v3_loss(v3)
+            if float(config.get("triplet_v3_structure_loss_weight", 0.0)) > 0.0
+            else None
         ),
     )
     output_path = run_dir / f"{checkpoint_path.stem}_evaluation.json"

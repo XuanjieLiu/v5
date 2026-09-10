@@ -11,6 +11,21 @@ from .data import UppercasePageIndex
 from .plus_model import full_symmetry_loss
 
 
+def validate_balanced_label_samples(
+    labels: torch.Tensor, *, label_count: int = 26
+) -> Dict[str, int]:
+    """Require exactly equal diagnostic sample counts for every label."""
+    counts = torch.bincount(labels.reshape(-1).long().cpu(), minlength=label_count)
+    if counts.numel() != label_count or not bool(
+        torch.all(counts == counts[0]).item()
+    ):
+        raise ValueError(
+            f"Code-mapping evaluation requires equal image counts for all {label_count} "
+            f"labels; got {counts.tolist()}."
+        )
+    return {str(label): int(count) for label, count in enumerate(counts.tolist())}
+
+
 def estimate_codebook_mapping(
     v3_wrapper,
     letter_dir: str | Path,
@@ -20,6 +35,7 @@ def estimate_codebook_mapping(
 ) -> Dict[str, object]:
     page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
     fragments, labels = page_index.load_all_fragments(max_pages=max_pages)
+    label_sample_counts = validate_balanced_label_samples(labels)
     counts: Dict[int, Dict[int, int]] = defaultdict(lambda: defaultdict(int))
     for start in range(0, fragments.size(0), batch_size):
         batch = fragments[start : start + batch_size].unsqueeze(1).to(v3_wrapper.device)
@@ -30,20 +46,128 @@ def estimate_codebook_mapping(
         for atom_idx, label_idx in zip(idx_flat.tolist(), label_flat.tolist()):
             counts[int(atom_idx)][int(label_idx)] += 1
 
-    code_to_letter: Dict[str, str] = {}
-    code_to_label: Dict[str, int] = {}
     code_counts: Dict[str, Dict[str, int]] = {}
     for atom_idx, label_counts in counts.items():
-        best_label = max(label_counts.items(), key=lambda item: item[1])[0]
-        code_to_label[str(atom_idx)] = int(best_label)
-        code_to_letter[str(atom_idx)] = chr(ord("A") + int(best_label))
         code_counts[str(atom_idx)] = {str(k): int(v) for k, v in label_counts.items()}
+    code_to_label_int = code_majority_labels_from_counts(code_counts)
+    code_to_label = {
+        str(code): label for code, label in sorted(code_to_label_int.items())
+    }
+    code_to_letter = {
+        str(code): chr(ord("A") + label)
+        for code, label in sorted(code_to_label_int.items())
+    }
+    label_to_code = label_majority_codes_from_counts(code_counts)
     return {
         "code_to_letter": code_to_letter,
         "code_to_label": code_to_label,
+        "label_to_code": {str(label): code for label, code in label_to_code.items()},
         "counts": code_counts,
+        "label_sample_counts": label_sample_counts,
+        "label_samples_balanced": True,
         "max_pages": max_pages,
     }
+
+
+def label_majority_codes_from_counts(
+    code_counts: Dict[int | str, Dict[int | str, int]],
+) -> Dict[int, int]:
+    """Return each observed label's most frequent VQ code."""
+    label_candidates: Dict[int, List[Tuple[int, int]]] = defaultdict(list)
+    for code, label_counts in code_counts.items():
+        code_idx = int(code)
+        for label, count in label_counts.items():
+            count = int(count)
+            if count > 0:
+                label_candidates[int(label)].append((code_idx, count))
+    return {
+        label: max(candidates, key=lambda item: (item[1], -item[0]))[0]
+        for label, candidates in sorted(label_candidates.items())
+    }
+
+
+def code_majority_labels_from_counts(
+    code_counts: Dict[int | str, Dict[int | str, int]],
+) -> Dict[int, int]:
+    """Return each observed code's most frequent label."""
+    result: Dict[int, int] = {}
+    for code, label_counts in code_counts.items():
+        candidates = [
+            (int(label), int(count))
+            for label, count in label_counts.items()
+            if int(count) > 0
+        ]
+        if candidates:
+            result[int(code)] = max(
+                candidates, key=lambda item: (item[1], -item[0])
+            )[0]
+    return dict(sorted(result.items()))
+
+
+def label_majority_codes_from_mapping(mapping: Dict[str, object]) -> Dict[int, int]:
+    """Normalize or derive the current label-to-majority-code mapping."""
+    label_to_code = mapping.get("label_to_code")
+    if isinstance(label_to_code, dict):
+        return {int(label): int(code) for label, code in label_to_code.items()}
+    counts = mapping.get("counts", {})
+    if not isinstance(counts, dict):
+        return {}
+    return label_majority_codes_from_counts(counts)
+
+
+def majority_label_code_consistency_metrics(
+    *,
+    label_to_code: Dict[int | str, int | str],
+    code_to_label: Dict[int | str, int | str],
+) -> Dict[str, float | int]:
+    """Measure label -> majority code -> majority label round-trip health."""
+    normalized_label_to_code = {
+        int(label): int(code) for label, code in label_to_code.items()
+    }
+    normalized_code_to_label = {
+        int(code): int(label) for code, label in code_to_label.items()
+    }
+    result: Dict[str, float | int] = {}
+    for label_count in (21, 26):
+        healthy_count = 0
+        missing_code_count = 0
+        mismatch_count = 0
+        for label in range(label_count):
+            majority_code = normalized_label_to_code.get(label)
+            if majority_code is None:
+                missing_code_count += 1
+                continue
+            if normalized_code_to_label.get(majority_code) == label:
+                healthy_count += 1
+            else:
+                mismatch_count += 1
+        prefix = f"mlccr_{label_count}"
+        result[prefix] = healthy_count / label_count
+        result[f"{prefix}_healthy_label_count"] = healthy_count
+        result[f"{prefix}_label_count"] = label_count
+        result[f"{prefix}_missing_majority_code_count"] = missing_code_count
+        result[f"{prefix}_roundtrip_mismatch_count"] = mismatch_count
+    return result
+
+
+def majority_label_code_consistency_from_mapping(
+    mapping: Dict[str, object],
+) -> Dict[str, float | int]:
+    """Compute MLCCR from a saved/current code-content mapping payload."""
+    counts = mapping.get("counts")
+    if isinstance(counts, dict) and counts:
+        label_to_code = label_majority_codes_from_counts(counts)
+        code_to_label = code_majority_labels_from_counts(counts)
+    else:
+        label_to_code = label_majority_codes_from_mapping(mapping)
+        raw_code_to_label = mapping.get("code_to_label", {})
+        code_to_label = (
+            raw_code_to_label if isinstance(raw_code_to_label, dict) else {}
+        )
+    return majority_label_code_consistency_metrics(
+        label_to_code=label_to_code,
+        code_to_label=code_to_label,
+    )
 
 
 def compare_code_majority_mappings(
@@ -74,6 +198,82 @@ def _indices_to_numbers(indices: torch.Tensor, code_to_number: Dict[int, int]) -
     flat = indices.reshape(-1).detach().cpu().tolist()
     mapped = [code_to_number.get(int(idx), -1) for idx in flat]
     return torch.tensor(mapped, dtype=torch.long).reshape(indices.shape)
+
+
+@torch.no_grad()
+def evaluate_label_majority_code_arithmetic(
+    *,
+    addition_model,
+    v3_wrapper,
+    triplets: Sequence[tuple[int, int, int]] | torch.Tensor,
+    label_to_code: Dict[int, int] | Dict[str, int],
+) -> Dict[str, float | int]:
+    """Evaluate addition using the current majority VQ code for each label.
+
+    LMCA idealizes away image-level encoder errors. A triplet with any unmapped
+    label remains in the denominator and is counted as incorrect.
+    """
+    normalized_mapping = {int(label): int(code) for label, code in label_to_code.items()}
+    numbers = torch.as_tensor(triplets, dtype=torch.long, device=v3_wrapper.device)
+    if numbers.ndim != 2 or numbers.size(1) != 3:
+        raise ValueError("LMCA triplets must have shape [N, 3].")
+
+    total_count = int(numbers.size(0))
+    valid_rows = torch.tensor(
+        [
+            all(int(label) in normalized_mapping for label in row)
+            for row in numbers.detach().cpu().tolist()
+        ],
+        dtype=torch.bool,
+        device=v3_wrapper.device,
+    )
+    mapped_count = int(valid_rows.sum().item())
+    correct_count = 0
+    if mapped_count > 0:
+        valid_numbers = numbers[valid_rows]
+        code_indices = torch.tensor(
+            [
+                [normalized_mapping[int(label)] for label in row]
+                for row in valid_numbers.detach().cpu().tolist()
+            ],
+            dtype=torch.long,
+            device=v3_wrapper.device,
+        )
+        codebook = v3_wrapper.model.vq.codebook.detach().to(v3_wrapper.device)
+        if int(code_indices.min().item()) < 0 or int(code_indices.max().item()) >= int(
+            codebook.size(0)
+        ):
+            raise ValueError("LMCA mapping contains an out-of-range VQ code id.")
+        code_content = codebook[code_indices]
+        if not bool(getattr(addition_model, "uses_native_vq", False)):
+            projector = getattr(addition_model, "projector", None)
+            expected_dim = int(
+                getattr(projector, "content_dim", code_content.size(-1))
+            )
+            if code_content.size(-1) != expected_dim:
+                code_content = v3_wrapper.lift_native_vq(code_content)
+
+        was_training = addition_model.training
+        addition_model.eval()
+        _, _, pred_indices, _ = addition_model.plus_content(
+            v3_wrapper,
+            code_content[:, 0],
+            code_content[:, 1],
+            freeze_codebook=True,
+        )
+        if was_training:
+            addition_model.train()
+        correct_count = int(
+            (pred_indices.reshape(-1) == code_indices[:, 2].reshape(-1)).sum().item()
+        )
+
+    return {
+        "label_majority_code_accuracy": correct_count / max(total_count, 1),
+        "label_majority_code_correct_count": correct_count,
+        "label_majority_code_count": total_count,
+        "label_majority_code_mapped_count": mapped_count,
+        "label_majority_code_missing_mapping_count": total_count - mapped_count,
+    }
 
 
 def target_vq_cross_entropy(
@@ -229,6 +429,7 @@ def _finalize_eval(acc: dict) -> Dict[str, object]:
     heatmap = torch.full((21, 21), float("nan"))
     valid = acc["heatmap_total"] > 0
     heatmap[valid] = acc["heatmap_correct"][valid] / acc["heatmap_total"][valid]
+    pair_sample_counts = acc["heatmap_total"][valid]
     return {
         "loss": acc["loss_total_sum"] / denom,
         "plus_loss": acc["plus_loss_sum"] / denom,
@@ -242,6 +443,13 @@ def _finalize_eval(acc: dict) -> Dict[str, object]:
         "number_accuracy": acc["pred_number_correct"] / denom,
         "fixed_number_accuracy": acc["pred_fixed_number_correct"] / denom,
         "count": acc["total"],
+        "evaluated_pair_count": int(valid.sum().item()),
+        "pair_sample_count_min": (
+            int(pair_sample_counts.min().item()) if pair_sample_counts.numel() else 0
+        ),
+        "pair_sample_count_max": (
+            int(pair_sample_counts.max().item()) if pair_sample_counts.numel() else 0
+        ),
         "heatmap": heatmap.numpy(),
         "heatmap_total": acc["heatmap_total"].numpy(),
         "confusion": acc["confusion"].numpy(),
@@ -371,21 +579,31 @@ def evaluate_loader(
     projector_recon_loss_weight: float = 0.0,
     plus_l1_loss_weight: float = 0.0,
     fixed_code_to_number: Dict[int, int] | None = None,
+    triplet_self_recon_loss_weight: float = 0.0,
 ) -> Dict[str, object]:
     addition_model.eval()
     acc = _empty_eval_accumulators()
+    triplet_recon_total = 0.0
+    triplet_recon_count = 0
 
     for batch in loader:
         images = batch["images"].to(v3_wrapper.device, non_blocking=True)
         numbers = batch["numbers"].to(v3_wrapper.device, non_blocking=True)
         if addition_model.uses_native_vq:
-            _, _, _, content_vq, target_indices, _ = (
+            _, emb_s, decoder_content_vq, content_vq, target_indices, _ = (
                 v3_wrapper.encode_and_quantize_native(images, freeze_codebook=True)
             )
         else:
-            _, _, content_vq, target_indices, _ = v3_wrapper.encode_and_quantize(
+            _, emb_s, content_vq, target_indices, _ = v3_wrapper.encode_and_quantize(
                 images, freeze_codebook=True
             )
+            decoder_content_vq = content_vq
+        if float(triplet_self_recon_loss_weight) > 0.0:
+            reconstructed = v3_wrapper.reconstruct(decoder_content_vq, emb_s)
+            triplet_recon = F.mse_loss(reconstructed, images)
+            batch_size = int(images.size(0))
+            triplet_recon_total += float(triplet_recon.item()) * batch_size
+            triplet_recon_count += batch_size
         _accumulate_addition_eval(
             acc,
             addition_model=addition_model,
@@ -409,7 +627,11 @@ def evaluate_loader(
             projector_recon_loss_weight=projector_recon_loss_weight,
         )
 
-    return _finalize_eval(acc)
+    result = _finalize_eval(acc)
+    triplet_recon_loss = triplet_recon_total / max(triplet_recon_count, 1)
+    result["triplet_self_recon_loss"] = triplet_recon_loss
+    result["loss"] += float(triplet_self_recon_loss_weight) * triplet_recon_loss
+    return result
 
 
 @torch.no_grad()
@@ -463,7 +685,9 @@ def evaluate_fixed_codes(
             target_vq_soft_top_k=target_vq_soft_top_k,
             projector_recon_loss_weight=projector_recon_loss_weight,
         )
-    return _finalize_eval(acc)
+    result = _finalize_eval(acc)
+    result["triplet_self_recon_loss"] = 0.0
+    return result
 
 
 @torch.no_grad()

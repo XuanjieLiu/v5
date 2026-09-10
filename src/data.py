@@ -139,6 +139,11 @@ class UppercasePageIndex:
 
     def sample_fragment(self, letter: str, rng: random.Random) -> Tuple[torch.Tensor, str, Path]:
         record = self.records[rng.randrange(len(self.records))]
+        return self.fragment_from_record(letter, record)
+
+    def fragment_from_record(
+        self, letter: str, record: PageRecord
+    ) -> Tuple[torch.Tensor, str, Path]:
         try:
             letter_idx = record.letters.index(letter)
         except ValueError as exc:
@@ -207,15 +212,34 @@ class AdditionTripletDataset(Dataset):
         fragment_len: int = 32,
         deterministic: bool = False,
         sample_seed: int = 0,
+        samples_per_triplet: int = 1,
     ):
         self.triplets = list(triplets)
         self.page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
         self.number_to_letter = dict(number_to_letter)
         self.deterministic = deterministic
         self.sample_seed = sample_seed
+        self.samples_per_triplet = int(samples_per_triplet)
+        if self.samples_per_triplet <= 0:
+            raise ValueError("samples_per_triplet must be positive.")
+        self.records_by_style = {
+            style: [
+                record for record in self.page_index.records if record.style == style
+            ]
+            for style in self.page_index.style_names
+        }
+        if self.deterministic and self.samples_per_triplet > 1:
+            rounds = (
+                self.samples_per_triplet + len(self.page_index.style_names) - 1
+            ) // len(self.page_index.style_names)
+            if any(len(records) < rounds for records in self.records_by_style.values()):
+                raise ValueError(
+                    "Not enough pages per style for distinct deterministic "
+                    "samples_per_triplet."
+                )
 
     def __len__(self) -> int:
-        return len(self.triplets)
+        return len(self.triplets) * self.samples_per_triplet
 
     def _rng_for_index(self, idx: int) -> random.Random:
         if self.deterministic:
@@ -223,24 +247,44 @@ class AdditionTripletDataset(Dataset):
         return random
 
     def __getitem__(self, idx: int):
-        triplet = self.triplets[idx]
+        triplet_idx, sample_idx = divmod(idx, self.samples_per_triplet)
+        triplet = self.triplets[triplet_idx]
         rng = self._rng_for_index(idx)
         fragments: List[torch.Tensor] = []
-        style_names: List[str] = []
+        sampled_style_names: List[str] = []
         page_paths: List[str] = []
-        for number in triplet:
+        for operand_idx, number in enumerate(triplet):
             letter = self.number_to_letter[int(number)]
-            fragment, style, path = self.page_index.sample_fragment(letter, rng)
+            if self.deterministic and self.samples_per_triplet > 1:
+                selector = random.Random(
+                    self.sample_seed + triplet_idx * 1009 + operand_idx * 104729
+                )
+                available_styles = self.page_index.style_names
+                style_offset = selector.randrange(len(available_styles))
+                style = available_styles[
+                    (style_offset + sample_idx) % len(available_styles)
+                ]
+                style_round = sample_idx // len(available_styles)
+                records = self.records_by_style[style]
+                page_offset = selector.randrange(len(records))
+                record = records[(page_offset + style_round) % len(records)]
+                fragment, style, path = self.page_index.fragment_from_record(
+                    letter, record
+                )
+            else:
+                fragment, style, path = self.page_index.sample_fragment(letter, rng)
             fragments.append(fragment)
-            style_names.append(style)
+            sampled_style_names.append(style)
             page_paths.append(str(path))
         images = torch.stack(fragments, dim=0)
         numbers = torch.tensor(triplet, dtype=torch.long)
         item = {
             "images": images,
             "numbers": numbers,
-            "styles": style_names,
+            "styles": sampled_style_names,
             "page_paths": page_paths,
+            "triplet_index": triplet_idx,
+            "sample_index": sample_idx,
         }
         return item
 
@@ -332,6 +376,7 @@ def make_triplet_loader(
     prefetch_factor: int | None = None,
     generator: torch.Generator | None = None,
     persistent_workers: bool | None = None,
+    samples_per_triplet: int = 1,
 ) -> DataLoader:
     dataset = AdditionTripletDataset(
         triplets=triplets,
@@ -340,6 +385,7 @@ def make_triplet_loader(
         fragment_len=fragment_len,
         deterministic=deterministic,
         sample_seed=sample_seed,
+        samples_per_triplet=samples_per_triplet,
     )
     loader_kwargs = {
         "batch_size": batch_size,

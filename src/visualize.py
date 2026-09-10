@@ -29,54 +29,294 @@ def plot_metrics(metrics_csv: Path, output_path: Path) -> None:
     if not rows:
         return
     steps = [int(row["step"]) for row in rows]
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
-    for key in [
-        "train_loss",
-        "eval_loss",
-        "train_plus_loss",
-        "eval_plus_loss",
-        "canonical_table_ce",
-    ]:
-        if key in rows[0]:
+    panels = [
+        (
+            "Overall evaluation loss",
+            [("train_loss", "train"), ("eval_loss", "eval")],
+            None,
+            1e-10,
+        ),
+        (
+            "Addition loss components",
+            [
+                ("train_plus_loss", "train MSE"),
+                ("eval_plus_loss", "eval MSE"),
+                ("train_target_vq_ce_loss", "train hard-VQ CE"),
+                ("eval_target_vq_ce_loss", "eval hard-VQ CE"),
+                ("canonical_table_ce", "canonical-table CE"),
+            ],
+            None,
+            1e-10,
+        ),
+        (
+            "Image-triplet number accuracy",
+            [
+                ("train_number_accuracy", "train current map"),
+                ("eval_number_accuracy", "eval current map"),
+                ("train_fixed_number_accuracy", "train run-start map"),
+                ("eval_fixed_number_accuracy", "eval run-start map"),
+            ],
+            (0.0, 1.05),
+            5e-3,
+        ),
+        (
+            "Image-triplet exact-code accuracy",
+            [
+                ("train_code_accuracy", "train exact code"),
+                ("eval_code_accuracy", "eval exact code"),
+            ],
+            (0.0, 1.05),
+            5e-3,
+        ),
+        (
+            "Idealized operator accuracy",
+            [
+                ("train_label_majority_code_accuracy", "train LMCA"),
+                ("eval_label_majority_code_accuracy", "eval LMCA"),
+                ("canonical_table_accuracy", "CATA"),
+                (
+                    "canonical_table_min_target_probability",
+                    "CATA min probability",
+                ),
+            ],
+            (0.0, 1.05),
+            5e-3,
+        ),
+        (
+            "Weighted optimizer losses",
+            [
+                ("optim_weighted_v3_loss", "weighted V3"),
+                ("optim_weighted_addition_loss", "weighted addition"),
+            ],
+            None,
+            1e-10,
+        ),
+    ]
+    fig, axes = plt.subplots(2, 3, figsize=(18, 9), sharex=True)
+    for axis, (title, series, ylim, overlap_atol) in zip(
+        axes.reshape(-1), panels
+    ):
+        plotted_values = []
+        for key, label in series:
+            if key not in rows[0]:
+                continue
             values = _metric_values(rows, key)
-            if _has_finite(values):
-                axes[0].plot(steps, values, label=key)
-    axes[0].set_title("Loss")
-    axes[0].set_xlabel("step")
-    axes[0].legend(fontsize=8)
-    for key in [
-        "train_number_accuracy",
-        "eval_number_accuracy",
-        "train_fixed_number_accuracy",
-        "eval_fixed_number_accuracy",
-        "train_code_accuracy",
-        "eval_code_accuracy",
-        "canonical_table_accuracy",
-        "canonical_table_min_target_probability",
-    ]:
-        if key in rows[0]:
-            values = _metric_values(rows, key)
-            if _has_finite(values):
-                axes[1].plot(steps, values, label=key)
-    axes[1].set_title("Accuracy")
-    axes[1].set_xlabel("step")
-    axes[1].set_ylim(0, 1.05)
-    axes[1].legend(fontsize=8)
-    has_weighted_loss = False
-    for key in ["optim_weighted_addition_loss", "optim_weighted_v3_loss"]:
-        if key not in rows[0]:
+            if not _has_finite(values):
+                continue
+            axis.plot(
+                steps,
+                values,
+                label=label,
+                linewidth=1.8,
+                linestyle=_overlap_linestyle(
+                    values, plotted_values, atol=overlap_atol
+                ),
+            )
+            plotted_values.append(values)
+        if not plotted_values:
+            axis.set_visible(False)
             continue
-        values = _metric_values(rows, key)
-        if _has_finite(values):
-            axes[2].plot(steps, values, label=key)
-            has_weighted_loss = True
-    axes[2].set_title("Weighted optimizer losses")
-    axes[2].set_xlabel("step")
-    if has_weighted_loss:
-        axes[2].legend(fontsize=8)
+        axis.set_title(title)
+        axis.set_xlabel("step")
+        axis.grid(True, alpha=0.25)
+        if ylim is not None:
+            axis.set_ylim(*ylim)
+        axis.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(output_path, dpi=160)
     plt.close(fig)
+
+
+def plot_loss_curves(metrics_csv: Path, output_path: Path) -> None:
+    """Plot raw and weighted loss components for joint/adaptation runs."""
+    if not metrics_csv.exists():
+        return
+    with metrics_csv.open("r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        return
+    steps = [int(row["step"]) for row in rows]
+    panels = [
+        (
+            "V3 total loss",
+            [
+                ("optim_source_v3_total_loss", "train source V3 total"),
+                ("source_val_v3_total_loss", "val source V3 total"),
+                ("optim_v3_total_loss", "train V3 total"),
+                ("eval_v3_total_loss", "val V3 total"),
+            ],
+        ),
+        (
+            "V3 reconstruction loss",
+            [
+                ("optim_source_v3_recon_loss", "train source recon"),
+                ("source_val_v3_recon_loss", "val source recon"),
+                ("optim_v3_recon_loss", "train V3 recon"),
+                ("eval_v3_recon_loss", "val V3 recon"),
+            ],
+        ),
+        (
+            "V3 structure losses (train batch)",
+            [
+                ("optim_source_v3_structure_loss", "structure sum"),
+                ("optim_source_v3_content_loss", "content"),
+                ("optim_source_v3_style_loss", "style"),
+                ("optim_source_v3_sample_loss", "sample"),
+                ("optim_source_v3_fragment_loss", "fragment"),
+                ("optim_v3_structure_loss", "structure sum"),
+                ("optim_v3_content_loss", "content"),
+                ("optim_v3_style_loss", "style"),
+                ("optim_v3_sample_loss", "sample"),
+                ("optim_v3_fragment_loss", "fragment"),
+            ],
+        ),
+        (
+            "V3 structure losses (validation)",
+            [
+                ("source_val_v3_structure_loss", "structure sum"),
+                ("source_val_v3_content_loss", "content"),
+                ("source_val_v3_style_loss", "style"),
+                ("source_val_v3_sample_loss", "sample"),
+                ("source_val_v3_fragment_loss", "fragment"),
+                ("eval_v3_structure_loss", "structure sum"),
+                ("eval_v3_content_loss", "content"),
+                ("eval_v3_style_loss", "style"),
+                ("eval_v3_sample_loss", "sample"),
+                ("eval_v3_fragment_loss", "fragment"),
+            ],
+        ),
+        (
+            "V3 commitment loss",
+            [
+                ("optim_source_v3_commit_loss", "train commitment"),
+                ("source_val_v3_commit_loss", "val commitment"),
+                ("optim_v3_commit_loss", "train commitment"),
+                ("eval_v3_commit_loss", "val commitment"),
+            ],
+        ),
+        (
+            "Addition code-prediction loss",
+            [
+                ("optim_pred_direction_loss", "train prediction direction"),
+                ("optim_target_direction_loss", "train target direction"),
+                ("val_pred_direction_objective", "val prediction direction"),
+                ("optim_target_vq_ce_loss", "train hard-VQ CE"),
+                ("val_target_vq_ce_loss", "OOD val hard-VQ CE"),
+                ("train_target_vq_ce_loss", "train-set hard-VQ CE"),
+                ("eval_target_vq_ce_loss", "val hard-VQ CE"),
+            ],
+        ),
+        (
+            "Addition-triplet self-reconstruction",
+            [
+                ("optim_triplet_self_recon_loss", "train batch"),
+                ("train_triplet_self_recon_loss", "train set"),
+                ("eval_triplet_self_recon_loss", "val set"),
+                ("val_triplet_self_recon_loss", "OOD val"),
+            ],
+        ),
+        (
+            "OOD triplet V3 structure",
+            [
+                ("optim_triplet_v3_structure_loss", "train structure sum"),
+                ("optim_triplet_v3_content_loss", "train content"),
+                ("optim_triplet_v3_style_loss", "train style"),
+                ("optim_triplet_v3_sample_loss", "train sample"),
+                ("optim_triplet_v3_fragment_loss", "train fragment"),
+                ("val_triplet_v3_structure_loss", "val structure sum"),
+                ("val_triplet_v3_content_loss", "val content"),
+                ("val_triplet_v3_style_loss", "val style"),
+                ("val_triplet_v3_sample_loss", "val sample"),
+                ("val_triplet_v3_fragment_loss", "val fragment"),
+            ],
+        ),
+        (
+            "Weighted optimizer components",
+            [
+                ("optim_weighted_source_v3_loss", "weighted source V3"),
+                ("optim_weighted_v3_loss", "weighted V3"),
+                ("optim_weighted_addition_loss", "weighted code prediction"),
+                ("optim_weighted_arithmetic_loss", "weighted code prediction"),
+                (
+                    "optim_weighted_triplet_self_recon_loss",
+                    "weighted triplet recon",
+                ),
+                (
+                    "optim_weighted_triplet_v3_structure_loss",
+                    "weighted triplet V3 structure",
+                ),
+            ],
+        ),
+        (
+            "Total optimizer loss",
+            [("optim_loss", "total")],
+        ),
+    ]
+    ncols = 3
+    nrows = int(np.ceil(len(panels) / ncols))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(18, 4.3 * nrows), sharex=True)
+    any_plotted = False
+    triplet_structure_active = _series_is_nonzero(
+        rows, "optim_weighted_triplet_v3_structure_loss"
+    )
+    for axis, (title, series) in zip(axes.reshape(-1), panels):
+        panel_plotted = False
+        plotted_values = []
+        for key, label in series:
+            if key not in rows[0]:
+                continue
+            metric = _metric_values(rows, key)
+            array = np.asarray(metric, dtype=float)
+            finite = array[np.isfinite(array)]
+            if not finite.size:
+                continue
+            identically_zero = not np.any(np.abs(finite) > 1e-12)
+            is_triplet_structure_component = (
+                key.startswith("optim_triplet_v3_")
+                or key.startswith("val_triplet_v3_")
+            )
+            if identically_zero and (
+                "triplet_self_recon" in key
+                or (is_triplet_structure_component and not triplet_structure_active)
+            ):
+                continue
+            if identically_zero and is_triplet_structure_component:
+                label = f"{label} (identically 0)"
+            plot_steps, plot_values = _finite_metric_points(steps, metric)
+            axis.plot(
+                plot_steps,
+                plot_values,
+                linewidth=1.8,
+                linestyle=_overlap_linestyle(
+                    metric, plotted_values, atol=1e-10
+                ),
+                label=label,
+            )
+            plotted_values.append(metric)
+            panel_plotted = True
+            any_plotted = True
+        axis.set_title(title)
+        axis.set_xlabel("step")
+        axis.set_ylabel("loss")
+        axis.grid(True, alpha=0.25)
+        if panel_plotted:
+            axis.legend(fontsize=8)
+        else:
+            axis.set_visible(False)
+    for axis in axes.reshape(-1)[len(panels):]:
+        axis.set_visible(False)
+    if any_plotted:
+        fig.tight_layout()
+        fig.savefig(output_path, dpi=180)
+    plt.close(fig)
+
+
+def _series_is_nonzero(rows: list[dict], key: str, atol: float = 1e-12) -> bool:
+    if not rows or key not in rows[0]:
+        return False
+    values = np.asarray(_metric_values(rows, key), dtype=float)
+    finite = values[np.isfinite(values)]
+    return bool(finite.size and np.any(np.abs(finite) > atol))
 
 
 def _metric_values(rows: list[dict], key: str) -> list[float]:
@@ -104,6 +344,36 @@ def _finite_metric_points(
     value_array = np.asarray(values, dtype=float)
     finite = np.isfinite(value_array)
     return step_array[finite], value_array[finite]
+
+
+def _overlap_linestyle(
+    values: list[float],
+    previously_plotted: list[list[float]],
+    *,
+    atol: float,
+) -> str:
+    """Use a non-solid style when a later series visually overlaps an earlier one."""
+    current = np.asarray(values, dtype=float)
+    overlap_count = 0
+    for previous_values in previously_plotted:
+        previous = np.asarray(previous_values, dtype=float)
+        current_finite = np.isfinite(current)
+        previous_finite = np.isfinite(previous)
+        if not np.array_equal(current_finite, previous_finite):
+            continue
+        if not current_finite.any():
+            continue
+        if np.allclose(
+            current[current_finite],
+            previous[previous_finite],
+            rtol=1e-5,
+            atol=atol,
+        ):
+            overlap_count += 1
+    if overlap_count == 0:
+        return "-"
+    dashed_styles = ("--", ":", "-.")
+    return dashed_styles[(overlap_count - 1) % len(dashed_styles)]
 
 
 def _prepend_v3_baseline_row(metrics_csv: Path, rows: list[dict]) -> list[dict]:
@@ -142,6 +412,8 @@ def plot_v3_diagnostics(metrics_csv: Path, output_path: Path) -> None:
                 ("v3_diag_macro_atom_purity", "macro atom purity"),
                 ("v3_diag_codebook_purity", "codebook purity"),
                 ("v3_diag_one_to_one_score", "one-to-one score"),
+                ("mlccr_21", "MLCCR A-U"),
+                ("mlccr_26", "MLCCR A-Z"),
             ],
             (0, 1.05),
         ),
@@ -251,7 +523,17 @@ def plot_heatmap(matrix: np.ndarray, output_path: Path, title: str, total: np.nd
     cmap.set_bad(color="#f4f4f4")
     im = ax.imshow(masked, vmin=0, vmax=1, cmap=cmap)
     valid_count = int(np.size(matrix) - np.count_nonzero(missing))
-    ax.set_title(f"{title} ({valid_count} pairs; blank = absent)")
+    sample_note = ""
+    if total is not None and valid_count:
+        counts = np.asarray(total)[~missing]
+        min_count = int(np.min(counts))
+        max_count = int(np.max(counts))
+        sample_note = (
+            f"; n/pair={min_count}"
+            if min_count == max_count
+            else f"; n/pair={min_count}-{max_count}"
+        )
+    ax.set_title(f"{title} ({valid_count} pairs{sample_note}; blank = absent)")
     ax.set_xlabel("b")
     ax.set_ylabel("a")
     ax.set_xticks(range(0, 21, 2))
@@ -382,6 +664,7 @@ def write_visuals(
     vis_dir = run_dir / "vis"
     _ensure_dir(vis_dir)
     plot_metrics(metrics_csv, vis_dir / "metrics.png")
+    plot_loss_curves(metrics_csv, vis_dir / "loss_curves.png")
     plot_v3_diagnostics(metrics_csv, vis_dir / "v3_diagnostics.png")
     plot_heatmap(
         train_eval["heatmap"],
