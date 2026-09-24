@@ -16,6 +16,8 @@ from torch.utils.data import DataLoader, Dataset
 
 Triplet = Tuple[int, int, int]
 
+DEFAULT_CONTENT_SYMBOLS = string.ascii_uppercase
+
 STYLE_NAMES = [
     "black",
     "blue",
@@ -34,13 +36,36 @@ def ordered_style_names(styles: Iterable[str]) -> List[str]:
     return list(STYLE_NAMES) + extras
 
 
-def make_number_letter_map(number_min: int = 0, number_max: int = 20) -> Dict[int, str]:
+def normalize_content_symbols(content_symbols: str | Sequence[str] | None) -> str:
+    if content_symbols is None:
+        return DEFAULT_CONTENT_SYMBOLS
+    if isinstance(content_symbols, str):
+        symbols = content_symbols
+    else:
+        symbols = "".join(str(symbol) for symbol in content_symbols)
+    if not symbols:
+        raise ValueError("content_symbols must not be empty.")
+    if len(set(symbols)) != len(symbols):
+        raise ValueError("content_symbols must contain unique one-character symbols.")
+    if any(len(symbol) != 1 for symbol in symbols):
+        raise ValueError("Every content symbol must be exactly one character.")
+    return symbols
+
+
+def make_number_letter_map(
+    number_min: int = 0,
+    number_max: int = 20,
+    content_symbols: str | Sequence[str] | None = None,
+) -> Dict[int, str]:
     if number_min != 0:
-        raise ValueError("The V5 uppercase mapping currently assumes number_min == 0.")
-    letters = list(string.ascii_uppercase)
-    if number_max >= len(letters):
-        raise ValueError(f"number_max={number_max} needs more than 26 uppercase letters.")
-    return {number: letters[number] for number in range(number_min, number_max + 1)}
+        raise ValueError("V5 symbol mappings currently assume number_min == 0.")
+    symbols = normalize_content_symbols(content_symbols)
+    if number_max >= len(symbols):
+        raise ValueError(
+            f"number_max={number_max} needs at least {number_max + 1} symbols; "
+            f"content_symbols has {len(symbols)}."
+        )
+    return {number: symbols[number] for number in range(number_min, number_max + 1)}
 
 
 def enumerate_int_triplets(number_min: int = 0, number_max: int = 20) -> List[Triplet]:
@@ -81,14 +106,17 @@ def save_split(path: Path, train_triplets: Sequence[Triplet], eval_triplets: Seq
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
-def _parse_page_path(path: Path) -> Tuple[str, str]:
+def _parse_page_path(path: Path, content_symbols: str) -> Tuple[str, str]:
     stem = path.stem
     if "_" not in stem:
-        raise ValueError(f"Uppercase letter page name must be '<letters>_<style>.png': {path}")
-    letters, style = stem.rsplit("_", 1)
-    if len(letters) != 26:
-        raise ValueError(f"Expected 26 letters in page name, got {len(letters)} for {path}")
-    return letters, style
+        raise ValueError(f"Symbol page name must be '<symbols>_<style>.png': {path}")
+    symbols, style = stem.rsplit("_", 1)
+    if len(symbols) != len(content_symbols) or set(symbols) != set(content_symbols):
+        raise ValueError(
+            f"Expected one permutation of {content_symbols!r} in page name, "
+            f"got {symbols!r} for {path}."
+        )
+    return symbols, style
 
 
 def _pil_to_v3_tensor(img: Image.Image) -> torch.Tensor:
@@ -110,15 +138,20 @@ class UppercasePageIndex:
         letter_dir: str | Path,
         fragment_len: int = 32,
         record_order: str = "sorted",
+        content_symbols: str | Sequence[str] | None = None,
     ):
         self.letter_dir = Path(letter_dir)
         self.fragment_len = fragment_len
         self.record_order = str(record_order)
+        self.content_symbols = normalize_content_symbols(content_symbols)
+        self.symbol_to_idx = {
+            symbol: idx for idx, symbol in enumerate(self.content_symbols)
+        }
         if self.record_order not in {"sorted", "filesystem"}:
             raise ValueError("record_order must be 'sorted' or 'filesystem'.")
         self.records = self._load_records()
         if not self.records:
-            raise FileNotFoundError(f"No uppercase page PNG files found in {self.letter_dir}")
+            raise FileNotFoundError(f"No symbol page PNG files found in {self.letter_dir}")
         self.style_names = ordered_style_names(record.style for record in self.records)
         self.style_to_idx = {style: idx for idx, style in enumerate(self.style_names)}
 
@@ -130,7 +163,7 @@ class UppercasePageIndex:
             paths = sorted(self.letter_dir.glob("*.png"))
         records: List[PageRecord] = []
         for path in paths:
-            letters, style = _parse_page_path(path)
+            letters, style = _parse_page_path(path, self.content_symbols)
             records.append(PageRecord(path=path, letters=letters, style=style))
         return records
 
@@ -158,14 +191,13 @@ class UppercasePageIndex:
         records = self.records[:max_pages] if max_pages is not None else self.records
         all_fragments: List[torch.Tensor] = []
         all_labels: List[int] = []
-        letter_to_idx = {letter: idx for idx, letter in enumerate(string.ascii_uppercase)}
         for record in records:
             with Image.open(record.path) as img:
                 for pos, letter in enumerate(record.letters):
                     x0 = pos * self.fragment_len
                     fragment = img.crop((x0, 0, x0 + self.fragment_len, img.height))
                     all_fragments.append(_pil_to_v3_tensor(fragment))
-                    all_labels.append(letter_to_idx[letter])
+                    all_labels.append(self.symbol_to_idx[letter])
         return torch.stack(all_fragments, dim=0), torch.tensor(all_labels, dtype=torch.long)
 
     def load_all_fragments_with_metadata(
@@ -178,14 +210,13 @@ class UppercasePageIndex:
         all_labels: List[int] = []
         all_styles: List[int] = []
         all_paths: List[str] = []
-        letter_to_idx = {letter: idx for idx, letter in enumerate(string.ascii_uppercase)}
         for record in records:
             with Image.open(record.path) as img:
                 for pos, letter in enumerate(record.letters):
                     x0 = pos * self.fragment_len
                     fragment = img.crop((x0, 0, x0 + self.fragment_len, img.height))
                     all_fragments.append(_pil_to_v3_tensor(fragment))
-                    all_labels.append(letter_to_idx[letter])
+                    all_labels.append(self.symbol_to_idx[letter])
                     all_styles.append(style_to_idx[record.style])
                     all_paths.append(str(record.path))
         metadata = {
@@ -213,9 +244,14 @@ class AdditionTripletDataset(Dataset):
         deterministic: bool = False,
         sample_seed: int = 0,
         samples_per_triplet: int = 1,
+        content_symbols: str | Sequence[str] | None = None,
     ):
         self.triplets = list(triplets)
-        self.page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
+        self.page_index = UppercasePageIndex(
+            letter_dir,
+            fragment_len=fragment_len,
+            content_symbols=content_symbols,
+        )
         self.number_to_letter = dict(number_to_letter)
         self.deterministic = deterministic
         self.sample_seed = sample_seed
@@ -311,26 +347,34 @@ class V3PageDataset(Dataset):
         deterministic: bool = False,
         sample_seed: int = 0,
         record_order: str = "sorted",
+        content_symbols: str | Sequence[str] | None = None,
     ):
-        if not 1 <= int(n_fragments) <= 26:
-            raise ValueError("n_fragments must be in [1, 26] for uppercase V3 page samples.")
+        self.content_symbols = normalize_content_symbols(content_symbols)
+        if not 1 <= int(n_fragments) <= len(self.content_symbols):
+            raise ValueError(
+                f"n_fragments must be in [1, {len(self.content_symbols)}] for "
+                "the configured symbol page samples."
+            )
         self.page_index = UppercasePageIndex(
             letter_dir,
             fragment_len=fragment_len,
             record_order=record_order,
+            content_symbols=self.content_symbols,
         )
         self.fragment_len = int(fragment_len)
         self.n_fragments = int(n_fragments)
         self.deterministic = bool(deterministic)
         self.sample_seed = int(sample_seed)
-        self.letter_to_idx = {letter: idx for idx, letter in enumerate(string.ascii_uppercase)}
+        self.letter_to_idx = {
+            symbol: idx for idx, symbol in enumerate(self.content_symbols)
+        }
         self.style_to_idx = self.page_index.style_to_idx
 
     def __len__(self) -> int:
         return len(self.page_index)
 
     def _start_for_index(self, idx: int) -> int:
-        max_start = 26 - self.n_fragments
+        max_start = len(self.content_symbols) - self.n_fragments
         if max_start <= 0:
             return 0
         if self.deterministic:
@@ -377,6 +421,7 @@ def make_triplet_loader(
     generator: torch.Generator | None = None,
     persistent_workers: bool | None = None,
     samples_per_triplet: int = 1,
+    content_symbols: str | Sequence[str] | None = None,
 ) -> DataLoader:
     dataset = AdditionTripletDataset(
         triplets=triplets,
@@ -386,6 +431,7 @@ def make_triplet_loader(
         deterministic=deterministic,
         sample_seed=sample_seed,
         samples_per_triplet=samples_per_triplet,
+        content_symbols=content_symbols,
     )
     loader_kwargs = {
         "batch_size": batch_size,
@@ -433,6 +479,7 @@ def make_v3_page_loader(
     record_order: str = "sorted",
     generator: torch.Generator | None = None,
     persistent_workers: bool | None = None,
+    content_symbols: str | Sequence[str] | None = None,
 ) -> DataLoader:
     dataset = V3PageDataset(
         letter_dir=letter_dir,
@@ -441,6 +488,7 @@ def make_v3_page_loader(
         deterministic=deterministic,
         sample_seed=sample_seed,
         record_order=record_order,
+        content_symbols=content_symbols,
     )
     loader_kwargs = {
         "batch_size": batch_size,

@@ -431,6 +431,36 @@ salloc -p ws-ia -N 1 --gres=gpu:nvidia-rtx-5000-ada-generation:1 --mem=32G srun 
 '
 ```
 
+## HEX V2 Addition Data And Operators
+
+HEX operator runs use the immutable corrected source pages at
+`../data/HexDigitsV2`. Generate the zero-copy addition view and OOD color
+pages only on a `ws-*` compute node:
+
+```bash
+srun --partition=ws-ia --nodes=1 --ntasks=1 --cpus-per-task=4 \
+  --gres=gpu:nvidia-rtx-5000-ada-generation:1 --mem=16G --time=00:45:00 \
+  bash -lc '
+    source ~/miniconda3/etc/profile.d/conda.sh
+    conda activate xuanjie
+    cd /home/xuanjie.liu/Projects/v5
+    python scripts/generate_hex_datasets.py --workers 4
+  '
+```
+
+Generated assets:
+
+- `../data/HexAdditionV2/manifest.json`: all 136 ordered single-digit
+  additions `a+b<=f`; it references source pages and does not duplicate pixels.
+- `../data/HexDigitsV2OODColors/{adapt,val,test}`: renderer-v2 HEX pages in
+  the eight disjoint OOD colors, with 256/64/256 pages per style.
+
+The matched REPO and page-mean frozen-V3 operator configs are
+`configs/hex_k16_repo_hardce_h2048x3_20k.yaml` and
+`configs/hex_k16_repo_mean_hardce_h2048x3_20k.yaml`. Both use hard target-VQ
+CE, a 2048x3 MLP, all 136 pairs, and 16 deterministic image triplets per pair
+at evaluation.
+
 ## Outputs
 
 Each run writes to:
@@ -458,7 +488,7 @@ Key files:
 
 ## Notes
 
-The V3 codebook atom id is not assumed to match the letter id. The run estimates an atom-to-letter majority mapping from uppercase train pages and saves it in `v3_codebook_mapping.json`.
+The V3 codebook atom id is not assumed to match the semantic label id. The run estimates an atom-to-symbol majority mapping from the configured source train pages and saves it in `v3_codebook_mapping.json`; the legacy `code_to_letter` JSON key is retained for compatibility.
 
 ## Artifact Policy
 

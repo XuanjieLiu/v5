@@ -536,8 +536,9 @@ def plot_heatmap(matrix: np.ndarray, output_path: Path, title: str, total: np.nd
     ax.set_title(f"{title} ({valid_count} pairs{sample_note}; blank = absent)")
     ax.set_xlabel("b")
     ax.set_ylabel("a")
-    ax.set_xticks(range(0, 21, 2))
-    ax.set_yticks(range(0, 21, 2))
+    tick_stride = 1 if matrix.shape[0] <= 16 else 2
+    ax.set_xticks(range(0, matrix.shape[1], tick_stride))
+    ax.set_yticks(range(0, matrix.shape[0], tick_stride))
     ax.set_xticks(np.arange(-0.5, matrix.shape[1], 1), minor=True)
     ax.set_yticks(np.arange(-0.5, matrix.shape[0], 1), minor=True)
     ax.grid(which="minor", color="white", linewidth=0.3)
@@ -554,8 +555,9 @@ def plot_confusion(matrix: np.ndarray, output_path: Path) -> None:
     ax.set_title("Target vs predicted number")
     ax.set_xlabel("predicted")
     ax.set_ylabel("target")
-    ax.set_xticks(range(0, 21, 2))
-    ax.set_yticks(range(0, 21, 2))
+    tick_stride = 1 if matrix.shape[0] <= 16 else 2
+    ax.set_xticks(range(0, matrix.shape[1], tick_stride))
+    ax.set_yticks(range(0, matrix.shape[0], tick_stride))
     fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
     fig.tight_layout()
     fig.savefig(output_path, dpi=160)

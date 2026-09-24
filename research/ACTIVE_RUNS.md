@@ -2,11 +2,12 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-08-29.
+Updated 2026-09-24.
 
 | Run ID | Job | Run name | Direction | Purpose |
 |---|---:|---|---|---|
-| `V5-RQ4-TARGETVQCE-NORECON-S0` | `166847` | `20260829-1143__agusa_pred_targetvqce_v3w30_ce001_frozencb_norecon_s0_10k` | RQ4 | Isolate target-VQ CE as the only OOD adaptation loss by removing triplet reconstruction and all other OOD auxiliaries. |
+| `V5-HEX-REPO-PLUS-S0` | `206877` | `20260924-1231__hex_k16_repo_hardce_h2048x3_s0_20k` | HEX addition | Freeze REPO C512/K16 epoch-199 V3 and train a 2048x3 hard target-VQ-CE operator on all 136 ordered no-carry pairs. |
+| `V5-HEX-MEAN-PLUS-S0` | `206878` | `20260924-1231__hex_k16_repo_mean_hardce_h2048x3_s0_20k` | HEX addition | Matched operator run using page-mean C512/K16 epoch-49 V3; all settings except the V3 config/checkpoint are identical. |
 
 The oracle prerequisite `161053` passed its gate at step 6000 and is archived.
 The AOST continuation/dose batch and both mapping-corrected SRJ replications are

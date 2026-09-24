@@ -32,10 +32,17 @@ def estimate_codebook_mapping(
     batch_size: int,
     fragment_len: int,
     max_pages: int,
+    content_symbols: str | None = None,
 ) -> Dict[str, object]:
-    page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
+    page_index = UppercasePageIndex(
+        letter_dir,
+        fragment_len=fragment_len,
+        content_symbols=content_symbols,
+    )
     fragments, labels = page_index.load_all_fragments(max_pages=max_pages)
-    label_sample_counts = validate_balanced_label_samples(labels)
+    label_sample_counts = validate_balanced_label_samples(
+        labels, label_count=len(page_index.content_symbols)
+    )
     counts: Dict[int, Dict[int, int]] = defaultdict(lambda: defaultdict(int))
     for start in range(0, fragments.size(0), batch_size):
         batch = fragments[start : start + batch_size].unsqueeze(1).to(v3_wrapper.device)
@@ -53,13 +60,14 @@ def estimate_codebook_mapping(
     code_to_label = {
         str(code): label for code, label in sorted(code_to_label_int.items())
     }
-    code_to_letter = {
-        str(code): chr(ord("A") + label)
+    code_to_symbol = {
+        str(code): page_index.content_symbols[label]
         for code, label in sorted(code_to_label_int.items())
     }
     label_to_code = label_majority_codes_from_counts(code_counts)
     return {
-        "code_to_letter": code_to_letter,
+        "code_to_symbol": code_to_symbol,
+        "code_to_letter": code_to_symbol,
         "code_to_label": code_to_label,
         "label_to_code": {str(label): code for label, code in label_to_code.items()},
         "counts": code_counts,
@@ -119,6 +127,7 @@ def majority_label_code_consistency_metrics(
     *,
     label_to_code: Dict[int | str, int | str],
     code_to_label: Dict[int | str, int | str],
+    label_counts: Sequence[int] = (21, 26),
 ) -> Dict[str, float | int]:
     """Measure label -> majority code -> majority label round-trip health."""
     normalized_label_to_code = {
@@ -128,7 +137,7 @@ def majority_label_code_consistency_metrics(
         int(code): int(label) for code, label in code_to_label.items()
     }
     result: Dict[str, float | int] = {}
-    for label_count in (21, 26):
+    for label_count in dict.fromkeys(int(value) for value in label_counts):
         healthy_count = 0
         missing_code_count = 0
         mismatch_count = 0
@@ -152,6 +161,8 @@ def majority_label_code_consistency_metrics(
 
 def majority_label_code_consistency_from_mapping(
     mapping: Dict[str, object],
+    *,
+    label_counts: Sequence[int] = (21, 26),
 ) -> Dict[str, float | int]:
     """Compute MLCCR from a saved/current code-content mapping payload."""
     counts = mapping.get("counts")
@@ -167,6 +178,7 @@ def majority_label_code_consistency_from_mapping(
     return majority_label_code_consistency_metrics(
         label_to_code=label_to_code,
         code_to_label=code_to_label,
+        label_counts=label_counts,
     )
 
 
@@ -361,9 +373,10 @@ def evaluate_canonical_arithmetic_table(
         addition_model.train()
 
     count = int(numbers.size(0))
-    heatmap_total = torch.zeros(21, 21, dtype=torch.float32)
-    heatmap_correct = torch.zeros(21, 21, dtype=torch.float32)
-    confusion = torch.zeros(21, 21, dtype=torch.float32)
+    number_count = max(normalized_mapping) + 1
+    heatmap_total = torch.zeros(number_count, number_count, dtype=torch.float32)
+    heatmap_correct = torch.zeros(number_count, number_count, dtype=torch.float32)
+    confusion = torch.zeros(number_count, number_count, dtype=torch.float32)
     code_to_label = {code: label for label, code in normalized_mapping.items()}
     for row, is_correct, pred_code in zip(numbers.cpu(), correct.cpu(), pred_indices.cpu()):
         left, right, target = (int(value) for value in row.tolist())
@@ -371,9 +384,9 @@ def evaluate_canonical_arithmetic_table(
         if bool(is_correct.item()):
             heatmap_correct[left, right] += 1
         pred_label = code_to_label.get(int(pred_code.item()), -1)
-        if 0 <= pred_label <= 20:
+        if 0 <= pred_label < number_count:
             confusion[target, pred_label] += 1
-    heatmap = torch.full((21, 21), float("nan"))
+    heatmap = torch.full((number_count, number_count), float("nan"))
     valid = heatmap_total > 0
     heatmap[valid] = heatmap_correct[valid] / heatmap_total[valid]
 
@@ -404,7 +417,7 @@ def evaluate_canonical_arithmetic_table(
     }
 
 
-def _empty_eval_accumulators() -> dict:
+def _empty_eval_accumulators(number_count: int = 21) -> dict:
     return {
         "total": 0,
         "pred_code_correct": 0,
@@ -418,15 +431,15 @@ def _empty_eval_accumulators() -> dict:
         "projector_recon_loss_sum": 0.0,
         "symmetry_loss_sum": 0.0,
         "commit_loss_sum": 0.0,
-        "heatmap_correct": torch.zeros(21, 21, dtype=torch.float32),
-        "heatmap_total": torch.zeros(21, 21, dtype=torch.float32),
-        "confusion": torch.zeros(21, 21, dtype=torch.float32),
+        "heatmap_correct": torch.zeros(number_count, number_count, dtype=torch.float32),
+        "heatmap_total": torch.zeros(number_count, number_count, dtype=torch.float32),
+        "confusion": torch.zeros(number_count, number_count, dtype=torch.float32),
     }
 
 
 def _finalize_eval(acc: dict) -> Dict[str, object]:
     denom = max(acc["total"], 1)
-    heatmap = torch.full((21, 21), float("nan"))
+    heatmap = torch.full_like(acc["heatmap_total"], float("nan"))
     valid = acc["heatmap_total"] > 0
     heatmap[valid] = acc["heatmap_correct"][valid] / acc["heatmap_total"][valid]
     pair_sample_counts = acc["heatmap_total"][valid]
@@ -556,7 +569,7 @@ def _accumulate_addition_eval(
         acc["heatmap_total"][left, right] += 1
         if bool(number_correct[i].item()):
             acc["heatmap_correct"][left, right] += 1
-        if 0 <= pred <= 20:
+        if 0 <= pred < acc["confusion"].size(1):
             acc["confusion"][target, pred] += 1
 
 
@@ -580,9 +593,10 @@ def evaluate_loader(
     plus_l1_loss_weight: float = 0.0,
     fixed_code_to_number: Dict[int, int] | None = None,
     triplet_self_recon_loss_weight: float = 0.0,
+    number_count: int = 21,
 ) -> Dict[str, object]:
     addition_model.eval()
-    acc = _empty_eval_accumulators()
+    acc = _empty_eval_accumulators(number_count=number_count)
     triplet_recon_total = 0.0
     triplet_recon_count = 0
 
@@ -654,9 +668,10 @@ def evaluate_fixed_codes(
     batch_size: int = 128,
     plus_l1_loss_weight: float = 0.0,
     fixed_code_to_number: Dict[int, int] | None = None,
+    number_count: int = 21,
 ) -> Dict[str, object]:
     addition_model.eval()
-    acc = _empty_eval_accumulators()
+    acc = _empty_eval_accumulators(number_count=number_count)
     total = int(fixed_codes["content_vq"].size(0))
     for start in range(0, total, batch_size):
         stop = min(start + batch_size, total)

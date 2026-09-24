@@ -154,12 +154,23 @@ update this file in the same change.
 
 ## Data And Triplet Split
 
+- `content_symbols`
+  - Ordered one-character vocabulary used in page filenames and integer-to-symbol mapping.
+  - Defaults to `ABCDEFGHIJKLMNOPQRSTUVWXYZ` for historical uppercase runs.
+  - HEX V2 uses `0123456789abcdef`; therefore labels and arithmetic values are `0..15`.
+  - Every page filename must contain exactly one permutation of this vocabulary before the final `_<style>.png` suffix.
+
+- `addition_dataset_manifest`
+  - Optional manifest-backed definition of the arithmetic dataset and immutable source pages.
+  - When set, the trainer validates the alphabet, complete ordered triplet table, source train/eval directories, and source manifest SHA256 before loading a checkpoint or training.
+  - `HexAdditionV2` is a zero-copy view over `HexDigitsV2`: image operands are sampled from source pages at runtime rather than duplicating pixels.
+
 - `letter_train_dir`
-  - Path to uppercase train images.
+  - Path to source symbol-page train images (historically uppercase; HEX is also supported).
   - Used for train triplet sampling and V3 code-to-letter mapping.
 
 - `letter_eval_dir`
-  - Path to uppercase eval/test images.
+  - Path to source symbol-page eval/test images.
   - Used for eval triplets.
 
 - `letter_val_dir`
@@ -175,7 +186,7 @@ update this file in the same change.
   - Current experiments use `20`, corresponding to letters `A` through `U`.
 
 - `fragment_len`
-  - Image fragment length expected by the V3 uppercase loader/model.
+  - Image fragment width expected by the selected V3 loader/model.
   - Current uppercase experiments use `32`.
 
 - `triplet_split_mode`
@@ -269,6 +280,10 @@ update this file in the same change.
 - `eval_batch_size`
   - Batch size for eval, V3 mapping estimation, PCA fitting, and fixed-code precompute.
   - Defaults to `batch_size` if omitted.
+
+- `eval_v3_reconstruction`
+  - Whether image-mode training recomputes frozen V3 self-reconstruction during every evaluation cycle.
+  - Defaults to `true` for historical compatibility. Frozen-encoder operator-only runs may set it to `false` after a smoke reconstruction check because the value cannot change.
 
 - `eval_image_triplets_per_pair`
   - Number of deterministic perceptual image triplets evaluated for every

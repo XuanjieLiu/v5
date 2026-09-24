@@ -27,6 +27,7 @@ from .data import (
     enumerate_int_triplets,
     iter_batches_forever,
     make_number_letter_map,
+    normalize_content_symbols,
     make_canonical_table_loader,
     make_triplet_loader,
     make_v3_page_loader,
@@ -131,6 +132,47 @@ def sha256_file(path: str | Path) -> str:
     return digest.hexdigest()
 
 
+def validate_addition_dataset_manifest(
+    path: str | Path,
+    *,
+    content_symbols: str,
+    triplets: list[tuple[int, int, int]],
+    train_dir: Path,
+    eval_dir: Path,
+) -> dict:
+    resolved_path = resolve_path(path)
+    payload = json.loads(resolved_path.read_text(encoding="utf-8"))
+    expected_triplets = [list(triplet) for triplet in triplets]
+    checks = {
+        "dataset": "HexAdditionV2",
+        "version": 1,
+        "operation": "ordered_single_hex_digit_addition_without_carry",
+        "alphabet": content_symbols,
+        "triplets": expected_triplets,
+    }
+    for key, expected in checks.items():
+        if payload.get(key) != expected:
+            raise ValueError(
+                f"Addition manifest {resolved_path} has invalid {key}: "
+                f"{payload.get(key)!r} != {expected!r}"
+            )
+    source_splits = payload.get("source_splits", {})
+    if Path(source_splits.get("train", "")).resolve() != train_dir.resolve():
+        raise ValueError("Addition manifest train source does not match letter_train_dir.")
+    if Path(source_splits.get("eval", "")).resolve() != eval_dir.resolve():
+        raise ValueError("Addition manifest eval source does not match letter_eval_dir.")
+    source_manifest = Path(str(payload["source_manifest"])).resolve()
+    if sha256_file(source_manifest) != payload.get("source_manifest_sha256"):
+        raise ValueError("Addition manifest source dataset SHA256 no longer matches.")
+    return {
+        "path": str(resolved_path),
+        "sha256": sha256_file(resolved_path),
+        "source_manifest": str(source_manifest),
+        "source_manifest_sha256": str(payload["source_manifest_sha256"]),
+        "triplet_count": len(expected_triplets),
+    }
+
+
 def load_canonical_code_mapping(
     path: str | Path,
     *,
@@ -198,8 +240,13 @@ def prepare_canonical_code_mapping(
                 config.get("canonical_mapping_max_pages", config["mapping_max_pages"])
             ),
             number_min=0,
-            number_max=25,
-            number_to_letter=make_number_letter_map(0, 25),
+            number_max=len(str(config["content_symbols"])) - 1,
+            number_to_letter=make_number_letter_map(
+                0,
+                len(str(config["content_symbols"])) - 1,
+                content_symbols=str(config["content_symbols"]),
+            ),
+            content_symbols=str(config["content_symbols"]),
             step=0,
         )
         diagnostics.pop("_assignment_indices", None)
@@ -408,6 +455,7 @@ def refresh_codebook_mapping(v3: FrozenV3, config: dict, run_dir: Path, number_t
             batch_size=int(config.get("eval_batch_size", config["batch_size"])),
             fragment_len=int(config["fragment_len"]),
             max_pages=int(config["mapping_max_pages"]),
+            content_symbols=str(config["content_symbols"]),
         )
     save_json(mapping, run_dir / "v3_codebook_mapping.json")
     if step is not None:
@@ -446,8 +494,13 @@ def fit_pca_projector(
     max_pages: int,
     batch_size: int,
     op_dim: int,
+    content_symbols: str,
 ) -> PCAProjector:
-    page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
+    page_index = UppercasePageIndex(
+        letter_dir,
+        fragment_len=fragment_len,
+        content_symbols=content_symbols,
+    )
     fragments, _ = page_index.load_all_fragments(max_pages=max_pages)
     content_chunks = []
     for start in range(0, fragments.size(0), batch_size):
@@ -486,6 +539,7 @@ def build_projector(config: dict, v3: FrozenV3):
             max_pages=int(config.get("projector_fit_max_pages", config["mapping_max_pages"])),
             batch_size=int(config.get("eval_batch_size", config["batch_size"])),
             op_dim=op_dim,
+            content_symbols=str(config["content_symbols"]),
         )
     if operation_space == "learned":
         if not 0 < op_dim:
@@ -1223,6 +1277,9 @@ def train(config: dict) -> Path:
     metrics_jsonl = run_dir / "metrics.jsonl"
 
     config = dict(config)
+    content_symbols = normalize_content_symbols(config.get("content_symbols"))
+    config["content_symbols"] = content_symbols
+    config["resolved_content_symbol_count"] = len(content_symbols)
     config.setdefault("triplet_self_recon_loss_weight", 0.0)
     config.setdefault("eval_image_triplets_per_pair", 1)
     triplet_self_recon_loss_weight = float(
@@ -1236,7 +1293,11 @@ def train(config: dict) -> Path:
     config["resolved_run_dir"] = str(run_dir)
     dump_yaml(config, run_dir / "config.yaml")
 
-    number_to_letter = make_number_letter_map(int(config["number_min"]), int(config["number_max"]))
+    number_to_letter = make_number_letter_map(
+        int(config["number_min"]),
+        int(config["number_max"]),
+        content_symbols=content_symbols,
+    )
     save_json({str(k): v for k, v in number_to_letter.items()}, run_dir / "number_letter_map.json")
     addition_supervision_mode = str(
         config.get("addition_supervision_mode", "perceptual_vq")
@@ -1251,6 +1312,22 @@ def train(config: dict) -> Path:
         )
 
     triplets = enumerate_int_triplets(int(config["number_min"]), int(config["number_max"]))
+    addition_manifest_path = config.get("addition_dataset_manifest")
+    if addition_manifest_path:
+        addition_manifest = validate_addition_dataset_manifest(
+            addition_manifest_path,
+            content_symbols=content_symbols,
+            triplets=triplets,
+            train_dir=resolve_path(config["letter_train_dir"]),
+            eval_dir=resolve_path(config["letter_eval_dir"]),
+        )
+        config["resolved_addition_dataset_manifest"] = addition_manifest["path"]
+        config["resolved_addition_dataset_manifest_sha256"] = addition_manifest["sha256"]
+        config["resolved_source_dataset_manifest"] = addition_manifest["source_manifest"]
+        config["resolved_source_dataset_manifest_sha256"] = addition_manifest[
+            "source_manifest_sha256"
+        ]
+        dump_yaml(config, run_dir / "config.yaml")
     triplet_split_mode = str(config.get("triplet_split_mode", "random"))
     if triplet_split_mode == "random":
         train_triplets, eval_triplets = split_triplets(
@@ -1326,7 +1403,7 @@ def train(config: dict) -> Path:
             letter_dir=resolve_path(config["letter_train_dir"]),
             batch_size=int(config["batch_size"]),
             fragment_len=int(config["fragment_len"]),
-            n_fragments=int(config.get("v3_n_fragments", 26)),
+            n_fragments=int(config.get("v3_n_fragments", len(content_symbols))),
             deterministic=False,
             sample_seed=int(config["seed"]),
             shuffle=True,
@@ -1336,6 +1413,7 @@ def train(config: dict) -> Path:
             record_order=page_record_order,
             generator=v3_stream_generator,
             persistent_workers=False if vvi_exact_workers else None,
+            content_symbols=content_symbols,
         )
         if train_input_mode == "v3_page_plus_triplet":
             addition_train_loader = make_triplet_loader(
@@ -1352,6 +1430,7 @@ def train(config: dict) -> Path:
                 prefetch_factor=dataloader_prefetch_factor,
                 generator=addition_train_generator,
                 persistent_workers=False if vvi_exact_workers else None,
+                content_symbols=content_symbols,
             )
     else:
         if addition_supervision_mode == "canonical_label_codes":
@@ -1376,6 +1455,7 @@ def train(config: dict) -> Path:
                 prefetch_factor=dataloader_prefetch_factor,
                 generator=addition_train_generator,
                 persistent_workers=False if vvi_exact_workers else None,
+                content_symbols=content_symbols,
             )
     train_eval_loader = None
     if addition_enabled:
@@ -1399,6 +1479,7 @@ def train(config: dict) -> Path:
                 num_workers=0,
                 generator=addition_eval_generator,
                 samples_per_triplet=eval_image_triplets_per_pair,
+                content_symbols=content_symbols,
             )
     train_v3_eval_loader = None
     eval_v3_page_loader = None
@@ -1408,7 +1489,7 @@ def train(config: dict) -> Path:
                 letter_dir=resolve_path(config["letter_train_dir"]),
                 batch_size=int(config.get("v3_eval_batch_size", config["batch_size"])),
                 fragment_len=int(config["fragment_len"]),
-                n_fragments=int(config.get("v3_n_fragments", 26)),
+                n_fragments=int(config.get("v3_n_fragments", len(content_symbols))),
                 deterministic=True,
                 sample_seed=int(config["seed"]) + 30000,
                 shuffle=False,
@@ -1416,12 +1497,13 @@ def train(config: dict) -> Path:
                 pin_memory=pin_memory,
                 record_order=page_record_order,
                 generator=diagnostic_generator,
+                content_symbols=content_symbols,
             )
         eval_v3_page_loader = make_v3_page_loader(
             letter_dir=resolve_path(config.get("letter_val_dir", config["letter_eval_dir"])),
             batch_size=int(config.get("v3_eval_batch_size", config["batch_size"])),
             fragment_len=int(config["fragment_len"]),
-            n_fragments=int(config.get("v3_n_fragments", 26)),
+            n_fragments=int(config.get("v3_n_fragments", len(content_symbols))),
             deterministic=True,
             sample_seed=int(config["seed"]) + 40000,
             shuffle=False,
@@ -1432,6 +1514,7 @@ def train(config: dict) -> Path:
                 None if loader_rng_mode == "vvi_exact" else diagnostic_generator
             ),
             persistent_workers=False if vvi_exact_workers else None,
+            content_symbols=content_symbols,
         )
     eval_loader = None
     if addition_enabled:
@@ -1455,6 +1538,7 @@ def train(config: dict) -> Path:
                 num_workers=0,
                 generator=addition_eval_generator,
                 samples_per_triplet=eval_image_triplets_per_pair,
+                content_symbols=content_symbols,
             )
 
     train_v3 = bool(config.get("train_v3", False))
@@ -1766,8 +1850,9 @@ def train(config: dict) -> Path:
             fragment_len=int(config["fragment_len"]),
             max_pages=v3_diag_max_pages,
             number_min=int(config.get("v3_diag_number_min", 0)),
-            number_max=int(config.get("v3_diag_number_max", 25)),
+            number_max=int(config.get("v3_diag_number_max", len(content_symbols) - 1)),
             number_to_letter=number_to_letter,
+            content_symbols=content_symbols,
             initial_codebook=initial_v3_codebook,
             reference_assignments=None,
             step=0,
@@ -2121,9 +2206,12 @@ def train(config: dict) -> Path:
             mapping_agreement_au = compare_code_majority_mappings(
                 fixed_mapping.get("code_to_label", {}),
                 mapping.get("code_to_label", {}),
-                label_max=20,
+                label_max=int(config["number_max"]),
             )
-            mlccr_metrics = majority_label_code_consistency_from_mapping(mapping)
+            mlccr_metrics = majority_label_code_consistency_from_mapping(
+                mapping,
+                label_counts=(int(config["number_max"]) + 1, len(content_symbols)),
+            )
             if run_v3_diagnostics:
                 v3_diag_payload = compute_v3_content_diagnostics(
                     v3_wrapper=v3,
@@ -2134,8 +2222,11 @@ def train(config: dict) -> Path:
                     fragment_len=int(config["fragment_len"]),
                     max_pages=v3_diag_max_pages,
                     number_min=int(config.get("v3_diag_number_min", 0)),
-                    number_max=int(config.get("v3_diag_number_max", 25)),
+                    number_max=int(
+                        config.get("v3_diag_number_max", len(content_symbols) - 1)
+                    ),
                     number_to_letter=number_to_letter,
+                    content_symbols=content_symbols,
                     initial_codebook=initial_v3_codebook,
                     reference_assignments=v3_assignment_reference,
                     step=step,
@@ -2171,6 +2262,7 @@ def train(config: dict) -> Path:
                 "triplet_self_recon_loss_weight": (
                     triplet_self_recon_loss_weight
                 ),
+                "number_count": int(config["number_max"]) + 1,
             }
             if not addition_enabled:
                 train_eval = empty_addition_eval()
@@ -2218,7 +2310,9 @@ def train(config: dict) -> Path:
             eval_v3_recon_eval = {"v3_recon_loss": None}
             train_v3_page_eval = None
             eval_v3_page_eval = None
-            if train_input_mode == "image":
+            if train_input_mode == "image" and bool(
+                config.get("eval_v3_reconstruction", True)
+            ):
                 train_v3_recon_eval = evaluate_v3_reconstruction(v3, train_eval_loader)
                 eval_v3_recon_eval = evaluate_v3_reconstruction(v3, eval_loader)
             elif train_input_mode in page_train_modes:
@@ -2461,6 +2555,8 @@ def train(config: dict) -> Path:
                 else f"{eval_v3_recon_eval['v3_recon_loss']:.6f}"
             )
             codebook_l2_text = "nan" if codebook_l2_after_step is None else f"{codebook_l2_after_step:.4f}"
+            mlccr_add = mlccr_metrics[f"mlccr_{int(config['number_max']) + 1}"]
+            mlccr_all = mlccr_metrics[f"mlccr_{len(content_symbols)}"]
             lmca_text = (
                 "nan"
                 if eval_label_majority_code_eval is None
@@ -2473,8 +2569,8 @@ def train(config: dict) -> Path:
                 f"eval_num_acc={eval_eval['number_accuracy']:.4f} "
                 f"eval_code_acc={eval_eval['code_accuracy']:.4f} "
                 f"lmca={lmca_text} "
-                f"mlccr21={mlccr_metrics['mlccr_21']:.4f} "
-                f"mlccr26={mlccr_metrics['mlccr_26']:.4f}"
+                f"mlccr_add={mlccr_add:.4f} "
+                f"mlccr_all={mlccr_all:.4f}"
                 f" pred_cb_update={int(pred_codebook_update_enabled)}"
                 f" cb_l2={codebook_l2_text}"
                 f"{diag_text}"

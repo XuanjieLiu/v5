@@ -262,11 +262,16 @@ def compute_v3_content_diagnostics(
     number_min: int,
     number_max: int,
     number_to_letter: Dict[int, str],
+    content_symbols: str | None = None,
     initial_codebook: torch.Tensor | None = None,
     reference_assignments: torch.Tensor | None = None,
     step: int | None = None,
 ) -> dict:
-    page_index = UppercasePageIndex(letter_dir, fragment_len=fragment_len)
+    page_index = UppercasePageIndex(
+        letter_dir,
+        fragment_len=fragment_len,
+        content_symbols=content_symbols,
+    )
     fragments, labels, styles, style_metadata = page_index.load_all_fragments_with_metadata(max_pages=max_pages)
 
     label_to_code_counts: NestedCounter = defaultdict(Counter)
@@ -306,16 +311,17 @@ def compute_v3_content_diagnostics(
             )
         assignment_agreement = float((assignments == reference).float().mean().item())
 
-    code_to_letter: Dict[str, str] = {}
+    code_to_symbol: Dict[str, str] = {}
     code_to_label: Dict[str, int] = {}
     code_counts: Dict[str, Dict[str, int]] = {}
     for atom_idx, label_counts in sorted(code_to_label_counts.items()):
         best_label = max(label_counts.items(), key=lambda item: item[1])[0]
         code_to_label[str(atom_idx)] = int(best_label)
-        code_to_letter[str(atom_idx)] = chr(ord("A") + int(best_label))
+        code_to_symbol[str(atom_idx)] = page_index.content_symbols[int(best_label)]
         code_counts[str(atom_idx)] = {str(k): int(v) for k, v in sorted(label_counts.items())}
     mapping = {
-        "code_to_letter": code_to_letter,
+        "code_to_symbol": code_to_symbol,
+        "code_to_letter": code_to_symbol,
         "code_to_label": code_to_label,
         "counts": code_counts,
         "max_pages": int(max_pages),
@@ -328,7 +334,7 @@ def compute_v3_content_diagnostics(
         number_max=number_max,
     )
     n_codes = int(v3_wrapper.model.vq.codebook.size(0))
-    n_labels = 26
+    n_labels = len(page_index.content_symbols)
     confusion = np.zeros((n_codes, n_labels), dtype=np.int64)
     for code, counts in code_to_label_counts.items():
         for label, count in counts.items():
