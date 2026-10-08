@@ -11,6 +11,25 @@ Config field definitions remain canonical in
 
 ## Inspect one config
 
+### projCodeRecon (frozen-V3 image input)
+
+```text
+frozen V3 encoder(x_a,x_b,x_c) -> raw z_a,z_b,z_c in R^512
+fixed random S[512,d]         -> z_a S,z_b S,z_c S
+frozen source atoms E[K,512]  -> projected atoms E S[K,d]
+nearest(E S, z_i S)           -> e_a,e_b,e_c in R^d
+MLP(concat(e_a,e_b))          -> pred_raw in R^d
+STE_nearest(E S,pred_raw)     -> pred_vq in R^d, original atom ID k
+L = MSE(pred_vq, stopgrad(e_c)) + .1 MSE(pred_raw, stopgrad(pred_vq))
+```
+
+Only the MLP learns. Both source codebook and projection stay exactly fixed.
+There is no source-VQ-before-projection shortcut, PCA, trainable projector,
+inverse projection, image loss, or 512D regression. For image examples only,
+retrieve `E[k]` and decode it with the target image's style. Mapping diagnostics
+and LMCA use the same projected VQ; a source mapping cannot be reused blindly.
+Initial HEX configs use `d=8`, MLP `512x2`, and `operation_space: fixed_random`.
+
 Print the exact active/inactive losses, data streams, model state, and gradient
 destinations for any config:
 

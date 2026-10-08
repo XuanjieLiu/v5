@@ -2,12 +2,31 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-09-24.
+Updated 2026-10-02.
 
 | Run ID | Job | Run name | Direction | Purpose |
 |---|---:|---|---|---|
-| `V5-HEX-REPO-PLUS-S0` | `206877` | `20260924-1231__hex_k16_repo_hardce_h2048x3_s0_20k` | HEX addition | Freeze REPO C512/K16 epoch-199 V3 and train a 2048x3 hard target-VQ-CE operator on all 136 ordered no-carry pairs. |
-| `V5-HEX-MEAN-PLUS-S0` | `206878` | `20260924-1231__hex_k16_repo_mean_hardce_h2048x3_s0_20k` | HEX addition | Matched operator run using page-mean C512/K16 epoch-49 V3; all settings except the V3 config/checkpoint are identical. |
+| HEX-PROJ64-REPO | 215217 | `20261002-1635__hex_k16_repo_projCodeRecon_d8_h512x2_bs64_drop_last_s0_20k` | RQ2 | Fresh 20k: fixed 64-example batches, discard shuffled tails, frozen REPO V3/S, d8/512x2 |
+| HEX-PROJ64-MEAN | 215218 | `20261002-1635__hex_k16_repo_mean_projCodeRecon_d8_h512x2_bs64_drop_last_s0_20k` | RQ2 | Matched REPO-MEAN batch64/drop-last repeat; unchanged codeRecon objective |
+
+Both jobs were submitted with `afterok:215215` (GPU smoke), each on `ws-ia`,
+1 RTX 5000 Ada GPU, 4 CPUs, 32GB RAM, 24h limit. Logs: each run's `train.log`
+and sibling `<run_name>.slurm.log`. Configuration names end in
+`projCodeRecon_d8_h512x2_20k_bs64_drop_last.yaml`. See
+[RQ2 protocol](directions/RQ2_ADDITION_OPERATOR.md#fixed-64-batch-follow-up-2026-10-02).
+
+Jobs `214998/214999` completed 20k and are archived; the checkpoint
+audit/cached-image overfit probes are engineering diagnostics, not additional
+formal experiments.
+
+Job `214743` completed the MEAN codeRecon 30k continuation; best/final
+accuracy `.845588/.794118`, archived. Both original arms passed 10-step GPU smoke
+plus optimizer/checkpoint resume, exact V3/S freeze assertions, and 85 tests.
+
+Initial submissions `212128/212129` failed before Python startup because direct
+sbatch execution changed the wrapper's script path. Replacement jobs
+`212132/212133` completed 20k and are archived. The continuation uses the
+repository wrapper through `--wrap` with an explicit project working directory.
 
 The oracle prerequisite `161053` passed its gate at step 6000 and is archived.
 The AOST continuation/dose batch and both mapping-corrected SRJ replications are

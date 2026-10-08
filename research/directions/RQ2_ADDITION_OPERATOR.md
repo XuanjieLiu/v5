@@ -18,7 +18,263 @@ prediction, or an alias-invariant objective?
   is substantially easier to learn than 128D nearest-VQ MSE+L1+commit. This is
   a source-teacher learnability result, not an adaptation-utility comparison.
 
+## HEX codeRecon Screen (2026-09-30)
+
+The repaired HEX V2 source supports perfect REPO hard-CE addition and near-perfect
+REPO-MEAN addition. This screen asks whether continuous content-code regression
+also works on those same frozen C512/K16 representations. Historical uppercase
+regression failures do not determine the outcome on the repaired HEX data.
+
+We call the existing Direct VQ-Plus content path **codeRecon**:
+
+```text
+x_a, x_b, x_c -> frozen V3 encoder/VQ -> e_a, e_b, e_c
+z_pred = plus_net(e_a, e_b)                    # 512D output
+q_pred = nearest_source_VQ(z_pred)            # hard forward, identity STE
+L = MSE(q_pred, stopgrad(e_c)) + 0.1 * MSE(z_pred, stopgrad(q_pred))
+```
+
+There is no image reconstruction objective, CE, L1, or symmetry. Images decoded
+for example grids are diagnostics only. Both arms use 2048x3 hidden layers,
+LR 1e-4, batch 128, seed 0, and 20k steps; all 136 ordered no-carry pairs are
+trained, with 16 fixed eval image triplets per pair. Plus-net is initialized
+from scratch and the entire source V3 remains frozen. The 512D output head is
+necessarily larger than hard-CE's 16D head; hidden-layer sizes are matched.
+
+- REPO: epoch-199 source, matched to `20260924-1231__hex_k16_repo_hardce_h2048x3_s0_20k`.
+- REPO-MEAN: epoch-49 source, matched to `20260924-1231__hex_k16_repo_mean_hardce_h2048x3_s0_20k`.
+
+Checkpoint selection minimizes the weighted MSE/commitment objective. Compare
+loss-selected best and latest number/exact-code accuracy, LMCA and MLCCR16 with
+the corresponding hard-CE run; do not compare CE and MSE loss magnitudes. The
+teacher gate remains number >= .60 and exact-code >= .50. Report distance from
+the matched hard-CE accuracy as well, because these HEX references are near 1.0.
+This frozen-V3 phase tests operator learnability and cannot improve V3 purity.
+
+Config files: `configs/hex_k16_repo_codeRecon_h2048x3_20k.yaml` and
+`configs/hex_k16_repo_mean_codeRecon_h2048x3_20k.yaml`. Jobs/run names are recorded
+in [ACTIVE_RUNS](../ACTIVE_RUNS.md) after the CUDA smoke passes.
+
+## HEX Acceptance And Continuation (2026-10-02)
+
+REPO codeRecon completed 20k: loss-selected best at step 19500 reaches
+number/exact-code/LMCA `1.0` on 136 ordered pairs (2176 image triplets).
+REPO-MEAN selected/latest step 20000 reaches `.588235` (80/136), despite its
+lowest evaluation loss `.459494` (MSE `.452402` + `.1 * .070915` commitment).
+Its step-19500 accuracy was `.713235`, so continuous loss improvement does not
+yet establish discrete arithmetic convergence. Job `214743` resumes MEAN with
+optimizer state from 20k to total 30k, retaining LR `1e-4` and all other settings.
+The original phase is preserved in `continuation_from_20000.json`,
+`config_step_20000.yaml`, and `train_to_20000.log` inside that run.
+
+Full-test representation evaluation of the MEAN hard-CE best (step 18500)
+gives Hungarian one-to-one `159994/160000 = .9999625`, with 10000 examples per
+symbol and all eight seen styles. All 16 codes are active; usage perplexity
+is `15.99999986`. Only symbols `5`, `6`, `e` have mismatches (1, 2, 3 samples).
+This measures the associated frozen REPO-MEAN epoch-49 V3, not the plus-net;
+it is an oracle assignment fitted on the evaluation count table, not an
+independently source-calibrated recognition score. The same frozen source is
+used for MEAN codeRecon. Near-perfect semantic separation therefore does not
+by itself guarantee that nearest-VQ regression learns the arithmetic operator.
+
+Evidence: [mapping statistics](../../experiment_records/key_runs/20260924-1231__hex_k16_repo_mean_hardce_h2048x3_s0_20k/v3_best_1_mapping_evaluation.json)
+and [per-symbol counts](../../experiment_records/key_runs/20260924-1231__hex_k16_repo_mean_hardce_h2048x3_s0_20k/v3_best_1_mapping.csv).
+The run's `vis/v3_best_1_hungarian.png` aligns columns by Hungarian assignment;
+`vis/v3_best_1_code_label.png` retains original atom order.
+
+Addition-only re-evaluation of MEAN hard-CE `best_1.pt` (step 18500) reproduces
+number/exact-code/LMCA `.992647`: 2160/2176 image triplets and 135/136 canonical
+pairs. The only failing ordered pair is `0 + 12 = 12` (HEX `0 + c = c`), whose
+16 image triplets predict 13 (`d`); reversed `12 + 0` succeeds. Evaluation CE
+is `.015668886`. Source mapping was re-estimated on the original 512 train
+pages, and eval reused the original seed and 16 images per pair. The run now
+has `best_1_evaluation.json`, `best_1_addition_matrices.json`, and best-specific
+heatmap/confusion/triplet plots tagged `best_1_step_18500`. Untagged historic
+plots must not be presented as this checkpoint's results.
+
+## projCodeRecon Acceptance And Diagnosis (2026-10-02)
+
+Both formal jobs finished 20k. Accuracy below means number/exact-code/LMCA;
+the three coincide in these evaluated checkpoints.
+
+| Source | Loss-selected best | Best accuracy | Final accuracy | Final eval loss |
+|---|---:|---:|---:|---:|
+| REPO | 19000 | 51/136 = `.3750` | 35/136 = `.2574` | `2.03822` |
+| REPO-MEAN | 20000 | 32/136 = `.2353` | `.2353` | `4.80053` |
+
+Loss does decline overall (`7.4755 -> 2.0382`, `13.6622 -> 4.8005`), but does
+not translate into a reliable discrete operator. This is not evidence that
+the task lacks a learnable solution or that the encoder's symbols collapsed.
+
+### Implementation Audit
+
+`scripts/diagnose_projected_coderecon.py` independently checks raw encoder
+projection, nearest projected atom assignments, and the prediction-gradient
+formula on the saved best models. Both projection buffers exactly equal their
+initialized S, including latest checkpoints (max drift 0). All V3 parameters
+remain non-trainable. All 85 unit tests pass on a SLURM compute node.
+
+For prediction `r`, nearest atom `q`, target atom `e_c`, and batch size B:
+
+```text
+L = mean((q - e_c)^2) + .1 mean((r - stopgrad(q))^2)
+STE gradient wrt r = 2/(B*d) * ((q - e_c) + .1*(r - q))
+```
+
+Actual autograd agrees within `2e-9`; nested STE does not double or sever the
+gradient. Train/eval/LMCA all use the projected dictionary. No implementation
+mismatch was found in those checked paths.
+
+There is a batching pitfall: 136 training entries with batch 128 and
+`drop_last=False` give `[128,8]` batches each epoch. Half the optimizer updates
+use just 8 examples, and all periodic 500-step training-loss records coincide
+with the small batch. Sampling remains uniform in expectation, but noise and
+per-update sample weights differ substantially. This was missed in the initial
+configuration review; future matched tests should use batch 136 or a constant-
+size sampler, not silently reinterpret existing runs as batch-128 training.
+
+### Representation And Geometry
+
+Balanced full seen-style test evaluation: 10000 pages, 160000 fragments,
+10000 examples per HEX symbol. Projected Hungarian one-to-one is `.9995875`
+(REPO) and `.9999625` (MEAN), with all 16 atoms active. The diagnostic's cached
+136 training triplets have 100% image-to-majority-code agreement in both arms.
+
+The first principal component explains **99.8879% / 99.9882%** of centered
+projected-codebook variance. This near-line geometry is inherited from source
+V3: its 512D codebook already has **99.8773% / 99.9863%** on the first PC.
+Random projection did not turn that structure into eight independent symbol
+coordinates. Along projected PC1 the REPO labels are:
+
+```text
+7, 2, 1, 3, 5, b, a, 8, 6, f, 4, 9, e, c, 0, d
+```
+
+The sign/order may reverse with PCA convention; it is not numerical order in
+either direction. One-to-one identification therefore does not imply a smooth
+arithmetic function in this input geometry. It does not preclude memorization.
+
+### Cached-Image Controls (Engineering Only)
+
+Each probe caches one actual source-training image triplet per relation, seed
+1401. Targets are observed VQ codes, never numeric labels. Both arms have 408
+cached fragments. Each condition trains from scratch for 5000 steps, AdamW LR
+`1e-4`, decay 0, hidden layers `512x2`, with fixed V3/S/codebook. Paired 8D-input
+conditions share initialization seed 7101 and, for tail batching, sample order.
+
+| Probe | REPO final exact-code | MEAN final exact-code |
+|---|---:|---:|
+| Quantized MSE+STE, batches 128/8, commit .1 | `.1765` | `.1838` |
+| Quantized MSE+STE, full 136, commit .1 | `.5956` | `.3897` |
+| Raw MSE, batches 128/8, commit .1 | `.2059` | `.1765` |
+| Raw MSE, full 136, commit .1 | `.6985` | `.4118` |
+| Quantized MSE+STE, full 136, no commit | `.3309` | `.1765` |
+| One-hot VQ-ID input, quantized MSE+STE, full 136, commit .1 | `1.0` | `1.0` |
+| One-hot VQ-ID input, raw MSE, full 136, commit .1 | `1.0` | `1.0` |
+
+The last two conditions change only the input representation/first-layer width
+to 16D VQ-ID one-hot; hidden sizes, output dimension 8, target/prediction codebook
+and commitment remain unchanged. Parameter count changes modestly (275464 to
+283656), so this is not an exact parameter-count ablation. One-hot IDs are
+encoder outputs, not digit labels. STE reaches the first checked perfect score
+at step 750 in both; raw MSE at 750/1000. Both stay perfect through step 5000.
+These are training-set feasibility probes, not new held-out scientific claims,
+multi-seed evidence, or an exact reproduction of stochastic image training.
+
+Simply deleting commitment is not supported: raw MSE grows to about
+`1290/18986`. At the formal best checkpoints its weighted gradient norm on
+incorrect pairs is only `4.79%/2.31%` of the prediction-gradient norm (although
+directions often conflict). Therefore do not blame commitment weight alone.
+
+### Next Decision
+
+1. Correct the batch schedule first. The user-selected formal follow-up uses
+   fixed batches of 64 with shuffled `drop_last=True` (registered below),
+   retaining the same evaluation set and loss-based selection. Full-table 136
+   remains an alternative, not the setting of this follow-up.
+2. Treat fixed VQ codes as categorical symbols for the next input-conditioning
+   control: one-hot VQ IDs or differentiable codebook-distance/RBF features.
+   Keep the output as 8D content followed by the same nearest projected VQ.
+   A raw-target MSE or raw+quantized MSE arm is useful, but changing loss alone
+   was not sufficient in the 5k diagnostics above.
+3. Do not enlarge the MLP, prolong the failed runs, or remove commitment first.
+   The existing hidden capacity can solve the cached table rapidly when the
+   inputs are well conditioned.
+
+Hard one-hot input has no encoder gradient through its integer index; it is
+appropriate for this frozen-V3 feasibility test but is not a drop-in solution
+for later joint encoder training. A subsequent joint version needs an explicit
+differentiable input surrogate and its own gradient-boundary tests. Also avoid
+blindly whitening raw encoder vectors before VQ: it changes assignments and
+can amplify noise in tiny-variance directions. No further formal runs were
+submitted during this acceptance.
+
+Raw diagnostic outputs are retained under each run's `optimization_diagnostic/`
+and copied into its lightweight `experiment_records/key_runs/` record.
+
+### Fixed-64-Batch Follow-up (2026-10-02)
+
+Hypothesis: removing the 8-example tail updates improves optimization stability
+without changing the projected code geometry or code-distance objective. Run
+both REPO and REPO-MEAN from scratch for 20k steps; not a continuation or a
+one-hot/raw-MSE intervention. Configs:
+
+- [REPO batch64](../../configs/hex_k16_repo_projCodeRecon_d8_h512x2_20k_bs64_drop_last.yaml)
+- [MEAN batch64](../../configs/hex_k16_repo_mean_projCodeRecon_d8_h512x2_20k_bs64_drop_last.yaml)
+
+Only training batch size (128 -> 64), `train_triplet_drop_last: true`, and run
+names differ from the original configs. All 136 ordered pairs remain eligible;
+each freshly shuffled epoch yields 64 + 64 samples and skips its last 8. Thus
+20k steps process 1.28M triplets versus 1.36M in the old 128/8 schedule. This
+compares batch size and removal of small-tail updates, not equal image budgets.
+V3/S/codebook frozen, projection seed 0, MLP512x2, LR1e-4, MSE+STE plus .1
+commitment unchanged. Evaluation retains all 2176 deterministic image triplets
+(16 per pair), every 500 steps; visual examples every 2000 and at selected best.
+
+Acceptance: every optimization batch must be 64; V3/S must remain unchanged;
+report loss-selected best and final number/exact-code/LMCA, MSE and commitment
+against the archived 128/8 runs. Compare loss trajectories, not only a peak
+accuracy. There is no claim of improvement until formal results are complete.
+Job IDs and run directories are tracked in [Active Runs](../ACTIVE_RUNS.md).
+
 ## Evidence
+
+### projCodeRecon: Frozen Random Projection (2026-10-02)
+
+MEAN codeRecon finished the registered 30k continuation: best/peak step 28000
+number/exact-code/LMCA `.845588` (115/136), eval loss `.205505`; final 30k
+`.794118` (108/136), loss `.238221`. This is better than the 20k selected
+`.588235`, but still far below matched hard-CE `.992647`. REPO codeRecon's
+selected result remains `1.0`. There is no further continuation in this batch.
+
+Hypothesis: 8D random-projected codebook geometry permits code reconstruction
+with a small `512x2` MLP, particularly on REPO-MEAN. New method **projCodeRecon**:
+
+```text
+S[512,8] ~ Gaussian(0, variance=1/512), fixed; E8 = E512 @ S
+z_i = frozen_encoder(x_i); k_i = argmin_k ||z_i @ S - E8[k]||^2
+e_i = E8[k_i], for i in {a,b,c}
+raw = MLP_512x2(concat(e_a,e_b))
+pred = STE_nearest(E8,raw)
+loss = MSE(pred, stopgrad(e_c)) + .1 MSE(raw, stopgrad(pred))
+```
+
+S and all V3 weights/codebook remain frozen; only the MLP trains (275464
+parameters). S is saved with the addition model, not re-fitted at eval. This
+uses raw encoder outputs projected **before** image VQ, not projected 512D
+nearest-code assignments. Mapping, LMCA and image accuracy therefore use the
+projected dictionary consistently. Decode examples by original atom ID, not
+by a pseudoinverse of S. No reconstruction, CE, L1, or symmetry loss.
+
+Two source checkpoints are unchanged: REPO epoch 199 and REPO-MEAN epoch 49.
+Both runs use projection seed 0, training seed 0, LR `1e-4`, batch 128, 20k
+steps, all 136 ordered pairs, and 16 eval image triplets per pair. Eval every
+500 steps; examples/confusion every 2000 plus loss-selected best. Only latest
+and best_1 checkpoints are retained. This changes both geometry and network
+capacity; a gain cannot be attributed to dimensionality alone without another
+capacity-matched control. Report projected mapping health as well as best/final
+addition accuracy, LMCA, MSE and commitment. Projection seeds are not tuned on
+eval accuracy. Configs are `hex_k16_{repo,repo_mean}_projCodeRecon_d8_h512x2_20k.yaml`.
 
 | Branch | Formal evidence | State |
 |---|---|---|

@@ -1,0 +1,222 @@
+{
+  "kind": "engineering input-conditioning control; encoder VQ IDs, never image labels, are one-hot inputs",
+  "source_centered_singular_values": [
+    277.9964294433594,
+    3.227076768875122,
+    0.31611600518226624,
+    0.23889219760894775,
+    0.038475461304187775,
+    0.029798775911331177,
+    0.01287983637303114,
+    0.005149147007614374,
+    0.003740758402273059,
+    0.002196734072640538,
+    0.001701145083643496,
+    0.0010319025022909045,
+    0.00040479371091350913,
+    0.00023835945466998965,
+    5.9123587561771274e-05,
+    7.474241101590451e-06
+  ],
+  "source_first_pc_variance_fraction": 0.9998632669448853,
+  "projected_first_pc_variance_fraction": 0.9998818635940552,
+  "projected_pc1_symbol_order": [
+    "3",
+    "5",
+    "2",
+    "1",
+    "7",
+    "a",
+    "b",
+    "8",
+    "f",
+    "6",
+    "4",
+    "9",
+    "e",
+    "d",
+    "0",
+    "c"
+  ],
+  "cached_triplet_count": 136,
+  "probes": {
+    "raw_onehot": {
+      "first_perfect_checked_step": 1000,
+      "history": [
+        {
+          "step": 1,
+          "accuracy": 0.0882352963089943
+        },
+        {
+          "step": 250,
+          "accuracy": 0.05882352963089943
+        },
+        {
+          "step": 500,
+          "accuracy": 0.45588234066963196
+        },
+        {
+          "step": 750,
+          "accuracy": 0.9926470518112183
+        },
+        {
+          "step": 1000,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1250,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1500,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 2000,
+          "accuracy": 1.0
+        },
+        {
+          "step": 2250,
+          "accuracy": 1.0
+        },
+        {
+          "step": 2500,
+          "accuracy": 1.0
+        },
+        {
+          "step": 2750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 3000,
+          "accuracy": 1.0
+        },
+        {
+          "step": 3250,
+          "accuracy": 1.0
+        },
+        {
+          "step": 3500,
+          "accuracy": 1.0
+        },
+        {
+          "step": 3750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 4000,
+          "accuracy": 1.0
+        },
+        {
+          "step": 4250,
+          "accuracy": 1.0
+        },
+        {
+          "step": 4500,
+          "accuracy": 1.0
+        },
+        {
+          "step": 4750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 5000,
+          "accuracy": 1.0
+        }
+      ]
+    },
+    "ste_onehot": {
+      "first_perfect_checked_step": 750,
+      "history": [
+        {
+          "step": 1,
+          "accuracy": 0.0882352963089943
+        },
+        {
+          "step": 250,
+          "accuracy": 0.05882352963089943
+        },
+        {
+          "step": 500,
+          "accuracy": 0.6617646813392639
+        },
+        {
+          "step": 750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1000,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1250,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1500,
+          "accuracy": 1.0
+        },
+        {
+          "step": 1750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 2000,
+          "accuracy": 1.0
+        },
+        {
+          "step": 2250,
+          "accuracy": 1.0
+        },
+        {
+          "step": 2500,
+          "accuracy": 1.0
+        },
+        {
+          "step": 2750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 3000,
+          "accuracy": 1.0
+        },
+        {
+          "step": 3250,
+          "accuracy": 1.0
+        },
+        {
+          "step": 3500,
+          "accuracy": 1.0
+        },
+        {
+          "step": 3750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 4000,
+          "accuracy": 1.0
+        },
+        {
+          "step": 4250,
+          "accuracy": 1.0
+        },
+        {
+          "step": 4500,
+          "accuracy": 1.0
+        },
+        {
+          "step": 4750,
+          "accuracy": 1.0
+        },
+        {
+          "step": 5000,
+          "accuracy": 1.0
+        }
+      ]
+    }
+  }
+}

@@ -11,7 +11,18 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 
-from .data import V3PageDataset, enumerate_int_triplets, iter_batches_forever, make_v3_page_loader
+from .adaptation_visuals import (
+    adaptation_visual_tag,
+    should_write_periodic_visual,
+    write_adaptation_visual_bundle,
+)
+from .data import (
+    V3PageDataset,
+    enumerate_int_triplets,
+    iter_batches_forever,
+    make_v3_page_loader,
+    normalize_content_symbols,
+)
 from .eval import (
     compare_code_majority_mappings,
     estimate_codebook_mapping,
@@ -274,14 +285,17 @@ def make_limited_page_loader(
     *,
     batch_size: int,
     fragment_len: int,
+    n_fragments: int = 26,
+    content_symbols: str | None = None,
     max_pages: int = 0,
 ) -> DataLoader:
     dataset = V3PageDataset(
         resolve_path(letter_dir),
         fragment_len=fragment_len,
-        n_fragments=26,
+        n_fragments=n_fragments,
         deterministic=True,
         sample_seed=0,
+        content_symbols=content_symbols,
     )
     selected = dataset
     if int(max_pages) > 0:
@@ -379,26 +393,37 @@ def evaluate_content_recognition(
     *,
     batch_size: int,
     fragment_len: int,
+    content_symbols: str | None = None,
+    operation_label_count: int = 21,
     max_pages: int = 0,
     fixed_code_to_label: dict[int, int] | None = None,
 ) -> dict:
     was_training = v3.model.training
     v3.model.eval()
+    symbols = normalize_content_symbols(content_symbols)
+    label_count = len(symbols)
+    operation_label_count = int(operation_label_count)
+    if not 1 <= operation_label_count <= label_count:
+        raise ValueError(
+            "operation_label_count must be within the configured content symbols."
+        )
     loader = make_limited_page_loader(
         letter_dir,
         batch_size=batch_size,
         fragment_len=fragment_len,
+        n_fragments=label_count,
+        content_symbols=symbols,
         max_pages=max_pages,
     )
     n_codes = int(v3.model.vq.codebook.size(0))
-    confusion = torch.zeros(26, 26, dtype=torch.long)
-    fixed_confusion = torch.zeros(26, 26, dtype=torch.long)
-    code_label_counts = torch.zeros(n_codes, 26, dtype=torch.long)
+    confusion = torch.zeros(label_count, label_count, dtype=torch.long)
+    fixed_confusion = torch.zeros(label_count, label_count, dtype=torch.long)
+    code_label_counts = torch.zeros(n_codes, label_count, dtype=torch.long)
     code_counts = torch.zeros(n_codes, dtype=torch.long)
     per_style: dict[str, dict[str, int]] = {}
     page_records: list[dict] = []
-    au_total = au_correct = az_total = az_correct = unknown = 0
-    fixed_au_correct = fixed_az_correct = fixed_unknown = 0
+    operation_total = operation_correct = all_total = all_correct = unknown = 0
+    fixed_operation_correct = fixed_all_correct = fixed_unknown = 0
     fixed_mapping = (
         current_code_to_label
         if fixed_code_to_label is None
@@ -421,32 +446,36 @@ def evaluate_content_recognition(
             dtype=torch.long,
         )
         valid = predictions >= 0
-        au = labels <= 20
-        au_total += int(au.sum().item())
-        au_correct += int(((predictions == labels) & au).sum().item())
-        az_total += int(labels.numel())
-        az_correct += int((predictions == labels).sum().item())
+        operation_mask = labels < operation_label_count
+        operation_total += int(operation_mask.sum().item())
+        operation_correct += int(
+            ((predictions == labels) & operation_mask).sum().item()
+        )
+        all_total += int(labels.numel())
+        all_correct += int((predictions == labels).sum().item())
         unknown += int((~valid).sum().item())
         fixed_valid = fixed_predictions >= 0
-        fixed_au_correct += int(((fixed_predictions == labels) & au).sum().item())
-        fixed_az_correct += int((fixed_predictions == labels).sum().item())
+        fixed_operation_correct += int(
+            ((fixed_predictions == labels) & operation_mask).sum().item()
+        )
+        fixed_all_correct += int((fixed_predictions == labels).sum().item())
         fixed_unknown += int((~fixed_valid).sum().item())
         labels_by_page = labels.reshape(images.size(0), -1)
         predictions_by_page = predictions.reshape(images.size(0), -1)
         for page_idx, page_path in enumerate(batch["page_path"]):
             page_labels = labels_by_page[page_idx]
             page_predictions = predictions_by_page[page_idx]
-            page_au = page_labels <= 20
+            page_operation = page_labels < operation_label_count
             page_records.append(
                 {
                     "page_path": str(page_path),
                     "style": str(batch["style_name"][page_idx]),
-                    "au_correct": int(
-                        ((page_predictions == page_labels) & page_au).sum().item()
+                    "operation_correct": int(
+                        ((page_predictions == page_labels) & page_operation).sum().item()
                     ),
-                    "au_total": int(page_au.sum().item()),
-                    "az_correct": int((page_predictions == page_labels).sum().item()),
-                    "az_total": int(page_labels.numel()),
+                    "operation_total": int(page_operation.sum().item()),
+                    "all_correct": int((page_predictions == page_labels).sum().item()),
+                    "all_total": int(page_labels.numel()),
                 }
             )
         for code, label in zip(indices.tolist(), labels.tolist()):
@@ -458,23 +487,32 @@ def evaluate_content_recognition(
             style_name = idx_to_style[int(style_idx)]
             row = per_style.setdefault(
                 style_name,
-                {"au_correct": 0, "au_total": 0, "az_correct": 0, "az_total": 0},
+                {
+                    "operation_correct": 0,
+                    "operation_total": 0,
+                    "all_correct": 0,
+                    "all_total": 0,
+                },
             )
-            row["az_total"] += 1
-            row["az_correct"] += int(prediction == label)
-            if label <= 20:
-                row["au_total"] += 1
-                row["au_correct"] += int(prediction == label)
-            if 0 <= prediction < 26:
+            row["all_total"] += 1
+            row["all_correct"] += int(prediction == label)
+            if label < operation_label_count:
+                row["operation_total"] += 1
+                row["operation_correct"] += int(prediction == label)
+            if 0 <= prediction < label_count:
                 confusion[int(label), int(prediction)] += 1
         for label, prediction in zip(labels.tolist(), fixed_predictions.tolist()):
-            if 0 <= prediction < 26:
+            if 0 <= prediction < label_count:
                 fixed_confusion[int(label), int(prediction)] += 1
 
     total = int(code_counts.sum().item())
     probabilities = code_counts.float() / max(total, 1)
     nonzero = probabilities > 0
-    perplexity = float(torch.exp(-(probabilities[nonzero] * probabilities[nonzero].log()).sum()).item())
+    perplexity = float(
+        torch.exp(
+            -(probabilities[nonzero] * probabilities[nonzero].log()).sum()
+        ).item()
+    )
     try:
         from scipy.optimize import linear_sum_assignment
 
@@ -486,8 +524,11 @@ def evaluate_content_recognition(
     per_style_metrics = {
         style: {
             **counts,
-            "au_accuracy": counts["au_correct"] / max(counts["au_total"], 1),
-            "az_accuracy": counts["az_correct"] / max(counts["az_total"], 1),
+            "operation_accuracy": counts["operation_correct"]
+            / max(counts["operation_total"], 1),
+            "all_accuracy": counts["all_correct"] / max(counts["all_total"], 1),
+            "au_accuracy": counts["operation_correct"] / max(counts["operation_total"], 1),
+            "az_accuracy": counts["all_correct"] / max(counts["all_total"], 1),
         }
         for style, counts in sorted(per_style.items())
     }
@@ -498,7 +539,7 @@ def evaluate_content_recognition(
     }
     local_label_to_code = {
         int(label): int(code_label_counts[:, label].argmax().item())
-        for label in range(26)
+        for label in range(label_count)
         if int(code_label_counts[:, label].sum().item()) > 0
     }
     local_vs_current = compare_code_majority_mappings(
@@ -507,23 +548,36 @@ def evaluate_content_recognition(
     local_vs_fixed = compare_code_majority_mappings(
         fixed_mapping, local_code_to_label
     )
+    operation_accuracy = operation_correct / max(operation_total, 1)
+    all_accuracy = all_correct / max(all_total, 1)
+    fixed_operation_accuracy = fixed_operation_correct / max(operation_total, 1)
+    fixed_all_accuracy = fixed_all_correct / max(all_total, 1)
     result = {
-        "au_accuracy": au_correct / max(au_total, 1),
-        "az_accuracy": az_correct / max(az_total, 1),
-        "fixed_au_accuracy": fixed_au_correct / max(au_total, 1),
-        "fixed_az_accuracy": fixed_az_correct / max(az_total, 1),
-        "au_correct": au_correct,
-        "au_total": au_total,
-        "az_correct": az_correct,
-        "az_total": az_total,
+        "operation_accuracy": operation_accuracy,
+        "all_accuracy": all_accuracy,
+        "fixed_operation_accuracy": fixed_operation_accuracy,
+        "fixed_all_accuracy": fixed_all_accuracy,
+        # Legacy aliases keep old AGUSA runs and plotting tools readable.
+        "au_accuracy": operation_accuracy,
+        "az_accuracy": all_accuracy,
+        "fixed_au_accuracy": fixed_operation_accuracy,
+        "fixed_az_accuracy": fixed_all_accuracy,
+        "operation_correct": operation_correct,
+        "operation_total": operation_total,
+        "all_correct": all_correct,
+        "all_total": all_total,
+        "au_correct": operation_correct,
+        "au_total": operation_total,
+        "az_correct": all_correct,
+        "az_total": all_total,
         "unknown_prediction_count": unknown,
         "fixed_unknown_prediction_count": fixed_unknown,
+        "content_symbols": symbols,
+        "operation_label_count": operation_label_count,
         "active_codes": int((code_counts > 0).sum().item()),
         "usage_perplexity": perplexity,
         "oracle_one_to_one_accuracy": oracle_accuracy,
-        "local_majority_vs_current_source_agreement": local_vs_current[
-            "agreement"
-        ],
+        "local_majority_vs_current_source_agreement": local_vs_current["agreement"],
         "local_majority_vs_fixed_source_agreement": local_vs_fixed["agreement"],
         "local_majority_compared_code_count": local_vs_current[
             "compared_code_count"
@@ -714,8 +768,8 @@ def evaluate_adaptation_objective(
                         triplet_recon = triplet_self_reconstruction_loss(
                             v3,
                             gathered_content,
-                            gathered_styles,
-                            gathered_images,
+                            gathered_styles.reshape(-1, 3, emb_s.size(-1)),
+                            gathered_images.reshape(-1, 3, *images.shape[2:]),
                         )
                     triplet_recon_total += float(triplet_recon.item()) * batch_count
                     triplet_recon_count += batch_count
@@ -733,9 +787,13 @@ def evaluate_adaptation_objective(
         triplets=triplets,
         label_to_code=label_to_majority_code,
     )
+    loader_dataset = loader.dataset.dataset if isinstance(loader.dataset, Subset) else loader.dataset
+    all_label_count = len(loader_dataset.content_symbols)
+    operation_label_count = int(triplets.max().item()) + 1
     mlccr_metrics = majority_label_code_consistency_metrics(
         label_to_code=label_to_majority_code,
         code_to_label=current_code_to_label,
+        label_counts=(operation_label_count, all_label_count),
     )
     v3.model.train(was_v3_training)
     addition_model.train(was_plus_training)
@@ -788,20 +846,31 @@ def evaluate_adaptation_objective(
     }
 
 
-def write_confusion(path: Path, confusion: list[list[int]], title: str) -> None:
+def write_confusion(
+    path: Path,
+    confusion: list[list[int]],
+    title: str,
+    content_symbols: str | None = None,
+) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    symbols = normalize_content_symbols(content_symbols)
     matrix = np.asarray(confusion)
+    if matrix.shape != (len(symbols), len(symbols)):
+        raise ValueError(
+            f"Confusion shape {matrix.shape} does not match {len(symbols)} symbols."
+        )
+    matching_rate = float(np.trace(matrix) / max(int(matrix.sum()), 1))
     fig, ax = plt.subplots(figsize=(8, 7))
     image = ax.imshow(matrix, cmap="Blues", interpolation="nearest")
-    ax.set_title(title)
-    ax.set_xlabel("Predicted letter")
-    ax.set_ylabel("True letter")
-    ax.set_xticks(range(26), [chr(ord("A") + i) for i in range(26)], fontsize=7)
-    ax.set_yticks(range(26), [chr(ord("A") + i) for i in range(26)], fontsize=7)
+    ax.set_title(f"{title}\nmatching rate={matching_rate:.4f}")
+    ax.set_xlabel("Predicted symbol")
+    ax.set_ylabel("True symbol")
+    ax.set_xticks(range(len(symbols)), list(symbols), fontsize=7)
+    ax.set_yticks(range(len(symbols)), list(symbols), fontsize=7)
     fig.colorbar(image, ax=ax, fraction=0.046, pad=0.04)
     fig.tight_layout()
     fig.savefig(path, dpi=180)
@@ -877,30 +946,51 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
     axes[0].set_title("Label-free validation objective")
     axes[0].legend(fontsize=8)
 
-    axes[1].plot(steps, values("val_au_accuracy"), label="A-U current map")
-    axes[1].plot(steps, values("val_az_accuracy"), label="A-Z current map")
+    operation_series = values("val_operation_accuracy")
+    if not has_finite(operation_series):
+        operation_series = values("val_au_accuracy")
+    all_series = values("val_all_accuracy")
+    if not has_finite(all_series):
+        all_series = values("val_az_accuracy")
+    fixed_operation_series = values("val_fixed_operation_accuracy")
+    if not has_finite(fixed_operation_series):
+        fixed_operation_series = values("val_fixed_au_accuracy")
+    axes[1].plot(steps, operation_series, label="operation-domain current map")
+    if not same_finite_values(operation_series, all_series):
+        axes[1].plot(steps, all_series, label="all-symbol current map")
     axes[1].plot(
         steps,
-        values("val_fixed_au_accuracy"),
+        fixed_operation_series,
         linestyle="--",
-        label="A-U fixed map",
+        label="operation-domain run-start map",
     )
     axes[1].set_title("OOD recognition")
     axes[1].set_ylim(0.0, 1.02)
     axes[1].legend(fontsize=8)
 
     source_recognition_plotted = False
-    source_recognition_series = [
-        ("source_val_au_accuracy", "source A-U current map", "-"),
-        ("source_val_az_accuracy", "source A-Z current map", "-"),
-        ("source_val_fixed_au_accuracy", "source A-U run-start map", "--"),
-        ("source_val_fixed_az_accuracy", "source A-Z run-start map", "--"),
-    ]
-    for key, label, linestyle in source_recognition_series:
-        series = values(key)
-        if not has_finite(series):
-            continue
-        axes[2].plot(steps, series, label=label, linestyle=linestyle)
+    source_operation = values("source_val_operation_accuracy")
+    if not has_finite(source_operation):
+        source_operation = values("source_val_au_accuracy")
+    source_all = values("source_val_all_accuracy")
+    if not has_finite(source_all):
+        source_all = values("source_val_az_accuracy")
+    source_fixed = values("source_val_fixed_operation_accuracy")
+    if not has_finite(source_fixed):
+        source_fixed = values("source_val_fixed_au_accuracy")
+    if has_finite(source_operation):
+        axes[2].plot(steps, source_operation, label="source operation current map")
+        source_recognition_plotted = True
+    if has_finite(source_all) and not same_finite_values(source_operation, source_all):
+        axes[2].plot(steps, source_all, label="source all-symbol current map")
+        source_recognition_plotted = True
+    if has_finite(source_fixed):
+        axes[2].plot(
+            steps,
+            source_fixed,
+            label="source operation run-start map",
+            linestyle="--",
+        )
         source_recognition_plotted = True
     if source_recognition_plotted:
         axes[2].set_title("Seen-source recognition reference")
@@ -1031,8 +1121,8 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
 
     source_semantic_series = [
         ("source_val_oracle_one_to_one_accuracy", "Hungarian accuracy (fragments)"),
-        ("mlccr_21", "MLCCR A-U"),
-        ("mlccr_26", "MLCCR A-Z"),
+        ("mlccr_operation", "MLCCR operation domain"),
+        ("mlccr_all", "MLCCR all symbols"),
     ]
     source_semantic_plotted = False
     for key, label in source_semantic_series:
@@ -1059,6 +1149,12 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
 
 def _flatten_content(prefix: str, payload: dict) -> dict:
     return {
+        f"{prefix}_operation_accuracy": payload["operation_accuracy"],
+        f"{prefix}_all_accuracy": payload["all_accuracy"],
+        f"{prefix}_fixed_operation_accuracy": payload[
+            "fixed_operation_accuracy"
+        ],
+        f"{prefix}_fixed_all_accuracy": payload["fixed_all_accuracy"],
         f"{prefix}_au_accuracy": payload["au_accuracy"],
         f"{prefix}_az_accuracy": payload["az_accuracy"],
         f"{prefix}_fixed_au_accuracy": payload["fixed_au_accuracy"],
@@ -1095,6 +1191,7 @@ def estimate_adaptation_source_mapping(v3: FrozenV3, config: dict) -> dict:
         batch_size=int(config.get("mapping_batch_size", 128)),
         fragment_len=int(config["fragment_len"]),
         max_pages=int(config["mapping_max_pages"]),
+        content_symbols=config.get("content_symbols"),
     )
 
 
@@ -1105,6 +1202,31 @@ def mapping_to_int_labels(mapping: dict) -> dict[int, int]:
     }
 
 
+def _mlccr_fields(
+    metrics: dict,
+    operation_label_count: int,
+    all_label_count: int,
+) -> dict:
+    result = {
+        key: value for key, value in metrics.items() if key.startswith("mlccr_")
+    }
+    operation_prefix = f"mlccr_{operation_label_count}"
+    all_prefix = f"mlccr_{all_label_count}"
+    result["mlccr_operation"] = metrics[operation_prefix]
+    result["mlccr_all"] = metrics[all_prefix]
+    for suffix in (
+        "healthy_label_count",
+        "label_count",
+        "missing_majority_code_count",
+        "roundtrip_mismatch_count",
+    ):
+        result[f"mlccr_operation_{suffix}"] = metrics[
+            f"{operation_prefix}_{suffix}"
+        ]
+        result[f"mlccr_all_{suffix}"] = metrics[f"{all_prefix}_{suffix}"]
+    return result
+
+
 def adapt(config: dict) -> Path:
     config = dict(config)
     config.setdefault("adaptation_prediction_loss", "embedding_distance")
@@ -1113,6 +1235,25 @@ def adapt(config: dict) -> Path:
     config.setdefault("predicted_image_recon_loss_weight", 0.0)
     config.setdefault("triplet_self_recon_loss_weight", 0.0)
     config.setdefault("triplet_v3_structure_loss_weight", 0.0)
+    config.setdefault("adaptation_visual_enabled", True)
+    config.setdefault("adaptation_visual_interval", 2000)
+    config.setdefault("adaptation_visual_num_addition_examples", 8)
+    config.setdefault("adaptation_visual_max_styles", 8)
+    config.setdefault("adaptation_visual_sample_seed", 20260924)
+    content_symbols = normalize_content_symbols(config.get("content_symbols"))
+    number_min = int(config.get("number_min", 0))
+    number_max = int(config.get("number_max", 20))
+    if number_min != 0 or not 0 <= number_max < len(content_symbols):
+        raise ValueError("Adaptation requires number_min=0 and number_max within content_symbols.")
+    operation_label_count = number_max + 1
+    all_label_count = len(content_symbols)
+    n_fragments = int(config.get("v3_n_fragments", all_label_count))
+    if n_fragments != all_label_count:
+        raise ValueError("Adaptation page batches must contain every configured content symbol.")
+    config["content_symbols"] = content_symbols
+    config["number_min"] = number_min
+    config["number_max"] = number_max
+    config["v3_n_fragments"] = n_fragments
     for key in (
         "ood_self_recon_loss_weight",
         "predicted_image_recon_loss_weight",
@@ -1121,6 +1262,12 @@ def adapt(config: dict) -> Path:
     ):
         if float(config[key]) < 0.0:
             raise ValueError(f"{key} must be non-negative.")
+    if int(config["adaptation_visual_interval"]) < 0:
+        raise ValueError("adaptation_visual_interval must be non-negative.")
+    if int(config["adaptation_visual_num_addition_examples"]) <= 0:
+        raise ValueError("adaptation_visual_num_addition_examples must be positive.")
+    if int(config["adaptation_visual_max_styles"]) <= 0:
+        raise ValueError("adaptation_visual_max_styles must be positive.")
     setup_seed(int(config["seed"]))
     device = choose_device(str(config.get("device", "cuda")))
     mode = str(config["adaptation_mode"])
@@ -1244,13 +1391,13 @@ def adapt(config: dict) -> Path:
         teacher_code_accuracy = teacher_metadata["eval_code_accuracy"]
         if teacher_number_accuracy is None or teacher_code_accuracy is None:
             raise RuntimeError("Teacher checkpoint does not contain evaluation accuracy metrics.")
-        number_min = float(config.get("teacher_number_accuracy_min", 0.60))
-        code_min = float(config.get("teacher_code_accuracy_min", 0.50))
-        if float(teacher_number_accuracy) < number_min or float(teacher_code_accuracy) < code_min:
+        teacher_number_min = float(config.get("teacher_number_accuracy_min", 0.60))
+        teacher_code_min = float(config.get("teacher_code_accuracy_min", 0.50))
+        if float(teacher_number_accuracy) < teacher_number_min or float(teacher_code_accuracy) < teacher_code_min:
             raise RuntimeError(
                 "Teacher gate failed: "
-                f"number_accuracy={float(teacher_number_accuracy):.4f} < {number_min:.4f} or "
-                f"code_accuracy={float(teacher_code_accuracy):.4f} < {code_min:.4f}."
+                f"number_accuracy={float(teacher_number_accuracy):.4f} < {teacher_number_min:.4f} or "
+                f"code_accuracy={float(teacher_code_accuracy):.4f} < {teacher_code_min:.4f}."
             )
     config.update(
         {
@@ -1284,12 +1431,14 @@ def adapt(config: dict) -> Path:
     current_source_label_to_code = dict(fixed_source_label_to_code)
 
     triplets = torch.tensor(
-        enumerate_int_triplets(0, 20), dtype=torch.long, device=device
+        enumerate_int_triplets(number_min, number_max), dtype=torch.long, device=device
     )
     val_loader = make_limited_page_loader(
         config["ood_val_dir"],
         batch_size=int(config["eval_page_batch_size"]),
         fragment_len=int(config["fragment_len"]),
+        n_fragments=n_fragments,
+        content_symbols=content_symbols,
         max_pages=int(config.get("val_max_pages", 0)),
     )
 
@@ -1297,6 +1446,8 @@ def adapt(config: dict) -> Path:
         "fixed_code_to_label": fixed_source_code_to_label,
         "batch_size": int(config["eval_batch_size"]),
         "fragment_len": int(config["fragment_len"]),
+        "content_symbols": content_symbols,
+        "operation_label_count": operation_label_count,
     }
     v3_loss_fn = (
         build_v3_loss(v3)
@@ -1368,12 +1519,25 @@ def adapt(config: dict) -> Path:
         run_dir / "vis" / "ood_confusion_baseline.png",
         baseline_ood_test["confusion"],
         "AGUSA OOD baseline (current mapping)",
+        content_symbols=content_symbols,
     )
     write_confusion(
         run_dir / "vis" / "ood_confusion_baseline_fixed.png",
         baseline_ood_test["fixed_confusion"],
         "AGUSA OOD baseline (fixed mapping)",
+        content_symbols=content_symbols,
     )
+    if bool(config["adaptation_visual_enabled"]):
+        write_adaptation_visual_bundle(
+            v3=v3,
+            addition_model=addition_model,
+            config=config,
+            run_dir=run_dir,
+            tag=adaptation_visual_tag(kind="baseline"),
+            state_label="baseline (before adaptation)",
+            current_source_mapping=current_source_mapping,
+            recognition=baseline_ood_val,
+        )
     if bool(config.get("enforce_baseline_gate", True)) and mode != "zero_shot":
         baseline_acc = float(baseline_ood_test["au_accuracy"])
         lower = float(config.get("baseline_accuracy_min", 0.3))
@@ -1431,7 +1595,8 @@ def adapt(config: dict) -> Path:
         resolve_path(config["ood_adapt_dir"]),
         batch_size=int(config["batch_size"]),
         fragment_len=int(config["fragment_len"]),
-        n_fragments=26,
+        n_fragments=n_fragments,
+        content_symbols=content_symbols,
         deterministic=False,
         sample_seed=int(config["seed"]),
         shuffle=True,
@@ -1448,7 +1613,8 @@ def adapt(config: dict) -> Path:
             resolve_path(config["source_replay_train_dir"]),
             batch_size=int(config.get("source_replay_batch_size", config["batch_size"])),
             fragment_len=int(config["fragment_len"]),
-            n_fragments=26,
+            n_fragments=n_fragments,
+            content_symbols=content_symbols,
             deterministic=False,
             sample_seed=int(config["seed"]) + 100003,
             shuffle=True,
@@ -1461,6 +1627,8 @@ def adapt(config: dict) -> Path:
             config["source_replay_val_dir"],
             batch_size=int(config.get("source_replay_eval_batch_size", config["eval_page_batch_size"])),
             fragment_len=int(config["fragment_len"]),
+            n_fragments=n_fragments,
+            content_symbols=content_symbols,
             max_pages=int(config.get("source_replay_val_max_pages", 0)),
         )
         if v3_loss_fn is None:
@@ -1608,7 +1776,7 @@ def adapt(config: dict) -> Path:
             source_mapping_agreement_au = compare_code_majority_mappings(
                 fixed_source_code_to_label,
                 current_source_code_to_label,
-                label_max=20,
+                label_max=number_max,
             )
             val_objective_metrics = evaluate_adaptation_objective(
                 v3,
@@ -1644,6 +1812,21 @@ def adapt(config: dict) -> Path:
                 max_pages=int(config.get("val_max_pages", 0)),
                 **recognition_kwargs,
             )
+            if bool(config["adaptation_visual_enabled"]) and should_write_periodic_visual(
+                step,
+                interval=int(config["adaptation_visual_interval"]),
+                max_steps=max_steps,
+            ):
+                write_adaptation_visual_bundle(
+                    v3=v3,
+                    addition_model=addition_model,
+                    config=config,
+                    run_dir=run_dir,
+                    tag=adaptation_visual_tag(kind="periodic", step=step),
+                    state_label=f"adaptation step {step}",
+                    current_source_mapping=current_source_mapping,
+                    recognition=val_recognition,
+                )
             encoder_drift = _parameter_drift_stats(v3.model.encoder, initial_encoder)
             decoder_drift = _parameter_drift_stats(v3.model.decoder, initial_decoder)
             codebook_drift = _tensor_drift_stats(v3.model.vq.codebook, initial_codebook)
@@ -1730,32 +1913,11 @@ def adapt(config: dict) -> Path:
                         "label_majority_code_missing_mapping_count"
                     ]
                 ),
-                "mlccr_21": val_objective_metrics["mlccr_21"],
-                "mlccr_21_healthy_label_count": val_objective_metrics[
-                    "mlccr_21_healthy_label_count"
-                ],
-                "mlccr_21_label_count": val_objective_metrics[
-                    "mlccr_21_label_count"
-                ],
-                "mlccr_21_missing_majority_code_count": val_objective_metrics[
-                    "mlccr_21_missing_majority_code_count"
-                ],
-                "mlccr_21_roundtrip_mismatch_count": val_objective_metrics[
-                    "mlccr_21_roundtrip_mismatch_count"
-                ],
-                "mlccr_26": val_objective_metrics["mlccr_26"],
-                "mlccr_26_healthy_label_count": val_objective_metrics[
-                    "mlccr_26_healthy_label_count"
-                ],
-                "mlccr_26_label_count": val_objective_metrics[
-                    "mlccr_26_label_count"
-                ],
-                "mlccr_26_missing_majority_code_count": val_objective_metrics[
-                    "mlccr_26_missing_majority_code_count"
-                ],
-                "mlccr_26_roundtrip_mismatch_count": val_objective_metrics[
-                    "mlccr_26_roundtrip_mismatch_count"
-                ],
+                **_mlccr_fields(
+                    val_objective_metrics,
+                    operation_label_count,
+                    all_label_count,
+                ),
                 "val_addition_count": val_objective_metrics["addition_count"],
                 "val_addition_unique_pair_count": val_objective_metrics[
                     "addition_unique_pair_count"
@@ -1827,8 +1989,8 @@ def adapt(config: dict) -> Path:
                 f"val_au_acc={val_recognition['au_accuracy']:.4f} "
                 f"val_add_num={float(val_objective_metrics['addition_number_accuracy']):.4f} "
                 f"lmca={float(val_objective_metrics['label_majority_code_accuracy']):.4f} "
-                f"mlccr21={float(val_objective_metrics['mlccr_21']):.4f} "
-                f"mlccr26={float(val_objective_metrics['mlccr_26']):.4f} "
+                f"mlccr_operation={float(val_objective_metrics[f'mlccr_{operation_label_count}']):.4f} "
+                f"mlccr_all={float(val_objective_metrics[f'mlccr_{all_label_count}']):.4f} "
                 f"target_w={effective_target_weight:.4f} "
                 f"encoder_grad={encoder_grad_norm:.4f} "
                 f"plus_drift={plus_drift:.3g} "
@@ -1914,11 +2076,13 @@ def adapt(config: dict) -> Path:
         run_dir / "vis" / "ood_confusion_final.png",
         final_ood_test["confusion"],
         f"AGUSA OOD final current mapping: {mode}",
+        content_symbols=content_symbols,
     )
     write_confusion(
         run_dir / "vis" / "ood_confusion_final_fixed.png",
         final_ood_test["fixed_confusion"],
         f"AGUSA OOD final fixed mapping: {mode}",
+        content_symbols=content_symbols,
     )
     encoder_drift = _parameter_drift_stats(v3.model.encoder, initial_encoder)
     decoder_drift = _parameter_drift_stats(v3.model.decoder, initial_decoder)
@@ -1933,8 +2097,11 @@ def adapt(config: dict) -> Path:
         "ood_update_codebook": bool(config.get("ood_update_codebook", False)),
         "baseline": baseline,
         "final": final,
+        "delta_ood_test_operation": final_ood_test["operation_accuracy"] - baseline_ood_test["operation_accuracy"],
+        "delta_ood_test_all": final_ood_test["all_accuracy"] - baseline_ood_test["all_accuracy"],
         "delta_ood_test_au": final_ood_test["au_accuracy"] - baseline_ood_test["au_accuracy"],
         "delta_ood_test_az": final_ood_test["az_accuracy"] - baseline_ood_test["az_accuracy"],
+        "seen_retention_delta_operation": final_seen_test["operation_accuracy"] - baseline_seen_test["operation_accuracy"],
         "seen_retention_delta_au": final_seen_test["au_accuracy"] - baseline_seen_test["au_accuracy"],
         "teacher": teacher_metadata,
         "best_label_free_val_objective": best_value,
@@ -1971,6 +2138,13 @@ def adapt(config: dict) -> Path:
         config["ood_test_dir"],
         current_code_to_label=current_source_code_to_label,
         max_pages=int(config.get("ood_test_max_pages", 0)),
+        **recognition_kwargs,
+    )
+    best_ood_val = evaluate_content_recognition(
+        v3,
+        config["ood_val_dir"],
+        current_code_to_label=current_source_code_to_label,
+        max_pages=int(config.get("val_max_pages", 0)),
         **recognition_kwargs,
     )
     best_seen_test = evaluate_content_recognition(
@@ -2043,6 +2217,18 @@ def adapt(config: dict) -> Path:
             collect_page_code_indices(v3, source_val_loader),
         )
     save_json(best_evaluation, run_dir / "best_1_evaluation.json")
+    if bool(config["adaptation_visual_enabled"]):
+        best_step = int(best_state["step"])
+        write_adaptation_visual_bundle(
+            v3=v3,
+            addition_model=addition_model,
+            config=config,
+            run_dir=run_dir,
+            tag=adaptation_visual_tag(kind="best", step=best_step),
+            state_label=f"best checkpoint (step {best_step})",
+            current_source_mapping=best_source_mapping,
+            recognition=best_ood_val,
+        )
     v3.model.load_state_dict(latest_v3_state)
     addition_model.load_state_dict(latest_addition_state)
     return run_dir

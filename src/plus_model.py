@@ -78,6 +78,37 @@ class NativeVQProjector(IdentityProjector):
     uses_native_vq = True
 
 
+class FixedRandomCodebookProjector(IdentityProjector):
+    """Operation-space identity; source embeddings are projected before VQ."""
+
+    def __init__(self, source_dim: int, op_dim: int, seed: int = 0):
+        if not 0 < op_dim < source_dim:
+            raise ValueError("Random projection requires 0 < operation_dim < source_dim.")
+        super().__init__(op_dim)
+        self.source_dim = int(source_dim)
+        generator = torch.Generator().manual_seed(int(seed))
+        # Preserve the expected per-coordinate squared distance (MSE scale).
+        matrix = torch.randn(source_dim, op_dim, generator=generator) / source_dim ** 0.5
+        self.register_buffer("matrix", matrix)
+
+    def project_source(self, content: torch.Tensor) -> torch.Tensor:
+        return content @ self.matrix
+
+    def quantize(self, content: torch.Tensor, source_codebook: torch.Tensor):
+        codebook = self.project_source(source_codebook.detach())
+        distances = (content.unsqueeze(-2) - codebook).square().sum(dim=-1)
+        indices = distances.argmin(dim=-1)
+        hard = codebook[indices]
+        commitment = F.mse_loss(content, hard.detach())
+        return content + (hard - content).detach(), indices, commitment
+
+
+def arithmetic_codebook(v3_wrapper) -> torch.Tensor:
+    codebook = v3_wrapper.model.vq.codebook.detach()
+    projection = getattr(v3_wrapper, "random_codebook_projection", None)
+    return codebook if projection is None else projection.project_source(codebook)
+
+
 class PCAProjector(nn.Module):
     def __init__(self, mean: torch.Tensor, components: torch.Tensor):
         super().__init__()
@@ -242,7 +273,7 @@ class AdditionModel(nn.Module):
         right_op = self.projector.encode(right_content)
         raw_pred = self.plus_net(left_op, right_op)
         if self.prediction_mode == "code_logits":
-            codebook = v3_wrapper.model.vq.codebook.detach().to(raw_pred.device)
+            codebook = arithmetic_codebook(v3_wrapper).to(raw_pred.device)
             probs = F.softmax(raw_pred, dim=-1)
             soft_content = probs @ codebook
             indices = raw_pred.argmax(dim=-1)
@@ -279,7 +310,7 @@ class AdditionModel(nn.Module):
     ) -> torch.Tensor:
         if self.prediction_mode == "code_logits":
             return raw_content
-        codebook = v3_wrapper.model.vq.codebook.detach().to(raw_content.device)
+        codebook = arithmetic_codebook(v3_wrapper).to(raw_content.device)
         if codebook.ndim != 2:
             raise ValueError(f"Expected V3 codebook shape [n_codes, dim], got {tuple(codebook.shape)}.")
         distances = torch.sum((raw_content.unsqueeze(1) - codebook.unsqueeze(0)) ** 2, dim=-1)

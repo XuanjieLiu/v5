@@ -1,0 +1,115 @@
+{
+  "from_step": 20000,
+  "to_step": 30000,
+  "resume_optimizer": true,
+  "learning_rate": [
+    0.0001
+  ],
+  "eval_at_20000": {
+    "loss": 0.4594936813501751,
+    "plus_loss": 0.45240213634336696,
+    "plus_l1_loss": 0.32313818616025586,
+    "raw_plus_loss": 0.0,
+    "target_vq_ce_loss": 0.0,
+    "projector_recon_loss": 0.0,
+    "symmetry_loss": 0.0,
+    "commit_loss": 0.07091545625863706,
+    "code_accuracy": 0.5882352941176471,
+    "number_accuracy": 0.5882352941176471,
+    "fixed_number_accuracy": 0.5882352941176471,
+    "count": 2176,
+    "evaluated_pair_count": 136,
+    "pair_sample_count_min": 16,
+    "pair_sample_count_max": 16,
+    "triplet_self_recon_loss": 0.0,
+    "joint_selection_loss": 0.4594936813501751,
+    "target_direction_loss": 0.0,
+    "mlccr_16": 1.0,
+    "mlccr_16_healthy_label_count": 16,
+    "mlccr_16_label_count": 16,
+    "mlccr_16_missing_majority_code_count": 0,
+    "mlccr_16_roundtrip_mismatch_count": 0,
+    "label_majority_code_accuracy": 0.5882352941176471,
+    "label_majority_code_correct_count": 80,
+    "label_majority_code_count": 136,
+    "label_majority_code_mapped_count": 136,
+    "label_majority_code_missing_mapping_count": 0
+  },
+  "best_at_20000": {
+    "checkpoint": "best_1.pt",
+    "step": 20000,
+    "selection_metric": "loss",
+    "selection_value": 0.4594936813501751,
+    "eval_loss": 0.4594936813501751,
+    "eval_plus_loss": 0.45240213634336696,
+    "eval_plus_l1_loss": 0.32313818616025586,
+    "eval_raw_plus_loss": 0.0,
+    "eval_target_vq_ce_loss": 0.0,
+    "eval_projector_recon_loss": 0.0,
+    "eval_triplet_self_recon_loss": 0.0,
+    "eval_symmetry_loss": 0.0,
+    "eval_commit_loss": 0.07091545625863706,
+    "eval_code_accuracy": 0.5882352941176471,
+    "eval_number_accuracy": 0.5882352941176471,
+    "eval_fixed_number_accuracy": 0.5882352941176471,
+    "eval_count": 2176,
+    "eval_evaluated_pair_count": 136,
+    "eval_pair_sample_count_min": 16,
+    "eval_pair_sample_count_max": 16,
+    "eval_label_majority_code_accuracy": 0.5882352941176471,
+    "eval_label_majority_code_correct_count": 80,
+    "eval_label_majority_code_count": 136,
+    "eval_label_majority_code_mapped_count": 136,
+    "eval_label_majority_code_missing_mapping_count": 0
+  },
+  "tail": [
+    {
+      "step": "17500",
+      "eval_loss": "0.9687215371796971",
+      "eval_plus_loss": "0.9588615175555734",
+      "eval_commit_loss": "0.09860029246877222",
+      "eval_number_accuracy": "0.7279411764705882",
+      "eval_code_accuracy": "0.7279411764705882"
+    },
+    {
+      "step": "18000",
+      "eval_loss": "0.8306016957058626",
+      "eval_plus_loss": "0.8181213267585811",
+      "eval_commit_loss": "0.1248037701143938",
+      "eval_number_accuracy": "0.6029411764705882",
+      "eval_code_accuracy": "0.6029411764705882"
+    },
+    {
+      "step": "18500",
+      "eval_loss": "0.6329410893787795",
+      "eval_plus_loss": "0.6233415980549419",
+      "eval_commit_loss": "0.09599507841117241",
+      "eval_number_accuracy": "0.6911764705882353",
+      "eval_code_accuracy": "0.6911764705882353"
+    },
+    {
+      "step": "19000",
+      "eval_loss": "0.5388562399072244",
+      "eval_plus_loss": "0.5320901522303328",
+      "eval_commit_loss": "0.06766085293801392",
+      "eval_number_accuracy": "0.7058823529411765",
+      "eval_code_accuracy": "0.7058823529411765"
+    },
+    {
+      "step": "19500",
+      "eval_loss": "0.5767229081624571",
+      "eval_plus_loss": "0.5702085372279672",
+      "eval_commit_loss": "0.06514373103923657",
+      "eval_number_accuracy": "0.7132352941176471",
+      "eval_code_accuracy": "0.7132352941176471"
+    },
+    {
+      "step": "20000",
+      "eval_loss": "0.4594936813501751",
+      "eval_plus_loss": "0.45240213634336696",
+      "eval_commit_loss": "0.07091545625863706",
+      "eval_number_accuracy": "0.5882352941176471",
+      "eval_code_accuracy": "0.5882352941176471"
+    }
+  ]
+}

@@ -158,6 +158,8 @@ update this file in the same change.
   - Ordered one-character vocabulary used in page filenames and integer-to-symbol mapping.
   - Defaults to `ABCDEFGHIJKLMNOPQRSTUVWXYZ` for historical uppercase runs.
   - HEX V2 uses `0123456789abcdef`; therefore labels and arithmetic values are `0..15`.
+  - `src.adapt` uses this same ordering for page loading, source mappings,
+    confusion matrices, and recognition diagnostics; omit it only for legacy A-Z runs.
   - Every page filename must contain exactly one permutation of this vocabulary before the final `_<style>.png` suffix.
 
 - `addition_dataset_manifest`
@@ -183,7 +185,7 @@ update this file in the same change.
 
 - `number_max`
   - Maximum integer included in the addition universe.
-  - Current experiments use `20`, corresponding to letters `A` through `U`.
+  - Uppercase addition uses `20` (A-U); HEX no-carry addition uses `15`.
 
 - `fragment_len`
   - Image fragment width expected by the selected V3 loader/model.
@@ -276,6 +278,17 @@ update this file in the same change.
 - `addition_batch_size`
   - Addition-triplet batch size for `v3_page_plus_triplet`.
   - Defaults to `128` and is independent of the V3 page `batch_size`.
+
+- `train_triplet_drop_last`
+  - Default `false` preserves historical training batches, including a short tail.
+  - Set `true` to discard incomplete training triplet batches. Supported in
+    `image` and for the addition stream of `v3_page_plus_triplet` only; other
+    modes reject this setting rather than silently ignoring it.
+  - Does not change V3 page batches or evaluation: all evaluation samples remain.
+  - Training reshuffles each epoch. For 136 HEX pairs and batch 64, each epoch
+    yields two batches of exactly 64; the remaining 8 pairs are skipped for that
+    epoch only, not permanently removed from the training population.
+  - Raises an error if the dataset is smaller than one full training batch.
 
 - `eval_batch_size`
   - Batch size for eval, V3 mapping estimation, PCA fitting, and fixed-code precompute.
@@ -403,6 +416,14 @@ update this file in the same change.
     the V3 decoder, but it is not visible to the addition model.
   - `pca`: project content through a fixed PCA bottleneck, apply plus-net there, decode back.
   - `learned`: train a learned encoder/decoder projector around the plus-net.
+  - `fixed_random`: **projCodeRecon**. Freeze a Gaussian matrix `S` of shape
+    `[content_dim, operation_dim]`; quantize raw encoder `zS` against `E S`,
+    where `E` is the original frozen V3 codebook. Inputs, prediction VQ, MSE,
+    and commitment all live in `operation_dim`. No 512D inverse projection or
+    512D loss is used. Image diagnostics retrieve the original atom by ID.
+    Currently requires frozen V3/codebook, `image` input, `content` prediction,
+    perceptual supervision, and zero CE/reconstruction/target-gradient weights.
+    Unlike PCA/learned, this changes the image-side nearest-code assignments too.
   - Also settable through `--operation_space`.
 
 - `operation_dim`
@@ -410,6 +431,8 @@ update this file in the same change.
   - For `identity`, should match `content_dim`.
   - For `native_vq`, must exactly match the loaded V3 codebook dimension.
   - For `pca` or `learned`, this is the bottleneck dimension.
+  - For `fixed_random`, must satisfy `0 < operation_dim < content_dim`; use `8`
+    in the initial HEX experiment. Source native-VQ width must equal `content_dim`.
   - Also settable through `--operation_dim`.
 
 `native_vq` is distinct from fitting another downstream PCA projector: indices
@@ -418,6 +441,16 @@ against those atoms with STE, and only then lifted through V3's projection for
 image decoding. When the V3 config sets `freeze_vq_projection: true`, V5 joint
 training also keeps `project_in` and `project_out` frozen so addition gradients
 cannot evade the compact interface by rotating it.
+
+- `random_projection_seed`
+  - Used only by `operation_space: fixed_random`; default `0`.
+  - Independent CPU RNG initializes `S_ij ~ N(0, 1/content_dim)`, without
+    changing the training RNG. No bias, centering, whitening, or normalization.
+    This preserves expected per-coordinate squared distances (MSE scale),
+    not total squared Euclidean norm.
+  - `S` is a non-trainable buffer `addition_model.projector.matrix`, saved in
+    best/latest checkpoints. Resume restores it even if the seed is changed;
+    projected mappings are then refreshed from that restored matrix.
 
 - `projector_fit_max_pages`
   - Max train pages used to fit PCA when `operation_space: pca`.
@@ -796,6 +829,8 @@ pages during every adaptation step.
   - The run-start mapping is retained as an explicit fixed reference, while the
     current source mapping is recomputed at every adaptation evaluation and for
     final/best checkpoints. Neither mapping enters adaptation loss.
+  - Mapping labels follow `content_symbols`; the historical JSON key
+    `code_to_letter` remains an alias of the generic `code_to_symbol`.
 
 - `seen_test_dir`
   - Seen-style held-out pages used to measure source-domain retention before and
@@ -806,6 +841,39 @@ pages during every adaptation step.
   - `adapt` supplies optimization batches, `val` supplies model-selection and
     diagnostic curves, and `test` is read only at step 0 and the final checkpoint.
 
+- `adaptation_visual_enabled`
+  - Enables the checkpoint-level OOD visual bundle. Default `true`.
+  - The bundle contains reconstruction examples, addition examples, and
+    current/fixed-mapping code-match matrices.
+
+- `adaptation_visual_interval`
+  - Training-step interval for periodic bundles; default `2000`.
+  - The adaptation loop is step-based, so filenames use
+    `step_00002000`, not epoch numbers. The final step is always rendered even
+    when it is not divisible by the interval. Set `0` to disable periodic
+    bundles while retaining baseline and best-checkpoint bundles.
+
+- `adaptation_visual_data_dir`
+  - Optional page directory used only for examples and code-match figures.
+    It defaults to `ood_val_dir`; formal runs should not point it at OOD test.
+
+- `adaptation_visual_num_addition_examples`
+  - Number of deterministic same-style OOD addition rows in each addition
+    example grid. Default `8`.
+
+- `adaptation_visual_max_styles`
+  - Maximum number of OOD styles shown in each reconstruction grid. Default
+    `8`; one deterministic page per style is used.
+
+- `adaptation_visual_sample_seed`
+  - Seed for the fixed arithmetic examples. Default `20260924`, so baseline,
+    periodic, and best grids are directly comparable.
+
+The baseline bundle is written before any optimizer update. Periodic bundles
+are written after the corresponding evaluation, and the label-free selected
+`best_1.pt` receives a separate `best_step_*` bundle. Code-match titles
+report `trace(confusion) / sum(confusion)`; a perfectly diagonal matrix is
+`1.0`.
 - `mapping_batch_size`
   - Batch size used to estimate initial and current source code-to-letter mappings.
 
@@ -925,7 +993,7 @@ pages during every adaptation step.
     frozen source teacher. AGUSA defaults are `0.60` and `0.50`.
 
 - `enforce_baseline_gate`
-  - If true, abort trainable adaptation unless zero-shot OOD A-U accuracy lies
+  - If true, abort trainable adaptation unless zero-shot OOD operation-domain accuracy lies
     between `baseline_accuracy_min` and `baseline_accuracy_max`.
 
 - `baseline_accuracy_min`, `baseline_accuracy_max`
@@ -985,17 +1053,20 @@ pages during every adaptation step.
   assigned to observed `x_c`.
 
 - `val_label_majority_code_accuracy`
-  - AGUSA's LMCA curve, evaluated on all 231 A-U pairs with the current source
-    label-to-majority-code mapping. It isolates the operator from OOD image
+  - AGUSA's LMCA curve, evaluated on the configured full ordered addition table
+    with the current source label-to-majority-code mapping (231 A-U pairs or
+    136 HEX no-carry pairs). It isolates the operator from OOD image
     encoding errors.
 - `val_label_majority_code_correct_count`, `val_label_majority_code_count`,
   `val_label_majority_code_mapped_count`,
   `val_label_majority_code_missing_mapping_count`
   - Coverage and numerator fields for the AGUSA LMCA diagnostic.
 
-- `mlccr_21`, `mlccr_26` and their count fields
-  - Current balanced source-mapping health during AGUSA adaptation. They are
-    plotted in the source representation-health panel.
+- `mlccr_operation`, `mlccr_all` and their count fields
+  - Generic current balanced source-mapping health for the arithmetic domain and
+    complete `content_symbols` vocabulary. Numeric aliases such as `mlccr_21`,
+    `mlccr_26`, or `mlccr_16` are also written for reproducibility.
+  - They are plotted in the source representation-health panel.
 
 - `val_addition_count`, `val_addition_unique_pair_count`
   - Number of deterministic OOD validation predictions and distinct ordered
@@ -1083,17 +1154,34 @@ stability run before interpreting adaptation accuracy.
 
 ## Visualization
 
+- `vis_interval`
+  - Train-entry example/heatmap/confusion cadence in optimizer steps; default
+    `2000`. Evaluations and scalar curves still run every `eval_interval`.
+  - A non-aligned visualization step also triggers evaluation. The final step
+    is rendered even if not divisible by the interval; `0` disables periodic
+    example figures. Adaptation uses its separate `adaptation_visual_interval`.
+  - Training completion reloads `best_1.pt` and writes independent
+    `*_best_1_step_<N>.png` figures and `best_1_evaluation.json`.
+  - `eval_confusion.png` is the latest periodic snapshot;
+    `eval_confusion_step_<N>.png` retains its step-specific copy.
+
 - `vis_num_examples`
   - Number of random eval/test triplets shown in each `triplet_grid_step_<N>.png`.
 
 - `vis_sample_seed`
   - Optional seed for triplet-grid sampling.
   - If omitted, defaults to `seed`.
+  - Each decoded prediction is annotated with its actual VQ index and current
+    code-to-number mapping (`?` if unavailable). A JSON sidecar records these
+    assignments and the displayed equations. This mapping is diagnostic only.
 
 - `triplet_grid_keep_last`
   - Number of `triplet_grid_step_<N>.png` files to keep per run.
   - Defaults to `3`.
-  - `0` disables pruning and keeps all triplet grids.
+  - `0` disables pruning and keeps all triplet grids. The two HEX codeRecon
+    configs use `0` to retain every 2000-step comparison.
+  - Pruning removes matching JSON sidecars; independent best-checkpoint grids
+    are always retained.
 
 ## Resume And CLI-Only Fields
 

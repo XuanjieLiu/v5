@@ -1372,6 +1372,42 @@ AGUSA can use one of two mutually exclusive arithmetic objectives:
 optimizer objective. In MSE-only ablations, raw `optim_pred_l1_loss` may still
 be reported as a diagnostic distance, but `plus_l1_loss_weight: 0` guarantees
 that it contributes no gradient or loss.
+## Adaptation Visual Checkpoints
+
+Every OOD adaptation run now writes three synchronized diagnostic families from
+a fixed subset of balanced OOD validation pages:
+
+- `ood_reconstruction_<tag>.png`: each observed fragment is encoded into its
+  current hard content atom and style embedding, then reconstructed by the
+  current decoder. It does not decode the plus-net prediction.
+- `ood_addition_<tag>.png`: fixed same-style `a+b=c` examples show the two
+  inputs, observed target, and the image decoded from the frozen operator's
+  predicted atom plus the target fragment's style.
+- `ood_code_match_<tag>_{current,fixed}.png`: row-normalized content
+  confusion under the checkpoint's current source mapping or the immutable
+  initial source mapping.
+
+Tags are `baseline` before the first optimizer update, `step_XXXXXXXX` every
+configured `adaptation_visual_interval` training steps (and at the final
+step), and `best_step_XXXXXXXX` for `best_1.pt`. The same OOD pages and
+addition examples are reused across all states.
+
+The code-match title reports:
+
+```text
+matching rate = trace(confusion) / sum(confusion)
+```
+
+Rows are true symbols and columns are mapped predictions. Therefore a fully
+diagonal matrix has matching rate `1.0`. This is ordinary recognition under
+the named mapping, not Hungarian oracle one-to-one accuracy. Raw page paths,
+cell assignments, reconstruction MSE, sampled addition equations, and both
+matching rates are stored in `ood_visuals_<tag>.json`.
+
+For old runs, `python -m scripts.render_adaptation_visuals --run-dir ...`
+can backfill baseline, `best_1.pt`, and `latest.pt`. Intermediate steps can
+only be reconstructed if their V3 checkpoints were retained; mapping JSON alone
+does not contain encoder or decoder weights.
 
 ## Checkpoint Files
 

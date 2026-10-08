@@ -18,6 +18,10 @@ RESEARCH_DIR = ROOT / "research"
 
 
 KEY_RUN_NOTES = {
+    "20261002-1635__hex_k16_repo_projCodeRecon_d8_h512x2_bs64_drop_last_s0_20k": "REPO projCodeRecon d8/512x2, fresh 20k, fixed batch64 and drop_last; unchanged objective.",
+    "20261002-1635__hex_k16_repo_mean_projCodeRecon_d8_h512x2_bs64_drop_last_s0_20k": "REPO-MEAN matched projCodeRecon batch64/drop_last repeat, fresh 20k.",
+    "20261002-1333__hex_k16_repo_projCodeRecon_d8_h512x2_s0_20k": "Fixed Gaussian projected-VQ d8/512x2 REPO operator, 20k.",
+    "20261002-1333__hex_k16_repo_mean_projCodeRecon_d8_h512x2_s0_20k": "Matched fixed Gaussian projected-VQ d8/512x2 REPO-MEAN operator, 20k.",
     "lf_direct_vq_plus_mse_ste_5000_20260622": "Direct VQ-Plus full-table baseline.",
     "dvq_fixed_ratio01_h2048x3_c01_lr1e4_5000_20260623": "Direct VQ-Plus small-split overfit, 2048x3.",
     "dvq_fixed_ratio01_h4096x4_c01_lr1e4_5000_20260623": "Direct VQ-Plus small-split overfit, 4096x4; train target reached.",
@@ -75,6 +79,11 @@ KEY_RUN_NOTES = {
     "20260820-2230__aost_teacherA_v3w100_ce001_s0_10k": "Formal AOST matched ordinary Teacher-A joint arm.",
     "20260820-2230__aost_oracle_v3w100_ce001_s0_10k": "Formal AOST HCFO-JT oracle arm at CE weight 0.01.",
     "20260820-2230__aost_oracle_v3w100_ce0001_s0_10k": "Formal AOST HCFO-JT weak oracle arm at CE weight 0.001.",
+    "20260930-1949__hex_k16_repo_codeRecon_h2048x3_s0_20k": "Matched corrected HEX REPO codeRecon (quantized MSE + commitment) operator screen.",
+    "20260930-1949__hex_k16_repo_mean_codeRecon_h2048x3_s0_20k": "Matched corrected HEX REPO-MEAN codeRecon operator screen.",
+    "20260924-1231__hex_k16_repo_hardce_h2048x3_s0_20k": "Corrected HEX REPO perfect hard-CE teacher.",
+    "20260924-1231__hex_k16_repo_mean_hardce_h2048x3_s0_20k": "Corrected HEX page-mean near-perfect hard-CE teacher.",
+    "20260924-1943__hex_agusa_repo_pred_targetvqce_v3w30_ce001_tripletrecon_r1_s0_10k": "Corrected HEX AGUSA seed-0 combined treatment; OOD recognition improved 5.64 points.",
 }
 
 
@@ -502,9 +511,17 @@ def copy_key_run_files(run_dir: Path) -> None:
         "baseline.json",
         "adaptation_summary.json",
         "best_1_evaluation.json",
+        "continuation_from_20000.json",
+        "config_step_20000.yaml",
+        "v3_best_1_mapping_evaluation.json",
+        "v3_best_1_mapping.csv",
+        "optimization_diagnostic/summary.json",
+        "optimization_diagnostic/input_geometry_control.json",
+        "optimization_diagnostic/projected_test_representation.json",
     ]:
         src = run_dir / filename
         if src.exists():
+            (dest / filename).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest / filename)
 
 

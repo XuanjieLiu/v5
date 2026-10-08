@@ -8,7 +8,7 @@ import torch
 import torch.nn.functional as F
 
 from .data import UppercasePageIndex
-from .plus_model import full_symmetry_loss
+from .plus_model import arithmetic_codebook, full_symmetry_loss
 
 
 def validate_balanced_label_samples(
@@ -251,7 +251,7 @@ def evaluate_label_majority_code_arithmetic(
             dtype=torch.long,
             device=v3_wrapper.device,
         )
-        codebook = v3_wrapper.model.vq.codebook.detach().to(v3_wrapper.device)
+        codebook = arithmetic_codebook(v3_wrapper).to(v3_wrapper.device)
         if int(code_indices.min().item()) < 0 or int(code_indices.max().item()) >= int(
             codebook.size(0)
         ):

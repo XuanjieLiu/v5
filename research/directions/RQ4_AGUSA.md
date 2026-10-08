@@ -490,3 +490,63 @@ does consume the style embedding; it simply does not preserve hue as a useful
 style coordinate. This is a source-V3 reconstruction limitation that predates
 AGUSA. It also means triplet reconstruction cannot currently be cited as
 evidence of new-style rendering, only as a pixel-space adaptation anchor.
+
+## HEX V2 Repair-Domain Adaptation
+
+The corrected HEX V2 renderer and the semantic REPO C512/K16 checkpoint define a
+fresh AGUSA branch that is not pooled with the historical uppercase/color-bug
+runs. Its source operator
+`20260924-1231__hex_k16_repo_hardce_h2048x3_s0_20k/best_1.pt` is a perfect
+teacher on all 136 ordered no-carry pairs: selected number accuracy, exact-code
+accuracy, LMCA, and MLCCR16 are all `1.0`.
+
+The seed-0 formal treatment freezes the teacher and K16 codebook, opens the V3
+encoder and decoder, and optimizes:
+
+```text
+L = 30 * L_source_V3
+  + 0.01 * CE(teacher_logits(a,b), current_target_atom(c))
+  + 1.0 * L_OOD_triplet_self_reconstruction
+```
+
+OOD triplets come from one unseen-style HEX page, so their three observed
+fragments share style. Reconstruction uses each observed fragment's own current
+content atom and style embedding; it does not decode the teacher prediction.
+Seen-style source replay uses the full native V3 loss. All source mappings are
+re-estimated from balanced HEX source pages at every evaluation.
+
+Hypothesis H10: with a perfect frozen arithmetic operator and corrected renderer,
+target-VQ CE plus observed-triplet reconstruction improves current-map OOD HEX
+recognition over the full-test zero-shot baseline `.6720` (the 8-page smoke estimate was `.6406`) without reducing
+seen-style recognition, MLCCR16, or active-code count. The formal 10k run is
+`20260924-1943__hex_agusa_repo_pred_targetvqce_v3w30_ce001_tripletrecon_r1_s0_10k`
+(job `207228`). Checkpoint selection remains label-free validation objective;
+recognition and arithmetic accuracies are diagnostics only.
+
+### H10 Result
+
+Job `207228` completed all 10k steps. The label-free selected checkpoint is
+step 10000, identical to `latest.pt`:
+
+| Metric | Baseline | Step 10000 | Change |
+|---|---:|---:|---:|
+| OOD-test current-map recognition | .6720 | .7284 | +.0564 |
+| Seen-test current-map recognition | .9997 | .9901 | -.0097 |
+| OOD-val addition number accuracy | - | .6963 | - |
+| OOD-val exact-code accuracy | - | .6641 | - |
+| Active content codes | 16 | 16 | 0 |
+| Usage perplexity | 15.50 | 15.71 | +.21 |
+| LMCA / MLCCR16 | 1.0 / 1.0 | 1.0 / 1.0 | 0 |
+| Source assignment agreement | 1.0 | .9873 | -.0127 |
+
+The plus-net and K16 codebook have zero drift. Encoder relative L2 drift is
+`.1404`; decoder relative L2 drift is `.3789`. OOD validation recognition
+also improves `.6943 -> .7515`, while its label-free objective falls
+`.6692 -> .2010`.
+
+H10 is supported for this **combined treatment** at seed 0: adaptation gains
+5.64 OOD points, preserves all 16 symbols, and costs less than one seen-style
+point. It does not yet establish an arithmetic-specific benefit because target-
+VQ CE and OOD triplet reconstruction are both active. The next decisive controls
+are matched HEX reconstruction-only and CE-only runs from the same source
+checkpoint, followed by additional seeds only if the comparison is informative.

@@ -50,6 +50,7 @@ from .plus_model import (
     AdditionModel,
     ContentPlusNet,
     IdentityProjector,
+    FixedRandomCodebookProjector,
     LearnedProjector,
     NativeVQProjector,
     PCAProjector,
@@ -519,6 +520,26 @@ def build_projector(config: dict, v3: FrozenV3):
     operation_space = str(config.get("operation_space", "identity"))
     content_dim = int(config["content_dim"])
     op_dim = int(config.get("operation_dim", content_dim))
+    if operation_space == "fixed_random":
+        if (bool(config.get("train_v3", False))
+                or config.get("train_input_mode", "image") != "image"
+                or config.get("prediction_mode", "content") != "content"
+                or config.get("addition_supervision_mode", "perceptual_vq") != "perceptual_vq"
+                or not bool(config.get("v3_freeze_codebook", True))
+                or not bool(config.get("pred_freeze_codebook", True))):
+            raise ValueError("fixed_random requires frozen perceptual image/content training.")
+        if any(float(config.get(key, 0.0)) != 0 for key in (
+            "projector_recon_loss_weight", "triplet_self_recon_loss_weight",
+            "v3_recon_loss_weight", "target_vq_ce_loss_weight", "target_grad_weight",
+        )):
+            raise ValueError("fixed_random supports code-distance loss, not CE/reconstruction/joint loss.")
+        if v3.native_vq_dim != content_dim:
+            raise ValueError("fixed_random requires a source codebook in encoder content space.")
+        if v3.random_codebook_projection is None:
+            v3.random_codebook_projection = FixedRandomCodebookProjector(
+                content_dim, op_dim, int(config.get("random_projection_seed", 0))
+            ).to(v3.device)
+        return v3.random_codebook_projection
     if operation_space == "identity":
         return IdentityProjector(content_dim=content_dim).to(v3.device)
     if operation_space == "native_vq":
@@ -552,7 +573,7 @@ def build_projector(config: dict, v3: FrozenV3):
         ).to(v3.device)
     raise ValueError(
         f"Unknown operation_space={operation_space!r}. "
-        "Use identity, native_vq, pca, or learned."
+        "Use identity, native_vq, fixed_random, pca, or learned."
     )
 
 
@@ -1282,6 +1303,9 @@ def train(config: dict) -> Path:
     config["resolved_content_symbol_count"] = len(content_symbols)
     config.setdefault("triplet_self_recon_loss_weight", 0.0)
     config.setdefault("eval_image_triplets_per_pair", 1)
+    config.setdefault("vis_interval", 2000)
+    if int(config["vis_interval"]) < 0:
+        raise ValueError("vis_interval must be non-negative.")
     triplet_self_recon_loss_weight = float(
         config["triplet_self_recon_loss_weight"]
     )
@@ -1345,6 +1369,13 @@ def train(config: dict) -> Path:
     pin_memory = bool(config.get("pin_memory", False))
     dataloader_prefetch_factor = config.get("dataloader_prefetch_factor")
     train_input_mode = str(config.get("train_input_mode", "image"))
+    train_triplet_drop_last = bool(config.get("train_triplet_drop_last", False))
+    if train_triplet_drop_last and train_input_mode not in {
+        "image", "v3_page_plus_triplet"
+    }:
+        raise ValueError(
+            "train_triplet_drop_last requires image or v3_page_plus_triplet mode."
+        )
     page_train_modes = PAGE_TRAIN_MODES
     addition_enabled = train_input_mode != "v3_page_only"
     if train_input_mode not in TRAIN_INPUT_MODES:
@@ -1425,6 +1456,7 @@ def train(config: dict) -> Path:
                 deterministic=False,
                 sample_seed=int(config["seed"]) + 50000,
                 shuffle=True,
+                drop_last=train_triplet_drop_last,
                 num_workers=int(config["num_workers"]),
                 pin_memory=pin_memory,
                 prefetch_factor=dataloader_prefetch_factor,
@@ -1450,6 +1482,7 @@ def train(config: dict) -> Path:
                 deterministic=False,
                 sample_seed=int(config["seed"]),
                 shuffle=True,
+                drop_last=train_triplet_drop_last,
                 num_workers=int(config["num_workers"]),
                 pin_memory=pin_memory,
                 prefetch_factor=dataloader_prefetch_factor,
@@ -1576,6 +1609,9 @@ def train(config: dict) -> Path:
         v3_stream_generator.manual_seed(int(config["seed"]) + 40000)
     if int(config["content_dim"]) != v3.content_dim:
         raise ValueError(f"content_dim={config['content_dim']} does not match V3 d_emb_c={v3.content_dim}.")
+    if config.get("operation_space") == "fixed_random":
+        # Mapping diagnostics must use projected nearest neighbors from the start.
+        build_projector(config, v3)
     if train_v3 and train_input_mode not in page_train_modes:
         raise ValueError(
             "train_v3=true requires train_input_mode='v3_page_only', "
@@ -1641,6 +1677,10 @@ def train(config: dict) -> Path:
             config["resolved_addition_init_checkpoint"] = init_metadata["path"]
             config["resolved_addition_init_checkpoint_sha256"] = init_metadata["sha256"]
             config["resolved_addition_init_source_step"] = init_metadata["source_step"]
+            if config.get("operation_space") == "fixed_random":
+                mapping, code_to_number = refresh_codebook_mapping(v3, config, run_dir, number_to_letter)
+                fixed_mapping, fixed_code_to_number = deepcopy(mapping), dict(code_to_number)
+                save_json(fixed_mapping, run_dir / "v3_codebook_mapping_initial.json")
         train_addition_model = bool(config.get("train_addition_model", True))
         if not train_addition_model and not addition_init_checkpoint:
             raise ValueError(
@@ -1695,6 +1735,10 @@ def train(config: dict) -> Path:
                 float(config.get("v3_learning_rate", config["learning_rate"])),
             )
         config["resolved_resume_step"] = start_step
+        if config.get("operation_space") == "fixed_random":
+            mapping, code_to_number = refresh_codebook_mapping(v3, config, run_dir, number_to_letter)
+            fixed_mapping, fixed_code_to_number = deepcopy(mapping), dict(code_to_number)
+            save_json(fixed_mapping, run_dir / "v3_codebook_mapping_initial.json")
         dump_yaml(config, run_dir / "config.yaml")
         if start_step >= int(config["max_steps"]):
             raise ValueError(f"resume step {start_step} must be below max_steps={config['max_steps']}.")
@@ -1868,6 +1912,9 @@ def train(config: dict) -> Path:
         save_json(baseline_payload, run_dir / "v3_diagnostics_latest.json")
 
     for step in range(start_step + 1, max_steps + 1):
+        visual_step = int(config["vis_interval"]) > 0 and (
+            step % int(config["vis_interval"]) == 0 or step == max_steps
+        )
         report_step = (
             (
                 bool(config.get("report_first_step", True))
@@ -1875,6 +1922,7 @@ def train(config: dict) -> Path:
             )
             or step % eval_interval == 0
             or step == max_steps
+            or visual_step
         )
         if addition_model is not None:
             addition_model.train(bool(config.get("train_addition_model", True)))
@@ -2532,6 +2580,8 @@ def train(config: dict) -> Path:
                     num_examples=int(config["vis_num_examples"]),
                     sample_seed=int(config.get("vis_sample_seed", config["seed"])),
                     triplet_grid_keep_last=int(config.get("triplet_grid_keep_last", 3)),
+                    code_to_number=code_to_number,
+                    render_examples=visual_step,
                 )
             else:
                 vis_dir = run_dir / "vis"
@@ -2645,6 +2695,67 @@ def train(config: dict) -> Path:
             "Canonical teacher failed the CATA/min-probability gate by max_steps."
         )
 
+    if (
+        addition_enabled
+        and addition_supervision_mode == "perceptual_vq"
+        and (run_dir / "best_1.pt").exists()
+    ):
+        best_state = torch.load(run_dir / "best_1.pt", map_location=device)
+        addition_model.load_state_dict(best_state["addition_model"])
+        if "v3_model" in best_state:
+            v3.model.load_state_dict(best_state["v3_model"])
+        addition_model.eval()
+        v3.eval()
+        best_step = int(best_state["step"])
+        if mapping_mutable:
+            best_mapping = estimate_codebook_mapping(
+                v3_wrapper=v3,
+                letter_dir=resolve_path(config["letter_train_dir"]),
+                batch_size=int(config.get("eval_batch_size", config["batch_size"])),
+                fragment_len=int(config["fragment_len"]),
+                max_pages=int(config["mapping_max_pages"]),
+                content_symbols=content_symbols,
+            )
+            best_code_to_number = code_mapping_to_number(best_mapping, number_to_letter)
+        else:
+            best_mapping, best_code_to_number = mapping, code_to_number
+        save_json(best_mapping, run_dir / "v3_codebook_mapping_best_1.json")
+        best_eval_kwargs = dict(eval_kwargs, code_to_number=best_code_to_number)
+        if train_input_mode == "fixed_v3_codes":
+            best_train_eval = evaluate_fixed_codes(
+                fixed_codes=fixed_train_codes,
+                batch_size=int(config.get("eval_batch_size", config["batch_size"])),
+                **best_eval_kwargs,
+            )
+            best_eval = evaluate_fixed_codes(
+                fixed_codes=fixed_eval_codes,
+                batch_size=int(config.get("eval_batch_size", config["batch_size"])),
+                **best_eval_kwargs,
+            )
+        else:
+            best_train_eval = evaluate_loader(loader=train_eval_loader, **best_eval_kwargs)
+            best_eval = evaluate_loader(loader=eval_loader, **best_eval_kwargs)
+        best_lmca = evaluate_label_majority_code_arithmetic(
+            addition_model=addition_model, v3_wrapper=v3, triplets=eval_triplets,
+            label_to_code=label_majority_codes_from_mapping(best_mapping),
+        )
+        save_json({
+            "checkpoint": "best_1.pt", "step": best_step,
+            "selection_metric": checkpoint_metric,
+            "selection_value": float(best_state["eval_metrics"][checkpoint_metric]),
+            **flatten_eval("eval", best_eval),
+            **flatten_label_majority_code_eval("eval", best_lmca),
+        }, run_dir / "best_1_evaluation.json")
+        write_visuals(
+            run_dir=run_dir, metrics_csv=metrics_csv,
+            train_eval=best_train_eval, eval_eval=best_eval,
+            addition_model=addition_model, v3_wrapper=v3, eval_loader=eval_loader,
+            step=best_step, num_examples=int(config["vis_num_examples"]),
+            sample_seed=int(config.get("vis_sample_seed", config["seed"])),
+            triplet_grid_keep_last=int(config.get("triplet_grid_keep_last", 3)),
+            code_to_number=best_code_to_number,
+            artifact_tag=f"best_1_step_{best_step}",
+        )
     return run_dir
 
 
@@ -2664,7 +2775,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--operation_space",
-        choices=("identity", "native_vq", "pca", "learned"),
+        choices=("identity", "native_vq", "fixed_random", "pca", "learned"),
         default=None,
     )
     parser.add_argument("--operation_dim", type=int, default=None)

@@ -120,6 +120,7 @@ class FrozenV3:
         self.device = device
         self.trainable = bool(trainable)
         self.freeze_codebook = bool(freeze_codebook)
+        self.random_codebook_projection = None
         self.config = load_yaml(self.v3_config_path)
         self.freeze_vq_projection = bool(
             self.config.get("freeze_vq_projection", False)
@@ -178,6 +179,15 @@ class FrozenV3:
         freeze_codebook: bool | None = None,
         ema_update_weight: float | torch.Tensor | None = None,
     ):
+        if self.random_codebook_projection is not None:
+            if self.trainable or freeze_codebook is False:
+                raise ValueError("projCodeRecon requires a frozen V3 and codebook.")
+            projection = self.random_codebook_projection
+            if content.size(-1) == projection.source_dim:
+                content = projection.project_source(content)
+            if content.size(-1) != projection.op_dim:
+                raise ValueError("Unexpected projected content dimension.")
+            return projection.quantize(content, self.model.vq.codebook)
         if freeze_codebook is None:
             freeze_codebook = self.freeze_codebook
         if ema_update_weight is None:
@@ -191,7 +201,7 @@ class FrozenV3:
     @torch.no_grad()
     def decode_for_vis(self, content_vq: torch.Tensor, style: torch.Tensor) -> torch.Tensor:
         self.model.eval()
-        return self.model.decode(content_vq, style)
+        return self.reconstruct(content_vq, style)
 
     def encode_and_quantize(
         self,
@@ -256,6 +266,12 @@ class FrozenV3:
         return self.model.lift_vq_codes(native_content)
 
     def reconstruct(self, content_vq: torch.Tensor, style: torch.Tensor) -> torch.Tensor:
+        if self.random_codebook_projection is not None:
+            # Projection has no inverse: decode the original atom with the same ID.
+            _, indices, _ = self.random_codebook_projection.quantize(
+                content_vq, self.model.vq.codebook
+            )
+            content_vq = self.model.vq.codebook.detach()[indices]
         return self.model.decode(content_vq, style)
 
 

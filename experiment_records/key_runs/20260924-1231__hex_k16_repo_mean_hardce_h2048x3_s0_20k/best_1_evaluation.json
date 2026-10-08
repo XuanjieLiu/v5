@@ -1,0 +1,39 @@
+{
+  "checkpoint": "best_1.pt",
+  "step": 18500,
+  "checkpoint_sha256": "0d298e25e9ec9c4022b220142fb3c2abe9812fbd9d64cb8dd3f94f6685238b16",
+  "source_v3_checkpoint": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20260915-1121__VVI-HEX-K16-REPO-MEAN-S0/cp_snapshot_epoch49.pt",
+  "source_v3_sha256": "994f8b8252bdb891cf3fd4b4ff705d38aa1175c7d4505ed1c24482b7b70485d3",
+  "selection_metric": "loss",
+  "selection_value": 0.015668886071687343,
+  "eval_loss": 0.015668886071687343,
+  "eval_plus_loss": 0.008203576592838062,
+  "eval_plus_l1_loss": 0.007220699506674196,
+  "eval_raw_plus_loss": 0.0,
+  "eval_target_vq_ce_loss": 0.015668886071687343,
+  "eval_projector_recon_loss": 0.0,
+  "eval_triplet_self_recon_loss": 0.0,
+  "eval_symmetry_loss": 0.0,
+  "eval_commit_loss": 0.0,
+  "eval_code_accuracy": 0.9926470588235294,
+  "eval_number_accuracy": 0.9926470588235294,
+  "eval_fixed_number_accuracy": 0.9926470588235294,
+  "eval_count": 2176,
+  "eval_evaluated_pair_count": 136,
+  "eval_pair_sample_count_min": 16,
+  "eval_pair_sample_count_max": 16,
+  "eval_label_majority_code_accuracy": 0.9926470588235294,
+  "eval_label_majority_code_correct_count": 135,
+  "eval_label_majority_code_count": 136,
+  "eval_label_majority_code_mapped_count": 136,
+  "eval_label_majority_code_missing_mapping_count": 0,
+  "imperfect_number_pairs": [
+    {
+      "a": 0,
+      "b": 12,
+      "c": 12,
+      "accuracy": 0.0,
+      "count": 16
+    }
+  ]
+}

@@ -267,6 +267,18 @@ def describe_training_pipeline(config: Mapping[str, object]) -> PipelineDescript
         ),
     )
     notes = []
+    if config.get("operation_space") == "fixed_random":
+        stages[1] = FlowStage(
+            "Fixed random projected VQ",
+            "raw z in R^512 -> zS; source codebook E -> ES",
+            "nearest projected atom in R^d and original atom ID",
+            "S and source V3 frozen; S is a checkpoint buffer",
+        )
+        notes.append(
+            "projCodeRecon: a/b/c and predictions use nearest ES in d dimensions; "
+            "MSE and commitment are computed in d dimensions. No decode back to "
+            "512D before VQ/loss. Visualizations retrieve the original atom by ID."
+        )
     if supervision == "canonical_label_codes":
         notes.append("Supervised oracle mode: labels select canonical atom targets; this is not label-free.")
     if mode == "v3_page_plus_triplet":

@@ -11,13 +11,18 @@ from scripts.generate_hex_datasets import (
     arithmetic_triplets,
     build_ood_specs,
 )
+from src.adapt import _mlccr_fields
 from src.data import (
     UppercasePageIndex,
     enumerate_int_triplets,
     make_number_letter_map,
     normalize_content_symbols,
 )
-from src.eval import _empty_eval_accumulators, _finalize_eval
+from src.eval import (
+    _empty_eval_accumulators,
+    _finalize_eval,
+    majority_label_code_consistency_metrics,
+)
 
 
 HEX = "0123456789abcdef"
@@ -69,6 +74,20 @@ class HexDataTest(unittest.TestCase):
         self.assertEqual(result["heatmap"].shape, (16, 16))
         self.assertEqual(result["confusion"].shape, (16, 16))
         self.assertEqual(result["heatmap"][1, 2], 1.0)
+
+
+    def test_k16_adaptation_mlccr_fields_are_dynamic(self):
+        mapping = {label: label for label in range(16)}
+        metrics = majority_label_code_consistency_metrics(
+            label_to_code=mapping,
+            code_to_label=mapping,
+            label_counts=(16, 16),
+        )
+        fields = _mlccr_fields(metrics, 16, 16)
+        self.assertEqual(fields["mlccr_16"], 1.0)
+        self.assertEqual(fields["mlccr_operation"], 1.0)
+        self.assertEqual(fields["mlccr_all"], 1.0)
+        self.assertNotIn("mlccr_21", fields)
 
 
 if __name__ == "__main__":

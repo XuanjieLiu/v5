@@ -579,6 +579,7 @@ def prune_triplet_grids(vis_dir: Path, keep_last: int) -> None:
     paths.sort(key=_triplet_grid_step)
     for path in paths[:-keep_last]:
         path.unlink(missing_ok=True)
+        path.with_suffix(".json").unlink(missing_ok=True)
 
 
 def _to_image(tensor: torch.Tensor) -> np.ndarray:
@@ -597,6 +598,7 @@ def save_triplet_grid(
     sample_seed: int,
     step: int,
     source_name: str = "eval/test",
+    code_to_number: dict[int, int] | None = None,
 ) -> None:
     dataset = getattr(loader, "dataset", None)
     if dataset is not None and len(dataset) > 0:
@@ -613,13 +615,13 @@ def save_triplet_grid(
     images = images.to(v3_wrapper.device)
     if addition_model.uses_native_vq:
         _, emb_s, _, content_vq, _, _ = v3_wrapper.encode_and_quantize_native(images)
-        _, pred_native_vq, _, _ = addition_model.plus_content(
+        _, pred_native_vq, pred_indices, _ = addition_model.plus_content(
             v3_wrapper, content_vq[:, 0], content_vq[:, 1]
         )
         pred_decoder_vq = v3_wrapper.lift_native_vq(pred_native_vq)
     else:
         _, emb_s, content_vq, _, _ = v3_wrapper.encode_and_quantize(images)
-        _, pred_decoder_vq, _, _ = addition_model.plus_content(
+        _, pred_decoder_vq, pred_indices, _ = addition_model.plus_content(
             v3_wrapper, content_vq[:, 0], content_vq[:, 1]
         )
     pred_imgs = v3_wrapper.decode_for_vis(
@@ -634,20 +636,36 @@ def save_triplet_grid(
     for col, header in enumerate(headers):
         axes[0, col].set_title(header)
     fig.suptitle(f"Random {source_name} triplets at step {step}", y=0.995)
+    annotations = []
     for row in range(rows):
         row_imgs = [images[row, 0], images[row, 1], images[row, 2], pred_imgs[row]]
         for col, img in enumerate(row_imgs):
             axes[row, col].imshow(_to_image(img))
             axes[row, col].axis("off")
-        axes[row, 0].set_ylabel(
-            f"{int(numbers[row, 0])}+{int(numbers[row, 1])}={int(numbers[row, 2])}",
-            rotation=0,
-            labelpad=35,
-            va="center",
+        equation = f"{int(numbers[row, 0])}+{int(numbers[row, 1])}={int(numbers[row, 2])}"
+        axes[row, 0].text(
+            -0.08, 0.5, equation, transform=axes[row, 0].transAxes,
+            ha="right", va="center", fontsize=10,
         )
-    fig.tight_layout()
+        code = int(pred_indices.reshape(-1)[row])
+        mapped_number = None if code_to_number is None else code_to_number.get(code)
+        annotation = f"code {code} -> {mapped_number if mapped_number is not None else '?'}"
+        axes[row, 3].text(
+            0.5, -0.04, annotation, transform=axes[row, 3].transAxes,
+            ha="center", va="top", fontsize=10,
+        )
+        annotations.append({
+            "numbers": [int(value) for value in numbers[row].tolist()],
+            "predicted_code": code,
+            "mapped_number": mapped_number,
+        })
+    fig.tight_layout(rect=(0, 0, 1, 0.975))
     fig.savefig(output_path, dpi=160)
     plt.close(fig)
+    output_path.with_suffix(".json").write_text(
+        json.dumps({"step": step, "source": source_name, "examples": annotations}, indent=2),
+        encoding="utf-8",
+    )
 
 
 def write_visuals(
@@ -662,32 +680,43 @@ def write_visuals(
     num_examples: int,
     sample_seed: int,
     triplet_grid_keep_last: int = 3,
+    code_to_number: dict[int, int] | None = None,
+    render_examples: bool = True,
+    artifact_tag: str | None = None,
 ) -> None:
     vis_dir = run_dir / "vis"
     _ensure_dir(vis_dir)
-    plot_metrics(metrics_csv, vis_dir / "metrics.png")
-    plot_loss_curves(metrics_csv, vis_dir / "loss_curves.png")
-    plot_v3_diagnostics(metrics_csv, vis_dir / "v3_diagnostics.png")
+    if artifact_tag is None:
+        plot_metrics(metrics_csv, vis_dir / "metrics.png")
+        plot_loss_curves(metrics_csv, vis_dir / "loss_curves.png")
+        plot_v3_diagnostics(metrics_csv, vis_dir / "v3_diagnostics.png")
+    if not render_examples:
+        return
+    suffix = "" if artifact_tag is None else f"_{artifact_tag}"
     plot_heatmap(
         train_eval["heatmap"],
-        vis_dir / "train_addition_heatmap.png",
+        vis_dir / f"train_addition_heatmap{suffix}.png",
         "Train addition accuracy",
         total=train_eval.get("heatmap_total"),
     )
     plot_heatmap(
         eval_eval["heatmap"],
-        vis_dir / "eval_addition_heatmap.png",
+        vis_dir / f"eval_addition_heatmap{suffix}.png",
         "Eval addition accuracy",
         total=eval_eval.get("heatmap_total"),
     )
-    plot_confusion(eval_eval["confusion"], vis_dir / "eval_confusion.png")
+    plot_confusion(eval_eval["confusion"], vis_dir / f"eval_confusion{suffix}.png")
+    if artifact_tag is None:
+        plot_confusion(eval_eval["confusion"], vis_dir / f"eval_confusion_step_{step}.png")
     save_triplet_grid(
         addition_model=addition_model,
         v3_wrapper=v3_wrapper,
         loader=eval_loader,
-        output_path=vis_dir / f"triplet_grid_step_{step}.png",
+        output_path=vis_dir / f"triplet_grid_{artifact_tag or f'step_{step}'}.png",
         num_examples=num_examples,
         sample_seed=sample_seed,
         step=step,
+        source_name="eval/test" if artifact_tag is None else f"eval/test {artifact_tag}",
+        code_to_number=code_to_number,
     )
     prune_triplet_grids(vis_dir, keep_last=triplet_grid_keep_last)

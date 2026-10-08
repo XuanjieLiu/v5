@@ -1,5 +1,5 @@
 # V5 research dashboard
-Last updated: 2026-08-28
+Last updated: 2026-10-02
 This file is the canonical cross-project decision ledger for V5 addition,
 joint V3 training, and arithmetic-guided adaptation. Detailed V3 training
 evidence remains in the VVI research ledger and is linked rather than copied.
@@ -23,7 +23,7 @@ evidence remains in the VVI research ledger and is linked rather than copied.
 | [RQ1](research/directions/RQ1_V3_REPRESENTATION.md) | What V3 representation is a viable symbolic substrate? | partial | C128/K26 passes seed-0 semantic gates; C64/K26 and C64/K52 fail; K104-D4/D8 preserves semantics but not addition | Recompute the oracle ceiling on C128; test C96/K26 and later additional seeds |
 | [RQ2](research/directions/RQ2_ADDITION_OPERATOR.md) | Which label-free addition operator and target geometry learn useful dynamics? | partial | Matched C128 Teacher A passes while nearest-VQ Teacher B fails; native D4/D8 observed-alias probes also fail | Design an alias-invariant latent target instead of scaling the same regression |
 | [RQ3](research/directions/RQ3_JOINT_TRAINING.md) | Can source-domain joint training improve both V3 symbols and addition? | not supported across tested AOST doses | CE `.1` briefly peaks at `.8855` but misses the gate and ends `.5770`; CE `1.0` collapses to 4 codes; `.001/.01` show no delayed gain | Stop dose escalation; investigate gradient-balanced or structurally constrained objectives |
-| [RQ4](research/directions/RQ4_AGUSA.md) | Can arithmetic dynamics adapt V3 to unseen styles? | target-VQ-CE arm improves seed-0 stability; mechanism and arithmetic causality pending | CE/no-`c`-gradient reaches OOD-test `.5271/.5113` at selected/final versus MSE-only BiFOA `.5171/.4695`; removing L1 is null; all 26 codes and source majority identities remain healthy | Test native V3 structure on same-style OOD triplets; then run matched MSE Pred-only and reconstruction-only weight-1 controls |
+| [RQ4](research/directions/RQ4_AGUSA.md) | Can arithmetic dynamics adapt V3 to unseen styles? | corrected HEX combined treatment positive at seed 0; arithmetic attribution pending | HEX OOD recognition improves `.6720 -> .7284` with target-VQ CE + triplet reconstruction + source replay while seen drops under 1 point; uppercase controls showed reconstruction can explain gains | Run matched HEX reconstruction-only and CE-only controls before attributing the gain to arithmetic |
 
 ## Trusted Findings
 
@@ -119,14 +119,13 @@ evidence remains in the VVI research ledger and is linked rather than copied.
 
 ## Active Formal Runs
 
-See [research/ACTIVE_RUNS.md](research/ACTIVE_RUNS.md). No formal job is active.
+See [research/ACTIVE_RUNS.md](research/ACTIVE_RUNS.md). Jobs `215217/215218`: fresh HEX projCodeRecon d8/512x2, fixed batch64/drop-last, 20k. Prior 128/8-batch runs: REPO best/final `.3750/.2574`, MEAN `.2353/.2353`; protocol and diagnosis in RQ2.
 
 ## Decision Queue
 
-1. Run matched AGUSA MSE Pred-only and triplet-reconstruction-only weight-1
-   controls; only if target-VQ CE beats both should it be replicated at seeds 1/2.
-2. Recompute oracle exact-code and number accuracy for C128/K26 epoch 165.
-3. In parallel VVI work, test C96/K26 and design an alias-invariant arithmetic target.
+1. Run matched HEX reconstruction-only and target-VQ-CE-only controls from the same REPO source checkpoint.
+2. Replicate the corrected HEX treatment only after its arithmetic contribution is isolated.
+3. Recompute oracle exact-code and number accuracy for C128/K26 epoch 165.
 
 ## Document Map
 

@@ -422,6 +422,7 @@ def make_triplet_loader(
     persistent_workers: bool | None = None,
     samples_per_triplet: int = 1,
     content_symbols: str | Sequence[str] | None = None,
+    drop_last: bool = False,
 ) -> DataLoader:
     dataset = AdditionTripletDataset(
         triplets=triplets,
@@ -433,9 +434,15 @@ def make_triplet_loader(
         samples_per_triplet=samples_per_triplet,
         content_symbols=content_symbols,
     )
+    if drop_last and len(dataset) < batch_size:
+        raise ValueError(
+            "drop_last=True would produce no triplet batches: "
+            f"{len(dataset)} samples < batch_size={batch_size}."
+        )
     loader_kwargs = {
         "batch_size": batch_size,
         "shuffle": shuffle,
+        "drop_last": drop_last,
         "num_workers": num_workers,
         "persistent_workers": (
             num_workers > 0
