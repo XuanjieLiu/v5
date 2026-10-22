@@ -42,6 +42,7 @@ class AdaptationBatchConfig:
     triplet_v3_structure_weight: float
     update_codebook: bool
     codebook_ema_weight: float | None
+    pred_commit_weight: float = 0.0
 
     @classmethod
     def from_config(cls, config: Mapping[str, object], step: int):
@@ -72,6 +73,7 @@ class AdaptationBatchConfig:
                 if update_codebook
                 else None
             ),
+            pred_commit_weight=float(config.get("pred_commit_loss_weight", 0.0)),
         )
 
 
@@ -105,10 +107,14 @@ class AdaptationBatchOutput:
     effective_target_grad_weight: float
     codebook_update_enabled: bool
     codebook_ema_weight: float | None
+    pred_commitment: torch.Tensor
+    weighted_pred_commitment: torch.Tensor
 
     def metric_values(self) -> dict[str, float]:
         value = lambda tensor: float(tensor.detach().item())
         return {
+            "optim_pred_commit_loss": value(self.pred_commitment),
+            "optim_weighted_pred_commit_loss": value(self.weighted_pred_commitment),
             "optim_weighted_arithmetic_loss": value(self.arithmetic),
             "optim_recon_loss": value(self.reconstruction),
             "optim_ood_self_recon_loss": value(self.ood_self_reconstruction),
@@ -173,6 +179,8 @@ def forward_adaptation_batch(
     )
     zero = page_vq.new_zeros(())
     values = {
+        "pred_commitment": zero,
+        "weighted_pred_commitment": zero,
         "arithmetic": zero,
         "reconstruction": zero,
         "ood_self_reconstruction": zero,
@@ -213,7 +221,7 @@ def forward_adaptation_batch(
         gathered_indices = gather_page_triplet_values(page_indices, positions).reshape(
             -1, 3
         )
-        raw_pred, pred_vq, _, _ = addition_model.plus_content(
+        raw_pred, pred_vq, _, pred_commit = addition_model.plus_content(
             v3,
             content_vq[:, 0],
             content_vq[:, 1],
@@ -251,6 +259,9 @@ def forward_adaptation_batch(
         values["arithmetic"] = (
             values["pred_direction"] + values["target_direction"]
         )
+        values["pred_commitment"] = pred_commit
+        values["weighted_pred_commitment"] = config.pred_commit_weight * pred_commit
+        values["arithmetic"] = values["arithmetic"] + values["weighted_pred_commitment"]
 
         if config.ood_self_recon_weight > 0.0:
             values["ood_self_reconstruction"] = ood_self_reconstruction_loss(

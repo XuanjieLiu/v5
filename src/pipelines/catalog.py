@@ -405,6 +405,13 @@ def describe_adaptation_pipeline(config: Mapping[str, object]) -> PipelineDescri
             mode == "pred_only" and prediction == "target_vq_ce",
         ),
         LossTerm(
+            "prediction commitment",
+            "MSE(raw_pred, stopgrad(pred_vq))",
+            str(config.get("pred_commit_loss_weight", 0.0)),
+            "a/b content paths through the frozen codeRecon teacher",
+            mode in {"pred_only", "bifoa"} and _positive(config, "pred_commit_loss_weight"),
+        ),
+        LossTerm(
             "full-page OOD self-reconstruction",
             (
                 "MSE(decoder(e_i,stopgrad(z_s_i)),x_i), all 26 fragments"
@@ -450,7 +457,7 @@ def describe_adaptation_pipeline(config: Mapping[str, object]) -> PipelineDescri
     elif mode == "recon_only":
         total = "L_total = MSE(decode(e,z_s), x)"
     else:
-        total = "L_total = w_source L_source_v3 + L_prediction + L_target + weighted OOD reconstruction/structure terms"
+        total = "L_total = w_source L_source_v3 + L_prediction + L_target + w_commit L_commit + weighted OOD reconstruction/structure terms"
     return PipelineDescription(
         entrypoint="adapt",
         mode=mode,
@@ -465,12 +472,62 @@ def describe_adaptation_pipeline(config: Mapping[str, object]) -> PipelineDescri
     )
 
 
+def describe_finetuning_pipeline(config: Mapping[str, object]) -> PipelineDescription:
+    fragments = len(str(config["content_symbols"]))
+    triplet_mode = config.get("finetune_input_mode", "page") != "page"
+    mixed_styles = config.get("finetune_input_mode") == "random_style_triplet"
+    input_fragments = 3 if triplet_mode else fragments
+    structure_weight = float(config.get("finetune_structure_loss_weight", 1.0))
+    return PipelineDescription(
+        entrypoint="finetune_v3", mode="v3_only_ood",
+        streams=(
+            DataStream("OOD random-style triplets" if mixed_styles else
+                       "OOD same-page triplets" if triplet_mode else "OOD pages",
+                       f"[B,{input_fragments},C,H,W]", str(config["ood_adapt_dir"]),
+                       "independent unseen style/page per fragment" if mixed_styles else "one unseen style per sample",
+                       "V3 reconstruction/commitment + optional structure"),
+            DataStream("Source pages (eval only)", f"[B,{fragments},C,H,W]",
+                       str(config["source_replay_val_dir"]), "one seen style per page",
+                       "held-out semantic/identity health; no optimization"),
+        ),
+        stages=((FlowStage("Image triplet selection",
+                           "independent OOD pages and label positions" if mixed_styles else "source OOD page and label positions",
+                           "three observed images before encoder",
+                           "uniform valid ordered pairs; labels only select crops"),) if triplet_mode else ()) + (
+            FlowStage("V3 encoder", "OOD images", "raw content and raw fragment style",
+                      "trainable; BN statistics update"),
+            FlowStage("V3 VQ", "raw content", "hard content atoms + STE",
+                      "all VQ parameters and EMA state frozen"),
+            FlowStage("Style aggregation", "raw fragment style", str(config["decoder_style_mode"]),
+                      "only affects decoder input, not structure statistics"),
+            FlowStage("V3 decoder", "quantized content + selected style", "reconstructed input fragments",
+                      "trainable; BN statistics update"),
+        ),
+        losses=tuple(LossTerm(name, equation, str(weight), destination, weight > 0)
+                     for name, equation, weight, destination in (
+                         ("reconstruction", "MSE(decoded input fragments, observed input fragments)", 1,
+                          "encoder content/style and decoder"),
+                         ("V3 structure", "content + style + sample + fragment", structure_weight,
+                          "encoder; unpooled style statistics"),
+                         ("commitment", "native VQ-returned commitment", .1, "encoder content"),
+                     )),
+        total_loss=f"L_recon + {structure_weight:g} * (L_content + L_style + L_sample + L_fragment) + 0.1 L_commit",
+        notes=("No arithmetic teacher, label loss, replay, or rank penalty.",
+               "Source mapping is recomputed before every evaluation in eval/no-grad mode.",
+               "Best selection uses only the active objective on fixed OOD validation inputs.",
+               "Recognition and source health always evaluate full balanced pages.",
+               "Triplets retain repeated operands/targets; no arithmetic prediction is computed."),
+    )
+
+
 def describe_pipeline(config: Mapping[str, object], entrypoint: str) -> PipelineDescription:
+    if entrypoint == "finetune_v3":
+        return describe_finetuning_pipeline(config)
     if entrypoint == "train":
         return describe_training_pipeline(config)
     if entrypoint == "adapt":
         return describe_adaptation_pipeline(config)
-    raise ValueError("entrypoint must be 'train' or 'adapt'.")
+    raise ValueError("entrypoint must be 'train', 'adapt', or 'finetune_v3'.")
 
 
 def render_pipeline_markdown(description: PipelineDescription) -> str:
@@ -539,7 +596,7 @@ def write_pipeline_snapshot(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Explain a V5 train/adapt pipeline.")
     parser.add_argument("--config", required=True)
-    parser.add_argument("--entrypoint", choices=("train", "adapt"), required=True)
+    parser.add_argument("--entrypoint", choices=("train", "adapt", "finetune_v3"), required=True)
     parser.add_argument("--output")
     args = parser.parse_args()
     description = describe_pipeline(load_yaml(args.config), args.entrypoint)

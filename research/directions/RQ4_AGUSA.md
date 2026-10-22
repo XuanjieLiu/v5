@@ -550,3 +550,608 @@ point. It does not yet establish an arithmetic-specific benefit because target-
 VQ CE and OOD triplet reconstruction are both active. The next decisive controls
 are matched HEX reconstruction-only and CE-only runs from the same source
 checkpoint, followed by additional seeds only if the comparison is informative.
+
+## HEX RANK2 Native codeRecon Adaptation (2026-10-10)
+
+H11: a reliable native-content operator can support unseen-style adaptation;
+adding same-style triplet structure may improve retention/recognition beyond
+the identical reconstruction-anchored arithmetic treatment. This is not a
+matched CE-versus-MSE test: source V3 also changes to RANK2.
+
+Source V3 is MEAN-RANK2 macro-best epoch 59. Teacher is
+`20261008-2208__hex_k16_mean_rank2_codeRecon_h2048x3_bs64_s0_20k/best_1.pt`,
+selected at step 12500: number, exact-code and LMCA are all `1.0` on 2176 image
+triplets / 136 ordered HEX pairs. No labels enter adaptation losses.
+
+| Arm | Config | OOD triplet recon | OOD structure |
+|---|---|---:|---:|
+| codeRecon + recon | [base](../../configs/hex_rank2_codeRecon_adapt_recon1_10k.yaml) | 1 | 0 |
+| codeRecon + recon + structure | [structure](../../configs/hex_rank2_codeRecon_adapt_recon1_tripletv3s01_10k.yaml) | 1 | .1 |
+
+Both start from the same V3/teacher, seed 0, train 10k steps at V3 LR `3e-6`,
+source page batch 32 and OOD page batch 8 with 8 same-page triplets per page.
+Teacher and codebook (parameters and EMA) stay frozen; encoder and decoder train.
+Source replay weight 30 includes the native RANK2 regularizer. Arithmetic uses
+prediction/target MSE `.01/.01` from step 1, prediction commitment `.001`, and
+no L1/CE/predicted-image reconstruction. The only arm difference is the four-term
+OOD structure weight; rank is not added to that triplet term.
+
+Selection uses each arm's label-free validation objective, never test accuracy.
+At best and latest, compare current-map OOD recognition, OOD addition accuracy,
+LMCA, MLCCR16, oracle one-to-one, seen recognition and reconstructions. Record
+zero teacher/codebook drift and report the initial/best/final states together.
+Treat a >=2-point OOD improvement of structure over no-structure, with <=2-point
+seen loss and all 16 codes retained, as seed-0 support; then consider extra seeds.
+Without a matched reconstruction-only RANK2 control, do not attribute either
+arm's gain solely to arithmetic.
+
+Engineering validation: 93 unit tests and both 10-step RTX 5000 Ada smokes passed,
+including directional gradient equivalence, encoder/decoder updates, native rank
+loss and exact teacher/VQ-state preservation. Smoke is not scientific evidence.
+Formal job/run IDs are maintained in [Active runs](../ACTIVE_RUNS.md).
+
+### H11 Acceptance (2026-10-17)
+
+Both jobs `224225/224226` completed 10000 steps with all 21 expected evaluation
+rows (`1,500,...,10000`), finite objectives, and best/latest evaluations. Best
+means minimum label-free validation objective, not maximum test recognition.
+Recognition below uses each checkpoint's current source mapping and the complete
+32768-fragment OOD test; addition diagnostics use 1024 fixed OOD-val triplets.
+
+| Metric | Initial | No structure: best@6000 | No structure: final | Structure .1: best@7000 | Structure .1: final |
+|---|---:|---:|---:|---:|---:|
+| OOD-test current recognition | .850647 | .878906 | .860901 | .867462 | .852051 |
+| Seen-test current recognition | .999988 | .999725 | .992950 | .999494 | .992769 |
+| OOD-val addition number | .821289 | .856445 | .830078 | .844727 | .827148 |
+| OOD-val addition exact code | .798828 | .849609 | .831055 | .834961 | .830078 |
+| OOD-val triplet recon MSE | .116721 | .062337 | .060342 | .061691 | .058312 |
+
+All logged LMCA/MLCCR16 values and current-versus-initial source majority mapping
+agreements remain 1.0. Plus/VQ drift and plus gradients remain zero; encoder and
+decoder gradients are nonzero. All 16 codes remain active. This is not global
+codebook collapse or majority-identity permutation. It is worsening per-image
+assignment/generalization in later training. Selected gains over zero-shot are
+2.83 and 1.68 points; structure is 1.14 points worse than its matched control,
+so the registered >=2-point structure improvement is not supported at seed 0.
+Neither arm isolates arithmetic from reconstruction.
+
+The structure arm trades small reconstruction improvement for worse semantics
+after selection: from 7k to 10k, validation recon `.061691 -> .058312`, but
+prediction objective `.014120 -> .017913` and source V3 total
+`.026792 -> .038273`. OOD-test recognition falls 1.54 points. Its validation
+structure sum is approximately flat (`1.89098 -> 1.90220`), not approaching zero.
+The no-structure arm shows the same late regression pattern.
+
+OOD-test style breakdown for the structure arm:
+
+| Style | Initial | Best@7000 | Final@10000 |
+|---|---:|---:|---:|
+| cyan | .500244 | .655029 | .492920 |
+| gold | .999268 | .994629 | .994385 |
+| gray | .998047 | .997559 | .988770 |
+| lime | 1.000000 | .998535 | .989258 |
+| magenta | .986816 | .983398 | .963623 |
+| peru | .999512 | .997559 | .994873 |
+| pink | .327881 | .326172 | .409424 |
+| salmon | .993408 | .986816 | .983154 |
+
+The fixed 8-page visual grid is not a full-test estimate. Its structure-arm
+reconstruction MSE improves `.112415 -> .066538 -> .062806` at initial/best/final,
+yet gray reconstructs purple, magenta orange, and cyan/pink include wrong digits.
+Incorrect code annotations identify a content-path problem; correct-code but
+wrong-hue examples implicate the style/decoder path as well. Code inspection
+confirms style is passed to `model.decode` and triplet recon does not detach it
+or freeze the decoder. Final decoder relative parameter drift is `.56595`;
+this is not evidence of an untrained decoder. OOD eval mode freezes BN statistics,
+not parameter gradients. Residual hue error already exists before adaptation.
+
+Read-only checkpoint audit on a SLURM GPU confirms exact teacher and complete VQ
+state equality at best/final (not only rounded drift logs). On the same 8 visual
+pages, structure-final reconstruction MSE `.062806` becomes `.058830` when a
+label-using oracle substitutes the correct current source-majority atom. This
+diagnostic never trains the model. Correcting discrete content alone therefore
+does not remove most pixel error; residuals include rendering and image noise,
+so they must not all be attributed to hue alone.
+
+The MEAN decoder averages style over 3 fragments during triplet training but
+16 during grid rendering. Evaluating all 136 triplets of each of these pages
+gives MSE `.063001` with triplet-mean style versus `.062185` with page-mean style
+at structure-final. The grid actually uses the slightly better variant, making
+pooling mismatch an unlikely main explanation on these examples. This is a small
+fixed-page diagnostic, not a full-domain or causal normalization ablation.
+Audit [statistics](../../experiment_records/posthoc/20261017_rank2_acceptance/audit.json)
+and [reproduction script](../../experiment_records/posthoc/20261017_rank2_acceptance/audit.py)
+are retained; the script requires a SLURM GPU and must not run on the login node.
+
+Decision: do not automatically extend the unchanged joint objective to 20k.
+Prefer the no-structure best as the current reference. Separate rendering from
+content adaptation before another long run: measure foreground color error and
+test source-replay/normalization tradeoffs; consider a registered style-head/
+decoder-only reconstruction phase with content trunk/head, VQ and teacher frozen,
+retaining source replay. This would test rendering without sacrificing already
+learned content assignments. No new training was submitted during acceptance.
+
+### H12 Recon3 And Decoder LR (2026-10-17)
+
+The user authorized a fresh matched 20k pair, not continuation from the degraded
+10k checkpoints. H12a asks whether increasing target-domain reconstruction priority
+improves rendering without losing symbols. H12b asks whether an independently
+larger decoder LR helps under the same reconstruction weight.
+
+| Arm | Config | Triplet recon | Encoder LR | Decoder LR |
+|---|---|---:|---:|---:|
+| A: recon3 | [A](../../configs/hex_rank2_codeRecon_adapt_recon3_20k.yaml) | 3 | 3e-6 | 3e-6 |
+| B: recon3 + faster decoder | [B](../../configs/hex_rank2_codeRecon_adapt_recon3_declr1e5_20k.yaml) | 3 | 3e-6 | 1e-5 |
+
+Both use seed0, the same RANK2 epoch59 V3 and native codeRecon best@12500,
+source replay30 with native rank regularization, two arithmetic MSE directions
+`.01/.01`, target weight1 from step1, commitment `.001`, and structure/L1/CE0.
+Encoder/style head and decoder train, teacher and VQ parameters/EMA stay frozen.
+Source/OOD batch sizes, BN handling and input streams are unchanged. Both configs
+explicitly split decoder optimizer parameters; A's equal-rate updates are tested
+to match the historical single V3 group exactly. No extra reconstruction target,
+supervised color label, or foreground-weighted training loss is introduced.
+
+Budget: 20000 steps, eval every500, fixed OOD visual bundles before training,
+every2000 and at label-free selected best. Save latest and best_1 only. Keep 10k
+scalar/example snapshots to separate the first 10k from extension behavior.
+Best checkpoints are selected by each run's combined label-free validation
+objective. Compare individual unweighted loss terms, not aggregate objectives
+across recon1/recon3. The 20k A/B comparison is budget matched; comparisons to the
+old 10k run must distinguish matched-step validation from longer-budget results.
+
+New input-derived foreground RGB/chroma diagnostics reuse VVI's mask protocol
+on fixed example pages, with per-style curves and valid counts. They are small
+diagnostic samples, not a full-domain color-success estimate. Inspect both best
+and final reconstructions, OOD recognition/addition, source retention, LMCA and
+MLCCR16; require exact zero teacher/VQ drift. Lower pixel/color error accompanied
+by worse recognition is a tradeoff, not an unqualified adaptation improvement.
+For H12b, compare A/B at the same steps as well as label-free best/final; extra
+seeds or full-validation color evaluation are needed before a general claim.
+
+Formal run/job IDs were registered in Active after smoke and are now in
+[Archive](../ARCHIVE.md); see the acceptance below.
+
+### H12 Acceptance (2026-10-18)
+
+Jobs `232377/232378` completed all 20k steps and are now archived. A's loss-selected
+best@16500/final OOD-test current recognition is `.837799/.825531`, and B's
+best@14000/final is `.813873/.750275`; initial was `.850647`. Seen best/final is
+`.994669/.991575` for A and `.993919/.912063` for B. Teacher and complete VQ state
+are exactly unchanged; LMCA/MLCCR16 and current majority identity agreement
+remain 1.0. This is encoding regression, not majority dictionary permutation.
+
+Rendering improves on a balanced diagnostic sample, so the runs are not a null
+reconstruction result: selected OOD foreground chroma RMSE is `.13329/.12124`
+for A/B versus `.15056` at the previous recon1 selected checkpoint. However,
+gray/magenta and other colors remain wrong. Faster decoding and greater pixel
+priority trade off against semantic and source-domain health.
+
+The user's old-style-vector hypothesis was tested with current page-mean style
+centroids, replacements, correct-content interventions, temporary latent fitting,
+gradient measurements and BN controls. New styles often have undesirable nearest
+old centers (e.g. magenta/brown, gray/purple), but remain several within-style
+radii away and contain information that improves over substituting old centers.
+The evidence supports a style geometry/readout and optimization tradeoff, not a
+claim of exact style collapse. See the canonical
+[acceptance and mechanism report](../../experiment_records/posthoc/20261018_rank2_style_audit/README.md)
+for numerical controls, limitations, scripts, data manifests and figures.
+
+Decision: do not extend unchanged or escalate reconstruction/LR again. Next
+isolate decoder/style adaptation with content/trunk, VQ and plus fixed and a
+matched source rendering retention control; test BN or gradient balancing as
+separate interventions. Diagnostic fitting was not a new formal experiment.
+
+### H13 No-Replay Control (2026-10-19)
+
+The user prioritizes removing source replay before isolating the color pathway.
+Test whether source replay limits OOD rendering adaptation, and measure the cost
+in source retention. This is one fresh seed-0 20k run paired with H12 A, using
+[the no-replay config](../../configs/hex_rank2_codeRecon_adapt_noreplay_recon3_20k.yaml).
+The only semantic config change is `source_replay_enabled: false`. Initialization
+is the same RANK2 epoch59 V3 and codeRecon best@12500, not an adapted checkpoint.
+Encoder/decoder LR stays `3e-6`, triplet reconstruction weight3, arithmetic MSE
+weights `.01/.01`, target weight1, commitment `.001`, no structure/L1/CE.
+Teacher and complete VQ state stay frozen; encoder and decoder train.
+
+Removing replay removes both the full source loss and source train-mode BN
+updates. OOD remains in eval mode with parameter gradients enabled, so all BN
+running statistics stay at their initial values. This tests the complete replay
+mechanism, not an isolated source-gradient intervention. Same seed does not imply
+identical minibatch sequences: the removed source loader consumed shared RNG.
+The retained `source_v3_loss_weight: 30` is inactive, not a residual source loss.
+
+Source pages still provide current majority/Hungarian mappings and held-out
+recognition, assignment agreement and full V3 loss diagnostics, all under
+`no_grad`/eval. They cannot update weights/BN or select checkpoints. Unavailable
+source training losses are null; weighted source loss and source grad norm are0.
+Checkpoint selection remains the combined label-free OOD validation objective.
+
+Compare A/no-replay at matched steps and selected best/final. Primary rendering
+diagnostics are per-style foreground chroma/RGB and the fixed reconstruction
+examples; also inspect source/OOD recognition, addition, LMCA and MLCCR16.
+Require exact zero teacher/VQ drift. Better OOD color with worse source accuracy
+is a retention tradeoff, not unconditional success. A single-seed result and
+small visual color sample do not establish a general benefit. Register job/run
+in [Active](../ACTIVE_RUNS.md) after CUDA smoke; do not extend automatically.
+
+### H14 Original-Style V3-only OOD Baselines (2026-10-20)
+
+H14 asks whether unsupervised full-page V3 fine-tuning can adapt HEX color
+without an arithmetic operator, and whether decoder style pooling matters.
+The user selected two matched arms: [page mean](../../configs/hex_rank2_v3only_ood_mean_10k.yaml)
+and [fragment style](../../configs/hex_rank2_v3only_ood_fragment_10k.yaml).
+Both strictly load the same RANK2 epoch59 source checkpoint; the sole model
+intervention is the decoder's `page_mean` versus `fragment` style input.
+Each records its own step0 reconstruction/recognition baseline. Since source
+pretraining used page_mean, this is a fine-tuning pooling intervention, not a
+comparison between separately pretrained architectures.
+
+The audited upstream procedure is
+[Tester.few_shot_ood](https://github.com/Irislucent/variance-versus-invariance/blob/bbbc7c9c26bda7170612814a407b76633cd22875/tester.py#L519):
+train-mode encoder/decoder, frozen codebook, new-style pages, original full V3
+objective, fresh AdamW LR1e-4. No replay or arithmetic. We explicitly use AdamW
+weight decay0.01 and no scheduler. OOD batch32 pages, 16 fragments per page;
+all encoder/style/decoder parameters and BN statistics adapt. All VQ parameters
+and buffers remain exactly unchanged. The objective is recon + four structure
+terms (each weight1) + native commitment weight0.1, relativity15. Extra RANK2
+regularization is disabled. Raw style, not its page mean, feeds structure losses.
+
+This is a transfer of the author's method to our HEX/RANK2 substrate, not a
+literal replication of Table7: full OOD adapt split, 16 rather than 10 symbols,
+mean-style/rank-pretrained checkpoint, and an explicitly registered 10000-step
+budget rather than unspecified convergence or the public function's one-epoch
+default. No labels or pseudo-labels enter the objective.
+
+Evaluate step0/1/every250/final; render source and OOD reconstruction/code-match
+bundles at baseline/every1000/final/selected best. Loss curves include raw and
+weighted full V3 terms; color examples and per-style recognition are retained.
+Current mapping is re-estimated on balanced source data before every evaluation.
+Monitor source Hungarian, MLCCR16, active codes, perplexity, fixed/current
+recognition and assignment retention. Neither source evaluation nor test data
+updates parameters/BN. No addition model is instantiated, so no LMCA/addition
+metrics or figures are fabricated.
+
+Select `best_1` by OOD validation full-V3 loss only; retain `latest`. Full OOD
+and seen test evaluation occurs at step0/best/final, not every evaluation.
+Compare absolute best/final metrics and improvements over each arm's own
+baseline. A rendering gain with lost source/content semantics is a tradeoff.
+This pair cannot attribute effects to arithmetic or rank regularization.
+No automatic extension, LR adjustment or source replay is authorized by this
+protocol; interpret it first, then register a new intervention.
+
+Formal submissions on 2026-10-21: mean job241063,
+`20261021-0813__hex_rank2_v3only_ood_mean_s0_10k`; fragment job241064,
+`20261021-0813__hex_rank2_v3only_ood_fragment_s0_10k`.
+Both 10-step CUDA smokes and the 103-test suite passed before submission.
+Earlier jobs240097/240098 were canceled for a source/OOD plot-title correction;
+no scientific result is retained from those short attempts.
+
+### H14 Acceptance (2026-10-21)
+
+Both arms completed10k with full expected metrics/checkpoints. Selected mean
+and fragment OOD-test current recognition is `.998840/.999756` from `.850647`;
+seen recognition is `.981175/.980244` from `.999988`. Native VQ state is exactly
+unchanged, all16 codes remain active, and current majority identities/MLCCR16
+stay healthy. New-color rendering improves strongly but source rendering degrades.
+
+The [acceptance and color-retention report](../../experiment_records/posthoc/20261021_v3only_color_retention/README.md)
+contains the full-test numbers, balanced foreground errors, style geometry,
+crossed encoder/decoder counterfactuals and controlled BN probes. They support
+unanchored style-side co-adaptation, including partial old/new cluster overlap,
+changed decoder readout and OOD-specific BN, rather than content-code collapse
+or a universal new-style-to-old-vector collision. Restoring/recalibrating BN
+alone does not recover old rendering without an OOD tradeoff.
+
+H14 establishes a strong arithmetic-free baseline, not an isolated causal
+arithmetic ablation against older runs with different LR/BN/replay/objectives.
+Next proposed control: retain this V3-only setup and mix a modest source-page
+fraction into OOD training, anchoring old rendering and exposing BN to both
+domains. No new formal run or continuation is submitted at acceptance.
+
+### H15 Triplet-input V3-only Structure Ablation (2026-10-21)
+
+The user prioritizes replacing the H14 fragment arm's full pages with OOD
+addition triplets, WITHOUT performing addition. Both arms start fresh from the
+same RANK2 epoch59 checkpoint, not H14's adapted best. All136 ordered HEX pairs
+are eligible (`a+b<=15`), sampled uniformly per page; all three images come from
+that same page/style. Repeated positions, e.g. `0+b=b` and `a=b`, are retained.
+Images are selected before encoding, so V3 actually receives3-fragment samples.
+
+The user requested matched images per update:170 triplets =510 image slots
+versus H14's32 pages x16 =512. Drop the incomplete training batch. This matches
+image slots, not independent images (triplet repeats reduce uniqueness), page
+count, symbol marginal distribution or V3 MPD statistics. Do not call it a
+random3-fragment ablation or claim that only style exposure changed.
+
+- [Structure1](../../configs/hex_rank2_v3only_ood_triplet_structure1_10k.yaml):
+  `recon + content + style + sample + fragment + .1 * commitment`.
+- [Structure0](../../configs/hex_rank2_v3only_ood_triplet_structure0_10k.yaml):
+  `recon + .1 * commitment`; raw structure terms still monitored.
+
+The two configs differ only in name and structure weight. Both use fragment
+decoder style, AdamW LR1e-4/WD.01, relativity15, frozen full VQ state, trainable
+encoder/style/decoder and OOD BN, no rank loss, no replay and no teacher.
+Train10k, evaluate250, render1000 plus baseline/best/final, as in H14.
+Private matched training RNGs keep page/triplet order identical across arms.
+
+Each evaluation reuses one deterministic triple per capped OOD-val page,
+seed7701;128 pages give128 triples. The exact crops are saved in
+`validation_triplets.json`. Best uses the arm's active validation objective.
+Recognition, mappings, source semantic health and reconstruction figures retain
+full balanced pages, with complete isolated test at initial/best/final.
+Original-weight full-page OOD/source losses are separately monitored, never
+used to select a triplet checkpoint.
+
+Compare both selected and final checkpoints, and matched-step trajectories:
+structure1 vs H14 fragment measures the total triplet-input intervention;
+structure0 vs structure1 isolates the structure term under that intervention.
+Primary outcomes are OOD content recognition/color error and old-domain
+recognition/color retention, with Hungarian/MLCCR16/active-code diagnostics.
+Require exact unchanged VQ and finite losses, but do not infer improvement
+from a lower total loss after deleting its structure terms. No automatic
+extension or hyperparameter adjustment is registered. The proposed H14 mixed
+source-page experiment remains a separate, unlaunched direction.
+
+Submitted2026-10-21: job241186,
+`20261021-1009__hex_rank2_v3only_ood_triplet_struct1_bs170_s0_10k`, and job241187,
+`20261021-1009__hex_rank2_v3only_ood_triplet_struct0_bs170_s0_10k`.
+Both actual-size10-step CUDA smokes and108 unit tests passed before submission.
+
+Early formal observation, not acceptance: at step500, structure1 OOD/source-val
+recognition is `.199707/.190918` with4 active codes; structure0 is `.996582/.961426`
+with16 codes. Both VQ states remain unchanged. The input/weight comparison is
+intact (step1 raw structure identical at1.84010; only its weight differs).
+Keep the registered10k budget unchanged and report any collapse as this
+structure-weight/data-composition result, not a universal failure of V3 structure.
+
+### H15 Acceptance (2026-10-21)
+
+Both jobs completed10k, with selected/final checkpoints and no VQ-state drift.
+All42 expected rows per run are present, with finite losses and constant170
+samples/510 images. A compute-node audit compared every VQ parameter/buffer in
+both best/latest checkpoints to the original epoch59 state: all exactly equal.
+Best selection uses each arm's label-free validation objective, not recognition.
+Full-test current-source-map recognition (initial OOD `.850647`, seen `.999988`):
+
+| Arm | Selected step | OOD best / final | Seen best / final | OOD active codes best / final |
+|---|---:|---|---|---|
+| Structure1 | 7250 | `.184906 / .187500` | `.187500 / .187438` | 3 / 3 |
+| Structure0 | 9500 | `.999908 / 1.000000` | `.990363 / .993769` | 16 / 16 |
+
+Evidence: each run's `adaptation_summary.json`, `best_1_evaluation.json`,
+`metrics.jsonl` and `vis/*visuals*.json`; lightweight configs/metrics/summaries
+are retained under [key runs](../../experiment_records/key_runs/).
+Structure0 final source MLCCR16=1 and assignment agreement `.990234` on the
+fixed source-val pages. Structure1 final MLCCR16 is `.1875`; collapse is in
+encoder assignments, not frozen atom vectors. It begins by step250 (4 codes).
+
+At step1, both arms have raw structure1.84010 versus reconstruction `.09977`.
+Full pages cover all16 symbols, while arithmetic triples have uneven content
+composition and repeated positions. Their sample-mean content variability
+therefore includes content identity, not just unwanted style. The original
+ratio15 structure constraints may conflict with preserving these embeddings.
+This is a plausible mechanism, not an isolated proof: only structure weight1
+on this specific3-fragment dataset is rejected, not all V3 structure objectives.
+
+Structure0 improves complete-page OOD-val reconstruction `.131323 -> .006045`
+at best (`.006223` final). The fixed128-fragment visual sample's OOD foreground
+chroma RMSE improves `.174217 -> .034632/.034523` (best/final); inspected best
+images recover the new colors and glyphs. However source-val reconstruction
+worsens `.051199 -> .128840/.128907`; source visual chroma RMSE worsens
+`.125957 -> .203812/.206691`. Old-color forgetting remains despite high source
+recognition. These color numbers are fixed diagnostic samples, not full-test
+color estimates. Do not claim arithmetic-specific adaptation: no operator exists.
+
+### H16 Independent-color Triplet Control (2026-10-21)
+
+User-requested follow-up to H15 structure0: independently sample each `a/b/c`
+image's page from existing `HexDigitsV2OODColors/adapt`. All136 ordered HEX
+relations remain eligible and uniform. These are random mixtures of the eight
+OOD colors, NOT a new continuous RGB palette. Draws are independent, so styles
+may coincide; even repeated labels need not use identical images.
+
+Config: [random-triplet structure0](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml).
+Only `finetune_input_mode` and run name differ from H15 structure0. Start fresh
+from original RANK2 epoch59, not the adapted best. Batch170/drop-last (510 image
+slots), AdamW1e-4/WD.01,10k, fragment style, trainable encoder/style/decoder+BN,
+exact frozen VQ, recon1+native commit.1, no structure/rank/replay/operator.
+
+Hypothesis: successful reconstruction-driven adaptation need not depend on
+triplet members sharing style. Compare best/final OOD recognition/color and
+source recognition/color with H15 structure0, keeping original full-page
+evaluation and current mappings. Uniform page sampling is uniform over styles
+because adapt has256 pages per OOD color. Epoch length remains2048 samples;
+only full170-sample batches train. Draw sequences differ between input modes.
+
+Validation uses128 deterministic mixed-style triples, seed7701, with separate
+paths/crop positions saved per image; it uses the same capped OOD-val page pool
+as H15 but different crops. Best is selected by that arm's active objective.
+Use common full-page diagnostics, not different validation crop sets alone,
+to compare modes. Eval250, visualization1000 plus baseline/best/final; source
+health and all raw/weighted loss plots remain. Mixed-style structure statistics
+are descriptive only; applying their original shared-style loss is prohibited.
+
+Submitted as job241768:
+`20261021-1730__hex_rank2_v3only_ood_randomtriplet_struct0_bs170_s0_10k`.
+Static compilation,110 unit tests and actual-batch10-step CUDA smoke passed in
+SLURM job241766. Smoke verifies finite losses, encoder/decoder+BN updates,
+all VQ tensors exactly unchanged, no teacher, and baseline/periodic/best visuals.
+The real4-worker loader audit confirms2048 sample draws/traversal,12 complete
+170-sample batches, and165/170 mixed-style triples in its inspected batch.
+The formal validation manifest has128 samples,124 with mixed colors. Palette
+audit confirms256 adapt /64 val /256 test pages per OOD color; no seen styles
+enter optimization. Same-color coincidences are expected, not a sampling bug.
+Formal baseline and step1 completed: train loss `.107768`, val loss `.125372`,
+OOD/source-val recognition `.864746/1.0`, zero VQ drift. These are startup
+checks, not an adaptation outcome. Temporary smoke artifacts are removed;
+`runs/smoke_20261021_randomtriplets_retry.log` retains the test evidence.
+
+### H16 Acceptance (2026-10-22)
+
+Job241768 completed10k with42 expected metric rows, finite losses and constant
+170-triplet/510-image batches. Loss-selected best is step9750, not a checkpoint
+reselected by recognition. Full OOD/seen tests use32768/160000 fragments and
+refreshed source-majority mappings:
+
+| State | OOD recognition | Seen recognition | OOD active codes |
+|---|---:|---:|---:|
+| Initial | .850647 | .999988 | 16 |
+| Best9750 | .999878 | .987294 | 16 |
+| Final10000 | .999969 | .992294 | 16 |
+
+Final has only1 OOD error. Current and initial-fixed mapping recognition agree;
+source majority identities and MLCCR16 remain1, with full VQ tensors exactly
+unchanged at best/final. Thus high recognition is not a remapping artifact.
+Selected/final complete-page OOD-val reconstruction is `.006057/.006018`,
+versus initial `.131323`; source-val reconstruction rises from `.051199` to
+`.120741/.121268`. On the fixed8-page visual sample, OOD chroma RMSE improves
+`.174217 -> .034227/.034761`, but source chroma worsens
+`.125957 -> .215509/.212675`. The inspected OOD best grid restores colors/glyphs;
+old-color forgetting persists, despite good source content recognition.
+
+H15 same-style structure0 gives best/final OOD `.999908/1.0`, source
+`.990363/.993769`, and OOD visual chroma `.034632/.034523`. H16 is near-identical
+in OOD quality, without a clear source-retention advantage. At seed0, shared
+style within the triplet is not necessary for structure-free reconstruction
+adaptation. This is not statistical equivalence or a claim about applying V3
+structure to mixed styles. No extension or new training job is submitted.
+
+### Why Fine-tuning Beats The Earlier Recipe (2026-10-22)
+
+Evidence: [saved-artifact audit](../../experiment_records/posthoc/20261022_finetune_comparison/audit.json),
+[comparison CSV](../../experiment_records/posthoc/20261022_finetune_comparison/comparison.csv),
+and [reproducible audit](../../scripts/audit_hex_finetune_comparison.py).
+SLURM242848 checks9 runs' selected/final checkpoints, BN buffers, exact VQ
+equality, metric schedules and shared source SHA256. It performs no model
+forward, parameter update, recalibration or test-based checkpoint selection.
+The preceding audit attempt242844 stopped on a legacy-config missing default;
+the corrected reader handles historical page-mode configs and completed.
+
+The closest no-replay comparison is H13:
+`20261019-0754__hex_rank2_codeRecon_adapt_noreplay_addw001_tgw1_recon3_s0_20k`.
+It starts from the SAME RANK2 epoch59 checkpoint, same eight OOD colors/splits,
+same frozen content VQ, and trainable encoder/style/decoder as H16. Neither
+optimizes source replay; H13's saved source loss weight30 is inactive. Source
+data still supplies diagnostics/mappings, not optimization. Neither optimizes
+OOD structure or rank loss in this comparison.
+
+| Setting | H13 no-replay codeRecon | H16 successful fine-tuning |
+|---|---|---|
+| OOD BN | Entire V3 eval mode; running moments frozen | V3 train mode; OOD batch statistics and running updates |
+| Encoder / decoder LR | `3e-6 / 3e-6` | `1e-4 / 1e-4` |
+| Optimizer / weight decay | AdamW /0 | AdamW /.01 |
+| OOD reconstruction | Weight3, sampled observed triples | Weight1, all input fragments |
+| Arithmetic | Frozen plus, MSE prediction .01 + target .01; target weight1 from step1 | No operator or arithmetic gradient |
+| Commitment | Prediction-to-nearest-atom .001; image-encoding commitment discarded | Native image-encoding commitment .1 |
+| Encoder OOD input/update | 8 full pages x16 =128 image slots | 170 triples x3 =510 image slots |
+| Decoder OOD input/update | 8 triples/page x8 pages x3 =192 slots with repeats | 510 slots; each input reconstructed |
+| Style supplied to decoder | Average across each same-style triplet | Per-image style, no averaging |
+| Triplet style | Same page/color; repeated positions reuse images | Independently sampled OOD page/color per position |
+| Budget | 20k | 10k |
+| Best selection | Combined OOD arithmetic + reconstruction objective | Active OOD reconstruction/commitment objective |
+
+H13 optimized objective (target weight1 already absorbed):
+
+```text
+3 * L_triplet_recon
+  + .01 * MSE(pred_vq, stopgrad(c_vq))
+  + .01 * MSE(stopgrad(pred_vq), c_vq)
+  + .001 * L_prediction_commit
+```
+
+H16: `L_input_recon + .1 * L_image_commit`. These commitment terms constrain
+different objects: H13 constrains the plus output, H16 the image encoder's
+raw content versus its selected atom. H13 triplet reconstruction DOES pass
+style gradients and update decoder parameters; it is not the older frozen-
+decoder `ood_self_reconstruction_loss` helper. `model.eval()` freezes BN
+statistics, not autograd or trainable affine/decoder weights.
+
+Ranked explanations, with uncertainty preserved:
+
+1. **BN domain policy is a leading candidate.** H13 selected/final encoder and
+   decoder BN buffers are tensor-identical to initial (0 counter increments).
+   H16 active encoder/decoder BN counters advance10k, and moments change.
+   Color shift changes feature statistics; allowing OOD normalization changes
+   both optimization and inference behavior. These facts do not quantify BN's
+   independent causal contribution. The earlier color-retention audit shows
+   BN sensitivity, not that BN alone explains the recognition gap.
+2. **Optimization scale and image exposure differ materially.** H16 nominal LR
+   is33.3x larger, and uses510 versus128 OOD encoder slots/update. H13 decodes192
+   repeated slots drawn from only8 pages. Even20k H13 is not a matched data or
+   optimization budget to10k H16. Weight3 on reconstruction is not equivalent
+   to multiplying Adam's learning rate by3 or changing its competing gradients.
+3. **H16 removes a competing semantic pressure and adds an image commitment
+   anchor.** The frozen teacher fits source atoms, but erroneous OOD assignments
+   can feed mutually reinforcing arithmetic gradients into a/b and c. H13
+   weighted arithmetic increases `.02513 -> .21285` while its weighted recon
+   becomes `.21371` by20k. This documents unstable fit, not gradient dominance:
+   scalar loss magnitudes are not parameter-gradient norms. A matched
+   arithmetic on/off experiment under the strong fine-tuning recipe is missing.
+4. **Pooling, grouping and decay are secondary uncontrolled differences.**
+   H14 page-mean fine-tuning already reaches `.998840` selected OOD, so removing
+   style averaging is not necessary. H15 same-style structure0 reaches1.0 final,
+   so mixed colors are not necessary either. Full-page structure1 also works
+   well, whereas3-fragment structure1 collapses; do not generalize its failure
+   or use it to explain H13, where OOD structure was already disabled.
+
+H13 acceptance: best1000 OOD/seen `.875244/.933613`, final20k
+`.196442/.267313`; final validation has6 active codes, MLCCR16 `.25`, source
+assignment `.092285`. Both selected/latest full VQ states are unchanged and
+teacher drift remains0. OOD visual chroma improves `.127863 -> .110836` between
+best/final while recognition collapses: color improvement alone is not success.
+Removing replay did not rescue the OLD recipe and also stopped source-driven
+BN updates. It is evidence that removing replay alone is insufficient, NOT
+evidence that replay cannot oppose adaptation, nor proof arithmetic is solely
+responsible. Strong source replay may still preserve old semantics/rendering.
+
+The defensible conclusion is that unrestricted target-domain reconstruction
+with suitable optimization/normalization is a much stronger HEX baseline.
+Fine-tuning is itself adaptation, not a fundamentally separate task. Its
+near-perfect OOD content does not mean it preserves old colors or dominates
+every retention objective.
+
+Next proposed causal controls (not launched): from H15 structure0, change ONLY
+BN policy to frozen moments in one arm, ONLY LR to3e-6 in another. Preserve
+batch size, pooling, loss,10k budget, data and initialization; these estimate
+individual contributions conditional on the successful recipe, not interactions.
+Then evaluate arithmetic on/off using matched settings. With OOD accuracy near
+ceiling, eventual arithmetic benefit should also be tested for sample/step
+efficiency or retention, not claimed from an impossible large final-accuracy gain.
+
+### H16 Frozen-Operator OOD Addition Probe (2026-10-22)
+
+User-requested post-hoc evaluation of H16's loss-selected `best_1.pt` (step9750),
+paired with the unchanged source RANK2 codeRecon2048x3 teacher (best step12500).
+No fine-tuning, BN recalibration or arithmetic retraining is performed.
+See [reproducible evaluator](../../scripts/evaluate_finetuned_addition.py),
+[lightweight results](../../experiment_records/posthoc/20261022_finetuned_addition/20261021-1730__hex_rank2_v3only_ood_randomtriplet_struct0_bs170_s0_10k/evaluation.json),
+and [figures / manifests](../../runs/20261021-1730__hex_rank2_v3only_ood_randomtriplet_struct0_bs170_s0_10k/posthoc_addition_best_1/).
+
+Evaluation uses all136 ordered non-overflow HEX pairs, each with64 test-image
+triples (8704 total). Each a/b/c independently draws a page from the balanced
+eight-color OOD test split, seed20261022;147 triples happen to have all three
+colors equal and8557 have mixed colors. This is independent random color
+sampling, not three-distinct-color sampling or the old cyclic-style schedule.
+Initial/best reuse the exact same saved image manifest; each recomputes its
+source majority mappings on512 balanced-label pages (512 fragments per label).
+
+| Metric | Initial V3 | Fine-tuned best9750 |
+|---|---:|---:|
+| Current-map addition number accuracy |6530/8704 = .750230|8701/8704 = .999655|
+| Exact-code accuracy against observed c |5680/8704 = .652574|8698/8704 = .999311|
+| LMCA, current label-majority atom inputs |136/136 =1|136/136 =1|
+
+Number accuracy rises24.9426 percentage points; exact-code rises34.6737.
+Current/fixed source-mapping number accuracies coincide. Three number errors
+occur, one each among64 samples for decimal pairs `(5,6)`, `(5,8)`, `(5,10)`;
+all other133 pairs are perfect on this sampled test. Exact-code also depends
+on observed c's encoder output; it is not the same criterion as true sum label.
+
+Full VQ state is identical to source; V3/teacher parameters and buffers remain
+unchanged through evaluation. SLURM242915 completed inference;242925 repeats
+the deterministic probe with readable figure titles and complete health fields.
+The result supports direct reuse of the source arithmetic operator after this
+reconstruction-only perceptual adaptation. It does not establish an arithmetic
+adaptation benefit, unseen-pair generalization, or perfection on every possible
+OOD image combination. Source-color forgetting remains a separate limitation.

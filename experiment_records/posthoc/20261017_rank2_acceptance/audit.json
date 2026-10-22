@@ -1,0 +1,360 @@
+[
+  {
+    "run": "20261010-1014__hex_rank2_codeRecon_adapt_v3w30_addw001_tgw1_recon1_s0_10k",
+    "page_paths": [
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/03b6a8dc459e271f_cyan.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/02f1d7495638cbae_gold.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0179da2f38cb654e_gray.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0c4639785ebdf21a_lime.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/017e2b83f6da495c_magenta.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0db79461ca2358fe_peru.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/04f2c58b1a9d3e67_pink.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/03c5ad2918e7b6f4_salmon.png"
+    ],
+    "styles": [
+      "cyan",
+      "gold",
+      "gray",
+      "lime",
+      "magenta",
+      "peru",
+      "pink",
+      "salmon"
+    ],
+    "note": "128 fixed visualization fragments; not a full validation estimate. Oracle content is a label-using diagnostic only.",
+    "states": {
+      "initial": {
+        "step": 0,
+        "decoder_style_mode": "page_mean",
+        "grid_mse": 0.1124153658747673,
+        "oracle_content_grid_mse": 0.10520277917385101,
+        "triplet_mean_recon_mse": 0.1175137460231781,
+        "page_mean_same_triplets_mse": 0.11131352186203003,
+        "pooling_output_mse": 0.005508909467607737,
+        "per_style": {
+          "cyan": {
+            "grid_code_accuracy": 0.625,
+            "recon_mse": 0.2238587886095047,
+            "oracle_content_recon_mse": 0.19320949912071228
+          },
+          "gold": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.03576458990573883,
+            "oracle_content_recon_mse": 0.03576458990573883
+          },
+          "gray": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.07789688557386398,
+            "oracle_content_recon_mse": 0.07789688557386398
+          },
+          "lime": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.10933250933885574,
+            "oracle_content_recon_mse": 0.10933250933885574
+          },
+          "magenta": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.16693170368671417,
+            "oracle_content_recon_mse": 0.16693171858787537
+          },
+          "peru": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.053311701864004135,
+            "oracle_content_recon_mse": 0.05331169813871384
+          },
+          "pink": {
+            "grid_code_accuracy": 0.3125,
+            "recon_mse": 0.1857801228761673,
+            "oracle_content_recon_mse": 0.158728688955307
+          },
+          "salmon": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.04644664004445076,
+            "oracle_content_recon_mse": 0.04644664004445076
+          }
+        }
+      },
+      "best": {
+        "step": 6000,
+        "decoder_style_mode": "page_mean",
+        "grid_mse": 0.06668420135974884,
+        "oracle_content_grid_mse": 0.06317148357629776,
+        "triplet_mean_recon_mse": 0.06703265756368637,
+        "page_mean_same_triplets_mse": 0.06572967022657394,
+        "pooling_output_mse": 0.0018570630345493555,
+        "per_style": {
+          "cyan": {
+            "grid_code_accuracy": 0.625,
+            "recon_mse": 0.07227015495300293,
+            "oracle_content_recon_mse": 0.05489666387438774
+          },
+          "gold": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.021739890798926353,
+            "oracle_content_recon_mse": 0.021739890798926353
+          },
+          "gray": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.05300511419773102,
+            "oracle_content_recon_mse": 0.05300511419773102
+          },
+          "lime": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.06611672043800354,
+            "oracle_content_recon_mse": 0.06611672043800354
+          },
+          "magenta": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.15027128159999847,
+            "oracle_content_recon_mse": 0.15027128159999847
+          },
+          "peru": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.025690484791994095,
+            "oracle_content_recon_mse": 0.025690486654639244
+          },
+          "pink": {
+            "grid_code_accuracy": 0.3125,
+            "recon_mse": 0.12019722908735275,
+            "oracle_content_recon_mse": 0.10946895182132721
+          },
+          "salmon": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.02418270893394947,
+            "oracle_content_recon_mse": 0.02418270893394947
+          }
+        }
+      },
+      "final": {
+        "step": 10000,
+        "decoder_style_mode": "page_mean",
+        "grid_mse": 0.06560872495174408,
+        "oracle_content_grid_mse": 0.0606263093650341,
+        "triplet_mean_recon_mse": 0.06605559587478638,
+        "page_mean_same_triplets_mse": 0.06504414230585098,
+        "pooling_output_mse": 0.0020826661493629217,
+        "per_style": {
+          "cyan": {
+            "grid_code_accuracy": 0.4375,
+            "recon_mse": 0.07819011807441711,
+            "oracle_content_recon_mse": 0.045508723706007004
+          },
+          "gold": {
+            "grid_code_accuracy": 0.9375,
+            "recon_mse": 0.028275158256292343,
+            "oracle_content_recon_mse": 0.022469641640782356
+          },
+          "gray": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.05158934369683266,
+            "oracle_content_recon_mse": 0.05158933997154236
+          },
+          "lime": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.06557193398475647,
+            "oracle_content_recon_mse": 0.06557193398475647
+          },
+          "magenta": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.1497514247894287,
+            "oracle_content_recon_mse": 0.1497514247894287
+          },
+          "peru": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.027758324518799782,
+            "oracle_content_recon_mse": 0.027758324518799782
+          },
+          "pink": {
+            "grid_code_accuracy": 0.375,
+            "recon_mse": 0.09783200919628143,
+            "oracle_content_recon_mse": 0.09645961225032806
+          },
+          "salmon": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.025901470333337784,
+            "oracle_content_recon_mse": 0.025901470333337784
+          }
+        }
+      }
+    }
+  },
+  {
+    "run": "20261010-1014__hex_rank2_codeRecon_adapt_v3w30_addw001_tgw1_recon1_tripletv3s01_s0_10k",
+    "page_paths": [
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/03b6a8dc459e271f_cyan.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/02f1d7495638cbae_gold.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0179da2f38cb654e_gray.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0c4639785ebdf21a_lime.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/017e2b83f6da495c_magenta.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0db79461ca2358fe_peru.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/04f2c58b1a9d3e67_pink.png",
+      "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/03c5ad2918e7b6f4_salmon.png"
+    ],
+    "styles": [
+      "cyan",
+      "gold",
+      "gray",
+      "lime",
+      "magenta",
+      "peru",
+      "pink",
+      "salmon"
+    ],
+    "note": "128 fixed visualization fragments; not a full validation estimate. Oracle content is a label-using diagnostic only.",
+    "states": {
+      "initial": {
+        "step": 0,
+        "decoder_style_mode": "page_mean",
+        "grid_mse": 0.1124153658747673,
+        "oracle_content_grid_mse": 0.10520277917385101,
+        "triplet_mean_recon_mse": 0.1175137460231781,
+        "page_mean_same_triplets_mse": 0.11131352186203003,
+        "pooling_output_mse": 0.005508909467607737,
+        "per_style": {
+          "cyan": {
+            "grid_code_accuracy": 0.625,
+            "recon_mse": 0.2238587886095047,
+            "oracle_content_recon_mse": 0.19320949912071228
+          },
+          "gold": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.03576458990573883,
+            "oracle_content_recon_mse": 0.03576458990573883
+          },
+          "gray": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.07789689302444458,
+            "oracle_content_recon_mse": 0.07789688557386398
+          },
+          "lime": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.10933250188827515,
+            "oracle_content_recon_mse": 0.10933250188827515
+          },
+          "magenta": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.16693171858787537,
+            "oracle_content_recon_mse": 0.16693170368671417
+          },
+          "peru": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.053311701864004135,
+            "oracle_content_recon_mse": 0.053311701864004135
+          },
+          "pink": {
+            "grid_code_accuracy": 0.3125,
+            "recon_mse": 0.1857801079750061,
+            "oracle_content_recon_mse": 0.158728688955307
+          },
+          "salmon": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.04644664004445076,
+            "oracle_content_recon_mse": 0.04644664004445076
+          }
+        }
+      },
+      "best": {
+        "step": 7000,
+        "decoder_style_mode": "page_mean",
+        "grid_mse": 0.06653819233179092,
+        "oracle_content_grid_mse": 0.06283177435398102,
+        "triplet_mean_recon_mse": 0.06700973957777023,
+        "page_mean_same_triplets_mse": 0.06555305421352386,
+        "pooling_output_mse": 0.0021534343250095844,
+        "per_style": {
+          "cyan": {
+            "grid_code_accuracy": 0.625,
+            "recon_mse": 0.06808999925851822,
+            "oracle_content_recon_mse": 0.049142368137836456
+          },
+          "gold": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.02102135680615902,
+            "oracle_content_recon_mse": 0.02102135680615902
+          },
+          "gray": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.052076153457164764,
+            "oracle_content_recon_mse": 0.052076153457164764
+          },
+          "lime": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.06580924987792969,
+            "oracle_content_recon_mse": 0.06580924987792969
+          },
+          "magenta": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.1612377166748047,
+            "oracle_content_recon_mse": 0.1612377166748047
+          },
+          "peru": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.02557365410029888,
+            "oracle_content_recon_mse": 0.02557365410029888
+          },
+          "pink": {
+            "grid_code_accuracy": 0.25,
+            "recon_mse": 0.10894788801670074,
+            "oracle_content_recon_mse": 0.0982440859079361
+          },
+          "salmon": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.029549552127718925,
+            "oracle_content_recon_mse": 0.029549552127718925
+          }
+        }
+      },
+      "final": {
+        "step": 10000,
+        "decoder_style_mode": "page_mean",
+        "grid_mse": 0.06280595809221268,
+        "oracle_content_grid_mse": 0.05882958695292473,
+        "triplet_mean_recon_mse": 0.06300059705972672,
+        "page_mean_same_triplets_mse": 0.062184806913137436,
+        "pooling_output_mse": 0.0018413589568808675,
+        "per_style": {
+          "cyan": {
+            "grid_code_accuracy": 0.375,
+            "recon_mse": 0.07961816340684891,
+            "oracle_content_recon_mse": 0.04602816328406334
+          },
+          "gold": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.02226444147527218,
+            "oracle_content_recon_mse": 0.02226444147527218
+          },
+          "gray": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.050726283341646194,
+            "oracle_content_recon_mse": 0.050726283341646194
+          },
+          "lime": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.06516613066196442,
+            "oracle_content_recon_mse": 0.06516613066196442
+          },
+          "magenta": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.14886896312236786,
+            "oracle_content_recon_mse": 0.14886896312236786
+          },
+          "peru": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.027307143434882164,
+            "oracle_content_recon_mse": 0.027307143434882164
+          },
+          "pink": {
+            "grid_code_accuracy": 0.375,
+            "recon_mse": 0.08154643326997757,
+            "oracle_content_recon_mse": 0.08332546800374985
+          },
+          "salmon": {
+            "grid_code_accuracy": 1.0,
+            "recon_mse": 0.026950130239129066,
+            "oracle_content_recon_mse": 0.026950130239129066
+          }
+        }
+      }
+    }
+  }
+]

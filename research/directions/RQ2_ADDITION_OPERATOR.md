@@ -239,6 +239,65 @@ Job IDs and run directories are tracked in [Active Runs](../ACTIVE_RUNS.md).
 
 ## Evidence
 
+### Native codeRecon On Rank-Regularized HEX V3 (2026-10-08)
+
+Question: can the user-provided rank-regularized MEAN V3 checkpoints support
+native 512D code reconstruction with the original 2048x3 addition MLP? These
+are frozen-source operator probes, not joint training or projected codeRecon.
+RANK2/RANK4 are V3 rank-regularization targets, not content dimensions or atom
+counts. Both sources remain C512/S512/K16; no new rank loss enters V5 training.
+
+Use the current **validation macro-atom-purity best** from each requested run,
+not its separate best-validation-total-loss checkpoint:
+
+| Source | Fixed source checkpoint | Source val macro purity | V5 config |
+|---|---|---:|---|
+| `20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0` | `cp_best_macro_atom_purity_epoch59.pt` | `.9999812556` | [RANK2](../../configs/hex_k16_mean_rank2_codeRecon_h2048x3_20k.yaml) |
+| `20261008-1623__VVI-HEX-K16-MEAN-RANK4-S0` | `cp_best_macro_atom_purity_epoch58.pt` | `.9999812531` | [RANK4](../../configs/hex_k16_mean_rank4_codeRecon_h2048x3_20k.yaml) |
+
+Matched V5 protocol: from-scratch MLP2048x3, identity operation space, source
+V3/codebook frozen, LR1e-4, seed0, no symmetry, no image reconstruction, no CE,
+no raw-target loss, no L1 and no target-direction gradient. Objective:
+
+```text
+e_a,e_b,e_c = frozen_source_VQ(frozen_encoder(x_a,x_b,x_c))
+raw = MLP(concat(e_a,e_b))                         # 512D
+pred = STE_nearest_source_VQ(raw)
+L = MSE(pred, stopgrad(e_c)) + 0.1*MSE(raw, stopgrad(pred))
+```
+
+Use all 136 ordered no-carry HEX pairs, independent seen-style image sampling,
+training batch64 with shuffled drop-last (never an 8-example tail), 20k steps.
+Evaluation every500 uses 16 deterministic image triplets/pair (2176 total);
+examples/confusion every2000 and at the loss-selected best. Save latest/best_1.
+Source checkpoint paths are pinned in the resolved config. Diagnostics include
+number/exact-code accuracy, LMCA, MLCCR16, MSE and commitment separately.
+
+Acceptance: verify source checkpoint state keys/values match the instantiated
+model, frozen V3/codebook equality, finite objective, nonzero plus gradients,
+and 64 samples for every smoke step. Report selected and final metrics; perfect
+table learning means LMCA=1 and image accuracy near the source perception
+ceiling. This seed-0 screen is not a causal rank ablation against historical
+MEAN codeRecon: source epochs/checkpoint selection and the old 128/8 batching
+also differ. Do not change the rank configs or source V3 jobs.
+
+Registered runs: `20261008-2208__hex_k16_mean_rank2_codeRecon_h2048x3_bs64_s0_20k`
+and `20261008-2208__hex_k16_mean_rank4_codeRecon_h2048x3_bs64_s0_20k`.
+
+Reviewed 2026-10-10: both probes completed 20k. RANK2 loss-selected
+`best_1@12500` reaches number/exact-code/LMCA `1.0` and remains perfect at 20k.
+RANK4 `best_1@18000` also reaches all three `1.0`, but latest regresses to
+`.654412` (89/136 pairs). These are native C512 codeRecon operators, not
+projected8D probes. Use RANK2 best for the new
+[RQ4 adaptation pair](RQ4_AGUSA.md#hex-rank2-native-coderecon-adaptation-2026-10-10).
+The older C128 categorical-versus-latent result is not a universal negative on
+nearest-VQ addition.
+
+The prior batch64 projCodeRecon runs completed20k: REPO best/final number,
+exact-code and LMCA `.669118` (91/136), loss `.266452`; MEAN `.404412`
+(55/136), loss `2.587007`, both selected at20k. Removing small-tail updates
+helped relative to the archived 128/8 runs but did not solve the full table.
+
 ### projCodeRecon: Frozen Random Projection (2026-10-02)
 
 MEAN codeRecon finished the registered 30k continuation: best/peak step 28000

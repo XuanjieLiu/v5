@@ -20,13 +20,14 @@ from src.adapt import (
     mapping_to_int_labels,
 )
 from src.eval import compare_code_majority_mappings, label_majority_codes_from_mapping
-from src.data import enumerate_int_triplets
+from src.data import enumerate_int_triplets, normalize_content_symbols
 from src.train import build_v3_loss, choose_device, resolve_path, resolve_v3_checkpoint
 from src.v3_wrapper import FrozenV3, load_yaml, save_json
 
 
 def evaluate_checkpoint(run_dir: Path, checkpoint_name: str, device_name: str) -> Path:
     config = load_yaml(run_dir / "config.yaml")
+    content_symbols = normalize_content_symbols(config.get("content_symbols"))
     device = choose_device(device_name)
     v3_config, v3_checkpoint = resolve_v3_checkpoint(
         config["v3_config"], config["v3_checkpoint"]
@@ -60,10 +61,13 @@ def evaluate_checkpoint(run_dir: Path, checkpoint_name: str, device_name: str) -
         config["ood_val_dir"],
         batch_size=int(config["eval_page_batch_size"]),
         fragment_len=int(config["fragment_len"]),
+        n_fragments=int(config.get("v3_n_fragments", len(content_symbols))),
+        content_symbols=content_symbols,
         max_pages=int(config.get("val_max_pages", 0)),
     )
     triplets = torch.tensor(
-        enumerate_int_triplets(0, 20), dtype=torch.long, device=device
+        enumerate_int_triplets(int(config.get("number_min", 0)), int(config.get("number_max", 20))),
+        dtype=torch.long, device=device
     )
     objective = evaluate_adaptation_objective(
         v3,
@@ -78,6 +82,7 @@ def evaluate_checkpoint(run_dir: Path, checkpoint_name: str, device_name: str) -
             config.get("adaptation_prediction_loss", "embedding_distance")
         ),
         target_vq_ce_weight=float(config.get("target_vq_ce_loss_weight", 0.0)),
+        pred_commit_weight=float(config.get("pred_commit_loss_weight", 0.0)),
         current_code_to_label=current_code_to_label,
         label_to_majority_code=label_majority_codes_from_mapping(current_mapping),
         fixed_code_to_label=fixed_code_to_label,
@@ -92,7 +97,7 @@ def evaluate_checkpoint(run_dir: Path, checkpoint_name: str, device_name: str) -
             config.get("triplet_v3_structure_loss_weight", 0.0)
         ),
         v3_loss_fn=(
-            build_v3_loss(v3)
+            build_v3_loss(v3, include_rank=False)
             if float(config.get("triplet_v3_structure_loss_weight", 0.0)) > 0.0
             else None
         ),

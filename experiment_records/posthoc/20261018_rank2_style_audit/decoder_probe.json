@@ -1,0 +1,789 @@
+{
+  "note": "Unregistered expressivity diagnostic: A_best, decoder-only Adam LR1e-4, 200 updates on 8 adapt pages, no source replay; no checkpoint saved. Held-out balanced val evaluated only before/after.",
+  "train_paths": [
+    "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/61eb8f5729ca0d34_cyan.png",
+    "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/21a8cb05379f6de4_gold.png",
+    "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/71384dc0bf596ae2_gray.png",
+    "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/bd4695a0f137e82c_lime.png",
+    "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c07d54fa19832eb6_magenta.png",
+    "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/bda72406ec5389f1_peru.png",
+    "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/50fc9b8217ea36d4_pink.png",
+    "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/6cf0e928bd54371a_salmon.png"
+  ],
+  "history": [
+    {
+      "step": 0,
+      "train_mse": 0.044545549899339676
+    },
+    {
+      "step": 25,
+      "train_mse": 0.04029044136404991
+    },
+    {
+      "step": 50,
+      "train_mse": 0.03256397321820259
+    },
+    {
+      "step": 75,
+      "train_mse": 0.030026594176888466
+    },
+    {
+      "step": 100,
+      "train_mse": 0.02860092744231224
+    },
+    {
+      "step": 125,
+      "train_mse": 0.0277099609375
+    },
+    {
+      "step": 150,
+      "train_mse": 0.02784004807472229
+    },
+    {
+      "step": 175,
+      "train_mse": 0.026063689962029457
+    },
+    {
+      "step": 200,
+      "train_mse": 0.025502633303403854
+    }
+  ],
+  "states": {
+    "seen": {
+      "before": {
+        "protocol": {
+          "version": 1,
+          "reference": "observed_noisy_input",
+          "background": "per-channel median of outer 2px border",
+          "border": 2,
+          "threshold": 0.15,
+          "min_pixels": 16,
+          "chroma": "RGB minus channel mean (not CIELAB DeltaE)",
+          "prediction_clipped": false,
+          "aggregation": "equal weight per valid fragment"
+        },
+        "fragment_count": 2048,
+        "foreground_valid_count": 2048,
+        "foreground_invalid_count": 0,
+        "foreground_rgb_mae": 0.10571452409931226,
+        "foreground_chroma_rmse": 0.06096695441146949,
+        "foreground_fraction": 0.2975390751234954,
+        "prediction_out_of_range_fraction": 0.004185146761294334,
+        "per_style": {
+          "black": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.13398951195995323,
+            "foreground_chroma_rmse": 0.02446702920497046,
+            "foreground_fraction": 0.30096181225962937,
+            "prediction_out_of_range_fraction": 0.0026067098042403813,
+            "input_mean_rgb": [
+              0.32340046763420105,
+              0.3216812014579773,
+              0.32000064849853516
+            ],
+            "reconstruction_mean_rgb": [
+              0.40152686834335327,
+              0.4079706072807312,
+              0.3969891667366028
+            ],
+            "mse": 0.04660870134830475
+          },
+          "blue": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.10390320006990805,
+            "foreground_chroma_rmse": 0.0886049659748096,
+            "foreground_fraction": 0.2996164953801781,
+            "prediction_out_of_range_fraction": 0.012308756497986906,
+            "input_mean_rgb": [
+              0.31889352202415466,
+              0.32082629203796387,
+              0.9662894010543823
+            ],
+            "reconstruction_mean_rgb": [
+              0.42512258887290955,
+              0.40003594756126404,
+              0.9623111486434937
+            ],
+            "mse": 0.032806068658828735
+          },
+          "brown": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.12088025000412017,
+            "foreground_chroma_rmse": 0.06176379241514951,
+            "foreground_fraction": 0.2906443275860511,
+            "prediction_out_of_range_fraction": 0.0013639662083164694,
+            "input_mean_rgb": [
+              0.7343516945838928,
+              0.4127863645553589,
+              0.41353940963745117
+            ],
+            "reconstruction_mean_rgb": [
+              0.79008549451828,
+              0.4895402193069458,
+              0.5672497749328613
+            ],
+            "mse": 0.03358285129070282
+          },
+          "green": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.11400900277658366,
+            "foreground_chroma_rmse": 0.04540128396911314,
+            "foreground_fraction": 0.3018493661656976,
+            "prediction_out_of_range_fraction": 0.001901414669021051,
+            "input_mean_rgb": [
+              0.32358622550964355,
+              0.6471916437149048,
+              0.3263341784477234
+            ],
+            "reconstruction_mean_rgb": [
+              0.40385040640830994,
+              0.7034422159194946,
+              0.4094613194465637
+            ],
+            "mse": 0.03406655043363571
+          },
+          "orange": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.07385708299989346,
+            "foreground_chroma_rmse": 0.0788399140292313,
+            "foreground_fraction": 0.29291788657428697,
+            "prediction_out_of_range_fraction": 0.005383809431918962,
+            "input_mean_rgb": [
+              0.9667892456054688,
+              0.732895016670227,
+              0.30666840076446533
+            ],
+            "reconstruction_mean_rgb": [
+              0.9707203507423401,
+              0.7657880187034607,
+              0.40775981545448303
+            ],
+            "mse": 0.019909806549549103
+          },
+          "purple": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.10268998023821041,
+            "foreground_chroma_rmse": 0.05370176154974615,
+            "foreground_fraction": 0.29618072498124093,
+            "prediction_out_of_range_fraction": 0.001113891612021689,
+            "input_mean_rgb": [
+              0.6417542695999146,
+              0.315731018781662,
+              0.6418111324310303
+            ],
+            "reconstruction_mean_rgb": [
+              0.6937760710716248,
+              0.4310315251350403,
+              0.6821138262748718
+            ],
+            "mse": 0.027277640998363495
+          },
+          "red": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.10225801437627524,
+            "foreground_chroma_rmse": 0.08964213832223322,
+            "foreground_fraction": 0.29898834216874093,
+            "prediction_out_of_range_fraction": 0.006419711640319292,
+            "input_mean_rgb": [
+              0.9640699028968811,
+              0.31838923692703247,
+              0.31794220209121704
+            ],
+            "reconstruction_mean_rgb": [
+              0.9583666324615479,
+              0.4266848564147949,
+              0.39681476354599
+            ],
+            "mse": 0.03315236419439316
+          },
+          "teal": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.09412915036955383,
+            "foreground_chroma_rmse": 0.04531474982650252,
+            "foreground_fraction": 0.29915364587213844,
+            "prediction_out_of_range_fraction": 0.0023829142265299197,
+            "input_mean_rgb": [
+              0.31999802589416504,
+              0.645843505859375,
+              0.644409716129303
+            ],
+            "reconstruction_mean_rgb": [
+              0.3986356258392334,
+              0.7074075937271118,
+              0.6756765842437744
+            ],
+            "mse": 0.023123405873775482
+          }
+        },
+        "mse": 0.03131592646241188
+      },
+      "after": {
+        "protocol": {
+          "version": 1,
+          "reference": "observed_noisy_input",
+          "background": "per-channel median of outer 2px border",
+          "border": 2,
+          "threshold": 0.15,
+          "min_pixels": 16,
+          "chroma": "RGB minus channel mean (not CIELAB DeltaE)",
+          "prediction_clipped": false,
+          "aggregation": "equal weight per valid fragment"
+        },
+        "fragment_count": 2048,
+        "foreground_valid_count": 2048,
+        "foreground_invalid_count": 0,
+        "foreground_rgb_mae": 0.15807571869481762,
+        "foreground_chroma_rmse": 0.08895065820888703,
+        "foreground_fraction": 0.2975390751234954,
+        "prediction_out_of_range_fraction": 0.024220042744794057,
+        "per_style": {
+          "black": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.21645887923659757,
+            "foreground_chroma_rmse": 0.04214560500258813,
+            "foreground_fraction": 0.30096181225962937,
+            "prediction_out_of_range_fraction": 0.02184041336795417,
+            "input_mean_rgb": [
+              0.32340046763420105,
+              0.3216812014579773,
+              0.32000064849853516
+            ],
+            "reconstruction_mean_rgb": [
+              0.48835545778274536,
+              0.5236407518386841,
+              0.522855281829834
+            ],
+            "mse": 0.08620859682559967
+          },
+          "blue": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.13115778897190467,
+            "foreground_chroma_rmse": 0.09675435928511433,
+            "foreground_fraction": 0.2996164953801781,
+            "prediction_out_of_range_fraction": 0.06380123579583596,
+            "input_mean_rgb": [
+              0.31889352202415466,
+              0.32082629203796387,
+              0.9662894010543823
+            ],
+            "reconstruction_mean_rgb": [
+              0.4432755708694458,
+              0.47844186425209045,
+              1.0039894580841064
+            ],
+            "mse": 0.04542432725429535
+          },
+          "brown": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.1617022882855963,
+            "foreground_chroma_rmse": 0.06311234616441652,
+            "foreground_fraction": 0.2906443275860511,
+            "prediction_out_of_range_fraction": 9.155273517080786e-05,
+            "input_mean_rgb": [
+              0.7343516945838928,
+              0.4127863645553589,
+              0.41353940963745117
+            ],
+            "reconstruction_mean_rgb": [
+              0.824127197265625,
+              0.5901955366134644,
+              0.582949697971344
+            ],
+            "mse": 0.0520072877407074
+          },
+          "green": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.13421861157985404,
+            "foreground_chroma_rmse": 0.05695132644905243,
+            "foreground_fraction": 0.3018493661656976,
+            "prediction_out_of_range_fraction": 0.006484137651113997,
+            "input_mean_rgb": [
+              0.32358622550964355,
+              0.6471916437149048,
+              0.3263341784477234
+            ],
+            "reconstruction_mean_rgb": [
+              0.3769136965274811,
+              0.7694275975227356,
+              0.44160282611846924
+            ],
+            "mse": 0.042146727442741394
+          },
+          "orange": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.09298002849391196,
+            "foreground_chroma_rmse": 0.09509185561910272,
+            "foreground_fraction": 0.29291788657428697,
+            "prediction_out_of_range_fraction": 0.006663004542588169,
+            "input_mean_rgb": [
+              0.9667892456054688,
+              0.732895016670227,
+              0.30666840076446533
+            ],
+            "reconstruction_mean_rgb": [
+              0.9588959813117981,
+              0.8688092827796936,
+              0.33991068601608276
+            ],
+            "mse": 0.02506140246987343
+          },
+          "purple": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.19913793163141236,
+            "foreground_chroma_rmse": 0.0529771342407912,
+            "foreground_fraction": 0.29618072498124093,
+            "prediction_out_of_range_fraction": 0.0006476508276023196,
+            "input_mean_rgb": [
+              0.6417542695999146,
+              0.315731018781662,
+              0.6418111324310303
+            ],
+            "reconstruction_mean_rgb": [
+              0.8118529319763184,
+              0.5557645559310913,
+              0.8154510259628296
+            ],
+            "mse": 0.06513199210166931
+          },
+          "red": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.15411732395295985,
+            "foreground_chroma_rmse": 0.13418639745214023,
+            "foreground_fraction": 0.29898834216874093,
+            "prediction_out_of_range_fraction": 0.07550726976478472,
+            "input_mean_rgb": [
+              0.9640699028968811,
+              0.31838923692703247,
+              0.31794220209121704
+            ],
+            "reconstruction_mean_rgb": [
+              1.011360764503479,
+              0.5772804021835327,
+              0.3863244652748108
+            ],
+            "mse": 0.06465446949005127
+          },
+          "teal": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.17483289740630426,
+            "foreground_chroma_rmse": 0.17038624145789072,
+            "foreground_fraction": 0.29915364587213844,
+            "prediction_out_of_range_fraction": 0.018725077273302304,
+            "input_mean_rgb": [
+              0.31999802589416504,
+              0.645843505859375,
+              0.644409716129303
+            ],
+            "reconstruction_mean_rgb": [
+              0.39638662338256836,
+              0.8885104060173035,
+              0.5243222713470459
+            ],
+            "mse": 0.059242844581604004
+          }
+        },
+        "mse": 0.05498469993472099
+      }
+    },
+    "ood": {
+      "before": {
+        "protocol": {
+          "version": 1,
+          "reference": "observed_noisy_input",
+          "background": "per-channel median of outer 2px border",
+          "border": 2,
+          "threshold": 0.15,
+          "min_pixels": 16,
+          "chroma": "RGB minus channel mean (not CIELAB DeltaE)",
+          "prediction_clipped": false,
+          "aggregation": "equal weight per valid fragment"
+        },
+        "fragment_count": 2048,
+        "foreground_valid_count": 2048,
+        "foreground_invalid_count": 0,
+        "foreground_rgb_mae": 0.12814668670216633,
+        "foreground_chroma_rmse": 0.1332867396358779,
+        "foreground_fraction": 0.2709639870627143,
+        "prediction_out_of_range_fraction": 0.02324973216758508,
+        "per_style": {
+          "cyan": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.09446262223355006,
+            "foreground_chroma_rmse": 0.12097836565226316,
+            "foreground_fraction": 0.29490407346747816,
+            "prediction_out_of_range_fraction": 0.16880544056766666,
+            "input_mean_rgb": [
+              0.3130035400390625,
+              0.9659984111785889,
+              0.9678471088409424
+            ],
+            "reconstruction_mean_rgb": [
+              0.43618738651275635,
+              0.9848411083221436,
+              0.9435068368911743
+            ],
+            "mse": 0.04858310520648956
+          },
+          "gold": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.08895548785221763,
+            "foreground_chroma_rmse": 0.11046721291495487,
+            "foreground_fraction": 0.29767354298383,
+            "prediction_out_of_range_fraction": 0.004003736695665339,
+            "input_mean_rgb": [
+              0.96544349193573,
+              0.8643209934234619,
+              0.3168366551399231
+            ],
+            "reconstruction_mean_rgb": [
+              0.9640808701515198,
+              0.7876815795898438,
+              0.4421007037162781
+            ],
+            "mse": 0.02413983829319477
+          },
+          "gray": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.13407131671556272,
+            "foreground_chroma_rmse": 0.12798890646081418,
+            "foreground_fraction": 0.2617568973219022,
+            "prediction_out_of_range_fraction": 0.00562286378283261,
+            "input_mean_rgb": [
+              0.6125205755233765,
+              0.6146413087844849,
+              0.6123248338699341
+            ],
+            "reconstruction_mean_rgb": [
+              0.5922960042953491,
+              0.40019118785858154,
+              0.6771844625473022
+            ],
+            "mse": 0.04129583016037941
+          },
+          "lime": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.17045514151686803,
+            "foreground_chroma_rmse": 0.17414533297414891,
+            "foreground_fraction": 0.3043365480261855,
+            "prediction_out_of_range_fraction": 0.003403557669400925,
+            "input_mean_rgb": [
+              0.32849496603012085,
+              0.9667739868164062,
+              0.3289991021156311
+            ],
+            "reconstruction_mean_rgb": [
+              0.4029380679130554,
+              0.7443177700042725,
+              0.4434660077095032
+            ],
+            "mse": 0.06027935445308685
+          },
+          "magenta": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.225297047290951,
+            "foreground_chroma_rmse": 0.27384107356192544,
+            "foreground_fraction": 0.298062642919831,
+            "prediction_out_of_range_fraction": 0.0012741088925167787,
+            "input_mean_rgb": [
+              0.9657316207885742,
+              0.320334255695343,
+              0.9654587507247925
+            ],
+            "reconstruction_mean_rgb": [
+              0.8962191343307495,
+              0.6460371017456055,
+              0.6983004808425903
+            ],
+            "mse": 0.1119806244969368
+          },
+          "peru": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.11667225815472193,
+            "foreground_chroma_rmse": 0.11810238668113016,
+            "foreground_fraction": 0.28204854420619085,
+            "prediction_out_of_range_fraction": 0.0012308756759011885,
+            "input_mean_rgb": [
+              0.8336400985717773,
+              0.6453397274017334,
+              0.45678946375846863
+            ],
+            "reconstruction_mean_rgb": [
+              0.8449654579162598,
+              0.5341004729270935,
+              0.600278377532959
+            ],
+            "mse": 0.03245682641863823
+          },
+          "pink": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.10844451366574503,
+            "foreground_chroma_rmse": 0.06087851662596222,
+            "foreground_fraction": 0.1668726606585551,
+            "prediction_out_of_range_fraction": 0.0006171332573217114,
+            "input_mean_rgb": [
+              0.9693349003791809,
+              0.7554221749305725,
+              0.796068549156189
+            ],
+            "reconstruction_mean_rgb": [
+              0.9093876481056213,
+              0.695062518119812,
+              0.780392587184906
+            ],
+            "mse": 0.03138843551278114
+          },
+          "salmon": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.08681510618771426,
+            "foreground_chroma_rmse": 0.0798921222158242,
+            "foreground_fraction": 0.2620569869177416,
+            "prediction_out_of_range_fraction": 0.001040140799375422,
+            "input_mean_rgb": [
+              0.9530084133148193,
+              0.6135333776473999,
+              0.5741928815841675
+            ],
+            "reconstruction_mean_rgb": [
+              0.930577278137207,
+              0.6918385028839111,
+              0.5757446885108948
+            ],
+            "mse": 0.02131369523704052
+          }
+        },
+        "mse": 0.04642971232533455
+      },
+      "after": {
+        "protocol": {
+          "version": 1,
+          "reference": "observed_noisy_input",
+          "background": "per-channel median of outer 2px border",
+          "border": 2,
+          "threshold": 0.15,
+          "min_pixels": 16,
+          "chroma": "RGB minus channel mean (not CIELAB DeltaE)",
+          "prediction_clipped": false,
+          "aggregation": "equal weight per valid fragment"
+        },
+        "fragment_count": 2048,
+        "foreground_valid_count": 2048,
+        "foreground_invalid_count": 0,
+        "foreground_rgb_mae": 0.10048361093868152,
+        "foreground_chroma_rmse": 0.10806015611524344,
+        "foreground_fraction": 0.2709639870627143,
+        "prediction_out_of_range_fraction": 0.015743785438729674,
+        "per_style": {
+          "cyan": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.08059591500204988,
+            "foreground_chroma_rmse": 0.11413001766777597,
+            "foreground_fraction": 0.29490407346747816,
+            "prediction_out_of_range_fraction": 0.07226053868362214,
+            "input_mean_rgb": [
+              0.3130035400390625,
+              0.9659984111785889,
+              0.9678471088409424
+            ],
+            "reconstruction_mean_rgb": [
+              0.4070972204208374,
+              0.9627335071563721,
+              0.9577298164367676
+            ],
+            "mse": 0.041468117386102676
+          },
+          "gold": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.0581128492631251,
+            "foreground_chroma_rmse": 0.07330801677017007,
+            "foreground_fraction": 0.29767354298383,
+            "prediction_out_of_range_fraction": 0.005100674123468707,
+            "input_mean_rgb": [
+              0.96544349193573,
+              0.8643209934234619,
+              0.3168366551399231
+            ],
+            "reconstruction_mean_rgb": [
+              0.95751953125,
+              0.8672680854797363,
+              0.35445302724838257
+            ],
+            "mse": 0.01571216620504856
+          },
+          "gray": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.080562169503537,
+            "foreground_chroma_rmse": 0.04805213908548467,
+            "foreground_fraction": 0.2617568973219022,
+            "prediction_out_of_range_fraction": 0.005158318395160677,
+            "input_mean_rgb": [
+              0.6125205755233765,
+              0.6146413087844849,
+              0.6123248338699341
+            ],
+            "reconstruction_mean_rgb": [
+              0.6431910395622253,
+              0.6212183237075806,
+              0.6566786766052246
+            ],
+            "mse": 0.017563512548804283
+          },
+          "lime": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.09642357596021611,
+            "foreground_chroma_rmse": 0.08139626967022195,
+            "foreground_fraction": 0.3043365480261855,
+            "prediction_out_of_range_fraction": 0.0398474799876567,
+            "input_mean_rgb": [
+              0.32849496603012085,
+              0.9667739868164062,
+              0.3289991021156311
+            ],
+            "reconstruction_mean_rgb": [
+              0.3601621985435486,
+              0.9516810178756714,
+              0.36862584948539734
+            ],
+            "mse": 0.032232172787189484
+          },
+          "magenta": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.17011779913445935,
+            "foreground_chroma_rmse": 0.22283403493929654,
+            "foreground_fraction": 0.298062642919831,
+            "prediction_out_of_range_fraction": 1.3563368156610522e-05,
+            "input_mean_rgb": [
+              0.9657316207885742,
+              0.320334255695343,
+              0.9654587507247925
+            ],
+            "reconstruction_mean_rgb": [
+              0.9391093254089355,
+              0.6358973979949951,
+              0.8131383657455444
+            ],
+            "mse": 0.0760778859257698
+          },
+          "peru": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.129540605325019,
+            "foreground_chroma_rmse": 0.13832621797337197,
+            "foreground_fraction": 0.28204854420619085,
+            "prediction_out_of_range_fraction": 0.00010002984038237628,
+            "input_mean_rgb": [
+              0.8336400985717773,
+              0.6453397274017334,
+              0.45678946375846863
+            ],
+            "reconstruction_mean_rgb": [
+              0.8838530778884888,
+              0.5379739999771118,
+              0.6600751876831055
+            ],
+            "mse": 0.03649457171559334
+          },
+          "pink": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.08551071636611596,
+            "foreground_chroma_rmse": 0.08155437605455518,
+            "foreground_fraction": 0.1668726606585551,
+            "prediction_out_of_range_fraction": 0.0,
+            "input_mean_rgb": [
+              0.9693349003791809,
+              0.7554221749305725,
+              0.796068549156189
+            ],
+            "reconstruction_mean_rgb": [
+              0.9488241672515869,
+              0.7630162239074707,
+              0.9135336875915527
+            ],
+            "mse": 0.01519070751965046
+          },
+          "salmon": {
+            "fragment_count": 256,
+            "foreground_valid_count": 256,
+            "foreground_invalid_count": 0,
+            "foreground_rgb_mae": 0.10300525695492979,
+            "foreground_chroma_rmse": 0.1048801767610712,
+            "foreground_fraction": 0.2620569869177416,
+            "prediction_out_of_range_fraction": 0.003469679111390178,
+            "input_mean_rgb": [
+              0.9530084133148193,
+              0.6135333776473999,
+              0.5741928815841675
+            ],
+            "reconstruction_mean_rgb": [
+              0.9676029682159424,
+              0.7812911868095398,
+              0.5757327675819397
+            ],
+            "mse": 0.026383813470602036
+          }
+        },
+        "mse": 0.03264036774635315
+      }
+    }
+  }
+}

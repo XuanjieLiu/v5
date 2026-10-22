@@ -206,7 +206,7 @@ def directional_addition_losses(
     target_mse_weight: float | None = None,
     target_l1_weight: float | None = None,
 ) -> dict[str, torch.Tensor]:
-    """Split prediction and target gradients so neither side chases the other."""
+    """Isolate prediction/target gradient directions for independent weighting."""
     pred_mse = F.mse_loss(pred_vq, target_vq.detach())
     pred_l1 = F.l1_loss(pred_vq, target_vq.detach())
     target_mse = F.mse_loss(pred_vq.detach(), target_vq)

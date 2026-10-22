@@ -207,6 +207,20 @@ def plot_loss_curves(metrics_csv: Path, output_path: Path) -> None:
             ],
         ),
         (
+            "Prediction commitment (raw)",
+            [
+                ("optim_pred_commit_loss", "train codeRecon commitment"),
+                ("val_pred_commit_loss", "OOD val commitment"),
+            ],
+        ),
+        (
+            "Source V3 rank regularization",
+            [
+                ("optim_source_v3_rank_loss", "train rank loss"),
+                ("source_val_v3_rank_loss", "val rank loss"),
+            ],
+        ),
+        (
             "Addition-triplet self-reconstruction",
             [
                 ("optim_triplet_self_recon_loss", "train batch"),

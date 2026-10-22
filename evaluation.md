@@ -1439,3 +1439,110 @@ Important:
   - heatmaps brighten on present pairs,
   - triplet grids stop showing collapse or repeated prototypes.
 - If `loss` improves but both accuracies stay near chance, the model is optimizing a weak surrogate without learning useful addition.
+
+## Native codeRecon Adaptation Losses
+
+The RANK2 adaptation pair (2026-10-10) uses continuous native-content prediction
+and nearest-VQ STE, not target-VQ CE. `optim_pred_commit_loss` is raw
+`MSE(pred_raw, stopgrad(pred_vq))`; `optim_weighted_pred_commit_loss` multiplies
+it by the absolute `pred_commit_loss_weight`. It is already inside weighted
+arithmetic, so do not add it a second time when checking `optim_loss`.
+
+With `target_grad_weight=1`, prediction and target MSE directions together have
+the gradients of one non-detached MSE. Their logged scalar sum is twice a single
+MSE. `val_objective` continues to count prediction distance once, then adds
+weighted commitment and the active OOD reconstruction/structure components.
+It is therefore not expected to equal the current optimizer batch total.
+
+Rank-regularized source replay now reports `optim_source_v3_rank_loss`,
+`optim_source_v3_weighted_rank_loss`, and `optim_source_v3_rank_effective_rank`
+(and `source_val_*` counterparts). The rank term is already inside source V3
+total. OOD triplet structure remains the four-term content/style/sample/fragment
+sum and does not include rank. The loss plot separates raw prediction commitment
+and source rank panels from the additive top-level weighted components.
+
+## OOD Foreground Color Curves
+
+With `adaptation_visual_foreground_metrics=true`, `ood_foreground_color_curves.png`
+summarizes the same fixed reconstruction pages at baseline, every visual step,
+and the loss-selected best (star markers). These are 8 pages / 128 HEX fragments,
+not full-validation results, and never enter loss or checkpoint selection.
+
+The protocol reuses VVI `utils/foreground_color.py`. Convert observed input and
+unclipped reconstruction from [-1,1] to RGB [0,1] coordinates; estimate background
+by the per-channel median of the input's outer 2-pixel border. Non-border pixels
+whose maximum channel difference from that background exceeds .15 are foreground.
+At least 16 pixels are required; otherwise the fragment is excluded, not scored
+as zero. JSON records valid/invalid counts, mask coverage and output-range errors.
+
+`foreground_rgb_mae` averages absolute RGB residual over that mask and channels.
+`foreground_chroma_rmse` subtracts each residual pixel's channel mean, then takes
+its masked RMS. It reduces common-channel brightness effects but is not hue-angle
+error or CIELAB DeltaE. Fragments receive equal weight, with overall and per-style
+curves. The input-derived mask can be affected by noise/low contrast, and both
+metrics also respond to incorrect shapes; inspect code annotations and images
+alongside them. The full protocol is embedded in each `ood_visuals_*.json`.
+## V3-only Fine-tuning Visualization Note (2026-10-20)
+
+For `src.finetune_v3`, `adaptation_curves.png` includes a true step0 OOD-val
+baseline. OOD recognition uses current source-majority mapping recomputed at
+each evaluation; the dashed run-start-map curve measures identity retention.
+The y-axis is `[max(0, baseline OOD-val recognition - 0.3), 1]`. Red downward
+boundary markers identify current-map observations below the displayed range.
+The shared AGUSA plotter uses the same baseline rule. Full numerical values
+remain in metrics; the axis does not clip stored measurements.
+
+There is no addition operator in these runs, so the addition panel is replaced
+by source/OOD active-code and usage-perplexity curves. No LMCA or arithmetic
+accuracy is invented. Source semantic health retains held-out Hungarian
+one-to-one, MLCCR over the configured symbol domain (16 for HEX), current/fixed
+recognition, assignment agreement and source-majority identity retention.
+Source data never contributes a training gradient or BN update.
+
+`loss_curves.png` separates OOD train-batch, OOD validation and source validation
+full V3 totals/reconstruction/structure/commitment. Both train and validation
+structure panels show all four components and their sum, including zero lines.
+The weighted panel contains only disjoint terms: reconstruction with1,
+content/style/sample/fragment with configured structure coefficient (default1),
+and commitment with0.1; their sum equals optimizer loss.
+Native commitment may be zero with a frozen quantizer; this is not an omitted
+metric. There is no extra rank or arithmetic loss.
+
+Reconstruction and current/fixed code-match figures cover both domains at
+baseline, each configured visual interval, final and selected best. Match
+titles give diagonal/total rate. Fixed-page foreground-color curves are
+diagnostic samples, not full-test color estimates. `per_style_recognition.png`
+reports held-out recognition by style. Checkpoint selection uses only OOD
+validation active V3 objective; test recognition is diagnostic only.
+
+### V3-only Triplet Inputs (2026-10-21)
+
+When `finetune_input_mode` is `same_style_triplet` or `random_style_triplet`, `optim_ood_v3_*` and `val_v3_*`
+refer to three-fragment input samples, not full pages. The validation triples
+are fixed by `finetune_triplet_eval_seed` and saved in `validation_triplets.json`.
+`val_objective` includes only the arm's active terms; best selection never uses
+recognition or the separate complete-page health loss.
+
+`optim_structure_weight=0` means all four weighted structure components are0;
+the raw content/style/sample/fragment losses and their sum can still be nonzero.
+The structure plot titles display the weight explicitly. Native commitment
+remains weighted0.1 in both arms. No addition model or arithmetic loss exists.
+`optim_batch_samples`, `optim_input_fragments`, and `optim_image_count` record
+the actual training sample count, fragments per sample and image-slot count.
+Triplet repeats count as separate slots, not distinct images.
+
+Recognition and source semantic health still use every symbol in full pages,
+with refreshed source mapping and balanced label counts. Source validation
+loss always uses original full V3 weights. `ood_full_page_v3_*` provides the
+same complete-page objective as a cross-run health reference. The loss figure
+also plots its reconstruction MSE beside triplet validation reconstruction.
+Do not compare raw total validation loss across different active objectives as
+if it were a shared success criterion; compare recognition, rendering and health.
+
+Random-style triplets independently select the page/style of each observed
+operand/target image. Their fixed validation manifest contains three paths
+per sample. These are different crops from same-page triplet validation;
+full-page OOD/source metrics remain the common cross-mode comparison.
+Mixed-style raw structure values are logged for schema continuity, but are
+not valid shared-style health objectives and have weight0. Full-page structure
+diagnostics still have their original V3 interpretation.

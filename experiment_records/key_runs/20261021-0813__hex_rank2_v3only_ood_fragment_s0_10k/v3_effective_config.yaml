@@ -1,0 +1,105 @@
+active_checkpoint: null
+batch_size: 32
+bn_diagnostic:
+  enabled: true
+  every_n_epochs: 1
+  pages: 32
+  report_normalization_layers: true
+  seed: 0
+checkpoint_policy: current_and_best_macro
+data_dir: ../data/HexDigitsV2
+dataloader: hex_digits_dataloader
+dataset_manifest_sha256: 120228b3129feddde5c9d64b0cff06a293bceb163d385ae5ce03bf2c8947254c
+debug: false
+debug_portion: 0.01
+device: cuda
+disentanglement_probes:
+  balanced_confusion_matrix: true
+  enabled: true
+  extra_grid_epochs:
+  - 0
+  - 10
+  - 11
+  - 12
+  - 15
+  - 20
+  - 50
+  - 100
+  foreground_color_metrics: true
+  pages: 512
+  pca_components: 64
+  reconstruction_every_n_epochs: 25
+  ridge: 0.01
+  seed: 0
+  switch_epochs: []
+epochs: 200
+load_checkpoint: null
+log_dir: ./logs
+log_every_n_steps: 1
+loss_config:
+  relativity: 15
+  weights:
+    recon_loss: 1.0
+    content_loss: 1.0
+    style_loss: 1.0
+    sample_loss: 1.0
+    fragment_loss: 1.0
+    commit_loss: 0.1
+macro_best_health_gate:
+  min:
+    active_codes: 15
+    codebook_purity: 0.2
+    dominant_label_coverage: 12
+    usage_perplexity: 11.2
+method: v3_rank
+model_config:
+  d_emb_c: 512
+  d_emb_s: 512
+  decoder_normalization: batch
+  decoder_style_mode: fragment
+  encoder_normalization: batch
+  fragment_len: 32
+  n_atoms: 16
+  n_channels: 256
+  n_feature: 48
+  n_fragments: 16
+  threshold_ema_dead_code: 16
+  vq_ema_decay: 0.98
+name: 20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0
+num_workers: 4
+optimization_diagnostics:
+  enabled: true
+  every_n_steps: 100
+optimizer_config:
+  beta1: 0.9
+  beta2: 0.999
+  eps: 1.0e-08
+  lr: 0.001
+  lr_anneal_epochs: 100
+  lr_anneal_min_factor: 0.01
+  lr_decay_epochs: 20
+  lr_decay_factor: 0.98
+  lr_decay_min_factor: 0.02
+  momentum: 0.9
+  optimizer: AdamW
+  scheduler: exponential_decay
+  warmup_epochs: 0
+  warmup_factor: 0.1
+  weight_decay: 0.1
+per_style_codebook_monitor:
+  enabled: true
+plot_every_n_epochs: 1
+precision: float32
+project: V3
+random_seed: 0
+record_initial_model_hash: true
+save_best_macro_atom_purity: true
+save_best_validation_loss: true
+save_every_n_epochs: 1
+snapshot_every_n_epochs: 25
+training_usage_monitor:
+  enabled: true
+  every_n_steps: 100
+upstream_reference: bbbc7c9c26bda7170612814a407b76633cd22875
+val_every_n_epochs: 1
+wandb: false

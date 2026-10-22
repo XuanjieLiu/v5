@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 from .data import V3PageDataset, enumerate_int_triplets, normalize_content_symbols
+from .v3_wrapper import prepend_sys_path
 
 
 def adaptation_visual_tag(
@@ -137,6 +138,55 @@ def _position_by_label(labels: torch.Tensor, label_count: int) -> dict[int, int]
     return result
 
 
+def foreground_visual_metrics(v3, encoded, styles):
+    """Reuse VVI's input-derived mask protocol on fixed visualization pages."""
+    with prepend_sys_path(v3.v3_root):
+        from utils.foreground_color import ForegroundColorAccumulator
+
+    originals = encoded["images"]
+    accumulator = ForegroundColorAccumulator(styles)
+    style_ids = torch.arange(len(styles), device=originals.device)[:, None].expand(
+        -1, originals.size(1)
+    )
+    accumulator.update(originals, encoded["reconstructions"], style_ids)
+    return accumulator.result()
+
+
+def _plot_foreground_history(vis_dir):
+    records = []
+    for path in vis_dir.glob("ood_visuals_*.json"):
+        record = json.loads(path.read_text())
+        if "foreground_color" not in record:
+            continue
+        tag = record["tag"]
+        step = 0 if tag == "baseline" else int(tag.rsplit("_", 1)[1])
+        records.append((step, tag.startswith("best_"), record["foreground_color"]))
+    records.sort(key=lambda value: value[0])
+    regular = [r for r in records if not r[1]]
+    if not regular:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+    for ax, metric in zip(axes, ("foreground_rgb_mae", "foreground_chroma_rmse")):
+        styles = list(regular[0][2]["per_style"])
+        for i, style in enumerate([None] + styles):
+            color = "black" if style is None else plt.get_cmap("tab10")((i - 1) % 10)
+            get_value = lambda item: (item if style is None else item["per_style"][style])[metric]
+            ax.plot([r[0] for r in regular], [get_value(r[2]) for r in regular],
+                    label=style or "all", color=color, linewidth=2 if style is None else 1,
+                    linestyle="-" if style is None else "--")
+            for step, is_best, metrics in records:
+                if is_best:
+                    ax.scatter(step, get_value(metrics), color=color, marker="*", s=75, zorder=5)
+        ax.set_title(metric + " (lower is better)")
+        ax.set_xlabel("adaptation step")
+        ax.grid(alpha=.2)
+        ax.legend(fontsize=8, ncol=3)
+    fig.suptitle("Fixed OOD example pages; input-estimated foreground; stars = loss-selected best")
+    fig.tight_layout()
+    fig.savefig(vis_dir / "ood_foreground_color_curves.png", dpi=180)
+    plt.close(fig)
+
+
 def _plot_reconstruction(
     *,
     encoded: Mapping[str, torch.Tensor],
@@ -146,6 +196,7 @@ def _plot_reconstruction(
     code_to_label: Mapping[int, int],
     output_path: Path,
     state_label: str,
+    domain: str = "ood",
 ) -> dict:
     n_labels = len(symbols)
     fig, axes = plt.subplots(
@@ -222,7 +273,7 @@ def _plot_reconstruction(
             )
     mean_mse = float(np.mean(mse_values))
     fig.suptitle(
-        f"OOD style reconstruction | {state_label}\n"
+        f"{domain.upper()} style reconstruction | {state_label}\n"
         f"current source-majority code labels | mean MSE={mean_mse:.5f}",
         fontsize=12,
         y=0.995,
@@ -400,6 +451,7 @@ def _plot_code_match(
     output_path: Path,
     state_label: str,
     mapping_label: str,
+    domain: str = "ood",
 ) -> dict:
     matrix = np.asarray(confusion, dtype=np.int64)
     if matrix.shape != (len(symbols), len(symbols)):
@@ -418,7 +470,7 @@ def _plot_code_match(
     fig, ax = plt.subplots(figsize=(8.6, 7.6))
     image = ax.imshow(rates, cmap="Blues", vmin=0.0, vmax=1.0, interpolation="nearest")
     ax.set_title(
-        f"OOD style code match | {state_label} | {mapping_label}\n"
+        f"{domain.upper()} style code match | {state_label} | {mapping_label}\n"
         f"matching rate={matching_rate:.4f}",
         fontsize=12,
     )
@@ -462,7 +514,10 @@ def write_adaptation_visual_bundle(
     state_label: str,
     current_source_mapping: Mapping,
     recognition: Mapping,
+    domain: str = "ood",
 ) -> dict:
+    if domain not in {"ood", "source"}:
+        raise ValueError("Visual domain must be ood or source.")
     run_dir = Path(run_dir)
     vis_dir = run_dir / "vis"
     vis_dir.mkdir(parents=True, exist_ok=True)
@@ -487,10 +542,11 @@ def write_adaptation_visual_bundle(
         styles=styles,
         symbols=symbols,
         code_to_label=code_to_label,
-        output_path=vis_dir / f"ood_reconstruction_{tag}.png",
+        output_path=vis_dir / f"{domain}_reconstruction_{tag}.png",
         state_label=state_label,
+        domain=domain,
     )
-    addition = _plot_addition(
+    addition = None if addition_model is None else _plot_addition(
         v3=v3,
         addition_model=addition_model,
         encoded=encoded,
@@ -500,7 +556,7 @@ def write_adaptation_visual_bundle(
         number_min=int(config.get("number_min", 0)),
         number_max=int(config.get("number_max", len(symbols) - 1)),
         code_to_label=code_to_label,
-        output_path=vis_dir / f"ood_addition_{tag}.png",
+        output_path=vis_dir / f"{domain}_addition_{tag}.png",
         state_label=state_label,
         num_examples=int(config.get("adaptation_visual_num_addition_examples", 8)),
         sample_seed=int(config.get("adaptation_visual_sample_seed", 20260924)),
@@ -508,16 +564,18 @@ def write_adaptation_visual_bundle(
     current_match = _plot_code_match(
         confusion=recognition["confusion"],
         symbols=symbols,
-        output_path=vis_dir / f"ood_code_match_{tag}_current.png",
+        output_path=vis_dir / f"{domain}_code_match_{tag}_current.png",
         state_label=state_label,
         mapping_label="current source mapping",
+        domain=domain,
     )
     fixed_match = _plot_code_match(
         confusion=recognition["fixed_confusion"],
         symbols=symbols,
-        output_path=vis_dir / f"ood_code_match_{tag}_fixed.png",
+        output_path=vis_dir / f"{domain}_code_match_{tag}_fixed.png",
         state_label=state_label,
         mapping_label="fixed initial source mapping",
+        domain=domain,
     )
     result = {
         "tag": tag,
@@ -530,6 +588,10 @@ def write_adaptation_visual_bundle(
         "current_code_match": current_match,
         "fixed_code_match": fixed_match,
     }
-    with (vis_dir / f"ood_visuals_{tag}.json").open("w", encoding="utf-8") as handle:
+    if bool(config.get("adaptation_visual_foreground_metrics", False)):
+        result["foreground_color"] = foreground_visual_metrics(v3, encoded, styles)
+    with (vis_dir / f"{domain}_visuals_{tag}.json").open("w", encoding="utf-8") as handle:
         json.dump(result, handle, indent=2)
+    if "foreground_color" in result and domain == "ood":
+        _plot_foreground_history(vis_dir)
     return result

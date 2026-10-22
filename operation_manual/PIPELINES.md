@@ -117,12 +117,14 @@ flowchart LR
 For page modes, the native V3 objective is computed by `forward_v3_page`:
 
 ```text
-L_v3_total = L_recon + L_v3_structure + L_commit
+L_v3_total = L_recon + L_v3_structure + L_commit + L_rank_weighted
 L_v3_structure = L_content + L_style + L_sample + L_fragment
 ```
 
 The component weights inside that expression come from the upstream V3 loss
 configuration. V5 then applies `v3_loss_weight` to `L_v3_total`.
+Rank regularization is zero when disabled in V3; when enabled, the native VQ
+tensors must come from the same page forward as the other loss inputs.
 
 The shared addition objective is:
 
@@ -161,6 +163,12 @@ one page share one unseen style. When `source_replay_enabled=true`, the same
 optimizer step also reads one independent seen-style page batch and applies the
 full native V3 objective as an anchor.
 
+With replay disabled, no source training batch/loss or source BN update occurs;
+OOD mode still freezes BN running statistics while allowing parameter gradients.
+A configured `source_replay_val_dir` independently enables held-out source loss,
+recognition and assignment diagnostics in eval/no-grad mode. Source mapping and
+retention evaluation are not replay and do not affect checkpoint selection.
+
 | Mode | OOD objective |
 |---|---|
 | `zero_shot` | no update; evaluation only |
@@ -194,6 +202,7 @@ The adaptation objective is assembled in `forward_adaptation_batch`:
 L_adapt = source_v3_loss_weight * L_source_v3
         + L_prediction
         + L_target
+        + pred_commit_loss_weight * MSE(pred_raw, stopgrad(pred_vq))
         + ood_self_recon_loss_weight * L_ood_page_recon
         + predicted_image_recon_loss_weight * L_predicted_image_recon
         + triplet_self_recon_loss_weight * L_observed_triplet_recon
@@ -204,6 +213,121 @@ L_adapt = source_v3_loss_weight * L_source_v3
 `L_observed_triplet_recon` instead decodes each observed image's own encoder/VQ
 content and style; it never decodes the plus prediction. This distinction is
 important when interpreting reconstruction ablations.
+
+### Native codeRecon adaptation
+
+The HEX RANK2 pair uses `bifoa + embedding_distance` with a native C512 content
+teacher. HEX pages have 16 fragments (the 26-fragment diagrams above describe
+uppercase data). Each OOD page supplies 8 same-style triplets:
+
+```text
+OOD page -> trainable encoder -> frozen VQ + STE -> e_a, e_b, e_c
+e_a, e_b -> frozen codeRecon MLP -> pred_raw -> same frozen VQ + STE -> pred_vq
+observed triplet content + own style -> trainable decoder -> observed images
+source page -> full V3 forward -> native V3 loss (including configured rank)
+```
+
+Both arithmetic paths stay differentiable through the frozen weights:
+
+```text
+L_pred   = .01 * MSE(pred_vq, stopgrad(e_c))
+L_target = .01 * MSE(stopgrad(pred_vq), e_c)
+L_commit = .001 * MSE(pred_raw, stopgrad(pred_vq))
+L_total  = 30 * L_source_v3 + L_pred + L_target + L_commit
+         + L_observed_triplet_recon + w_structure * L_triplet_v3_structure
+```
+
+`L_pred` and commitment reach `a/b`; `L_target` reaches `c`. With target weight
+1 and no warmup, `L_pred + L_target` has exactly the gradients of an undetached
+`.01 * MSE(pred_vq, e_c)`, but twice its scalar value. This is gradient routing,
+not a guarantee against co-adaptation. Neither codebook parameters/EMA nor the
+teacher update. Source replay retains its original BN-statistics behavior;
+the OOD forward does not update BN statistics.
+
+The matched arms use `w_structure=0/.1`, both with observed-triplet recon weight
+1. The OOD structure term contains only content/style/sample/fragment, not the
+source rank regularizer. Reconstruction never decodes the arithmetic prediction.
+Validation measures prediction distance once plus commitment and the active OOD
+reconstruction/structure terms; source replay loss is diagnosed separately.
+
+The registered 2026-10-17 recon3 pair preserves this graph and both arithmetic
+gradients, sets observed-triplet reconstruction weight to 3 and structure to 0,
+and starts fresh from the same pretrained models for 20k steps. Arm A uses
+encoder/decoder LR `3e-6/3e-6`; arm B uses `3e-6/1e-5`. The decoder override
+splits optimizer parameters only, not the forward/backward paths. Source/OOD BN
+behavior, source replay weight 30, frozen VQ/teacher, and all other losses stay
+unchanged. Foreground-color diagnostics reuse decoded examples and never feed
+back into training or checkpoint selection.
+
+## V3-only OOD Fine-tuning
+
+Entry: `src.finetune_v3`; batch forward:
+`src/pipelines/v3_finetuning.py`. It does not instantiate a plus-net.
+
+```mermaid
+flowchart LR
+    O[(OOD same-style page: 16 HEX fragments)] --> E[V3 encoder: trainable BN]
+    E --> C[Content VQ: frozen atoms]
+    E --> S[Raw fragment styles]
+    S --> P[page_mean or fragment]
+    C --> D[Trainable decoder]
+    P --> D
+    D --> R{{Page reconstruction MSE}}
+    O --> R
+    E --> V{{Four original V3 structure losses}}
+    C --> V
+    S --> V
+    C --> Q{{Native commitment}}
+    R --> L{{Full V3 objective}}
+    V --> L
+    Q --> L
+```
+
+`L = recon + w_structure * (content + style + sample + fragment) + 0.1 * commit`.
+`w_structure` defaults to1. Setting it to0 retains raw structure diagnostics
+but removes their gradients from the optimized objective.
+No rank loss, replay, arithmetic, or supervised targets. Page-mean pooling
+applies only to decoder inputs; structure measures unpooled style.
+Source pages only supply refreshed mappings and held-out semantic/identity
+diagnostics under eval/no-grad. See the config reference for schedules and
+the RQ4 ledger for the matched mean/fragment experiment.
+
+For `finetune_input_mode: same_style_triplet`, replace the page input above with:
+
+```text
+OOD same-style page [B,16,C,H,W]
+    -> uniform ordered (a,b,a+b), labels only locate observed images
+    -> gather images BEFORE encoder [B,3,C,H,W]
+    -> unchanged encoder / frozen VQ / decoder / V3 objective
+```
+
+`select_finetune_batch` owns this selection. No full-page encoding precedes it.
+Each page supplies one triplet, retaining repeated operands/targets. Batch170
+contains510 images (full-page baseline32 contains512); `finetune_drop_last`
+keeps every training step full. The two structure arms share the same sequence.
+Validation has fixed sampled triplets and selects best by its active objective;
+all source/OOD recognition, mapping and image diagnostics retain complete pages.
+Full-page health losses do not select the triplet checkpoint. This changes the
+V3 within-sample content coverage and the across-sample statistics as well as
+the image distribution; it is not a random3-fragment control.
+
+For `finetune_input_mode: random_style_triplet`, the dataset instead samples:
+
+```text
+uniform valid (a,b,a+b)
+    -> independently choose three OOD page records/styles
+    -> crop each observed symbol before encoding [B,3,C,H,W]
+    -> encoder -> frozen VQ + each image's own style -> decoder
+    -> reconstruction + 0.1 * native commitment
+```
+
+`RandomStyleV3TripletDataset` owns sampling; no offline data generation is
+needed. Colors come from the existing eight OOD styles. Independent draws may
+coincide; repeated labels do not force repeated images. Mixed-style inputs
+require structure weight0 and fragment style. No arithmetic is evaluated or
+optimized. Batch170/drop-last preserves510 image slots; seeded validation is
+fixed and its per-image paths/crop positions are saved. Recognition/mappings
+and source/OOD visualization still use the unchanged full-page evaluation.
 
 ## Change rule
 

@@ -1035,14 +1035,20 @@ V3_LOSS_METRIC_KEYS = [
     "v3_cross_batch_loss",
     "v3_cross_frag_loss",
     "v3_commit_loss",
+    "v3_rank_loss",
+    "v3_weighted_rank_loss",
+    "v3_rank_effective_rank",
 ]
 
 
-def build_v3_loss(v3: FrozenV3):
+def build_v3_loss(v3: FrozenV3, *, include_rank: bool = True):
     with prepend_sys_path(v3.v3_root):
         from model.v3_loss import V3Loss
 
-    return V3Loss(v3.config["loss_config"])
+    loss_config = deepcopy(v3.config["loss_config"])
+    if not include_rank and "rank_regularization" in loss_config:
+        loss_config["rank_regularization"]["enabled"] = False
+    return V3Loss(loss_config)
 
 
 def flatten_v3_losses(prefix: str, losses: dict | None) -> dict:
@@ -1060,6 +1066,9 @@ def flatten_v3_losses(prefix: str, losses: dict | None) -> dict:
         "v3_cross_batch_loss": ("cross_batch_loss",),
         "v3_cross_frag_loss": ("cross_frag_loss",),
         "v3_commit_loss": ("commit_loss",),
+        "v3_rank_loss": ("rank_loss",),
+        "v3_weighted_rank_loss": ("weighted_rank_loss",),
+        "v3_rank_effective_rank": ("rank_effective_rank",),
     }
     for metric_key, loss_keys in aliases.items():
         value = next(

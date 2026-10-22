@@ -325,6 +325,44 @@ class AdditionTripletDataset(Dataset):
         return item
 
 
+class RandomStyleV3TripletDataset(Dataset):
+    """V3-only inputs: uniform arithmetic triples, independently sampled pages.
+
+    Length matches the page dataset; labels select crops, never loss targets.
+    Validation uses the same capped page pool as the page-based health loader.
+    """
+
+    def __init__(self, letter_dir, *, content_symbols, fragment_len=32,
+                 deterministic=False, sample_seed=0, max_pages=0):
+        self.page_index = UppercasePageIndex(
+            letter_dir, fragment_len=fragment_len, content_symbols=content_symbols)
+        self.records = self.page_index.records
+        if max_pages > 0:
+            self.records = self.records[:int(max_pages)]
+        self.triplets = enumerate_int_triplets(0, len(self.page_index.content_symbols) - 1)
+        self.deterministic = deterministic
+        self.sample_seed = int(sample_seed)
+
+    def __len__(self):
+        return len(self.records)
+
+    def __getitem__(self, idx):
+        rng = random.Random(self.sample_seed + idx * 1009) if self.deterministic else random
+        numbers = self.triplets[rng.randrange(len(self.triplets))]
+        images, styles, paths, positions = [], [], [], []
+        for number in numbers:
+            record = self.records[rng.randrange(len(self.records))]
+            symbol = self.page_index.content_symbols[number]
+            image, style, path = self.page_index.fragment_from_record(symbol, record)
+            images.append(image)
+            styles.append(self.page_index.style_to_idx[style])
+            paths.append(str(path))
+            positions.append(record.letters.index(symbol))
+        return {"images": torch.stack(images), "content_labels": torch.tensor(numbers),
+                "sampled_numbers": torch.tensor(numbers), "style_labels": torch.tensor(styles),
+                "page_paths": paths, "fragment_positions": torch.tensor(positions)}
+
+
 class CanonicalAdditionTableDataset(Dataset):
     """Label-only arithmetic table used by supervised AOST oracle teachers."""
 
@@ -487,6 +525,7 @@ def make_v3_page_loader(
     generator: torch.Generator | None = None,
     persistent_workers: bool | None = None,
     content_symbols: str | Sequence[str] | None = None,
+    drop_last: bool = False,
 ) -> DataLoader:
     dataset = V3PageDataset(
         letter_dir=letter_dir,
@@ -499,6 +538,7 @@ def make_v3_page_loader(
     )
     loader_kwargs = {
         "batch_size": batch_size,
+        "drop_last": drop_last,
         "shuffle": shuffle,
         "num_workers": num_workers,
         "persistent_workers": (

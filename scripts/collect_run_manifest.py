@@ -18,6 +18,18 @@ RESEARCH_DIR = ROOT / "research"
 
 
 KEY_RUN_NOTES = {
+    "20261021-1730__hex_rank2_v3only_ood_randomtriplet_struct0_bs170_s0_10k": "RQ4 H16 accepted10k: best9750 OOD/seen .999878/.987294, final .999969/.992294; 16 codes/MLCCR1/exact frozen VQ, old-color forgetting. Independent colors match same-style structure0; BN/LR/arithmetic causal attribution remains untested.",
+    "20261021-1009__hex_rank2_v3only_ood_triplet_struct1_bs170_s0_10k": "RQ4 H15 accepted10k: selected7250 OOD/seen .184906/.187500, final .187500/.187438; encoder collapse to3 codes despite exact frozen VQ. Structure1 on arithmetic triplets, batch170.",
+    "20261021-1009__hex_rank2_v3only_ood_triplet_struct0_bs170_s0_10k": "RQ4 H15 accepted10k: selected9500 OOD/seen .999908/.990363, final1/.993769; 16 codes/MLCCR1/VQ drift0. Strong recon-only adaptation but source color forgetting persists.",
+    "20261021-0813__hex_rank2_v3only_ood_mean_s0_10k": "RQ4 H14 accepted10k: V3-only mean; best@6000 OOD/seen .998840/.981175, final .999664/.977619; strong new-color adaptation with source-color forgetting; frozen VQ, no teacher/replay/rank loss.",
+    "20261021-0813__hex_rank2_v3only_ood_fragment_s0_10k": "RQ4 H14 accepted10k: V3-only fragment, same RANK2 source; best@8000 OOD/seen .999756/.980244, final .999603/.983019; substantial source-color forgetting remains; frozen VQ, no teacher/replay.",
+    "20261019-0754__hex_rank2_codeRecon_adapt_noreplay_addw001_tgw1_recon3_s0_20k": "RQ4 H13 accepted20k: best1000 OOD/seen .875244/.933613, final .196442/.267313; late encoder collapse to6 active codes despite exact frozen VQ and BN buffers. Removing replay alone does not rescue the old low-LR arithmetic recipe.",
+    "20261017-1455__hex_rank2_codeRecon_adapt_v3w30_addw001_tgw1_recon3_s0_20k": "RQ4 H12 A: fresh RANK2 adaptation, triplet recon3, encoder/decoder LR3e-6, frozen teacher/VQ, source replay30, 20k.",
+    "20261017-1455__hex_rank2_codeRecon_adapt_v3w30_addw001_tgw1_recon3_declr1e5_s0_20k": "RQ4 H12 B: matched recon3, decoder LR1e-5 only; encoder LR3e-6, frozen teacher/VQ, 20k.",
+    "20261010-1014__hex_rank2_codeRecon_adapt_v3w30_addw001_tgw1_recon1_s0_10k": "RANK2 native codeRecon adaptation, frozen teacher/VQ; both MSE directions, triplet recon1, source replay30, 10k.",
+    "20261010-1014__hex_rank2_codeRecon_adapt_v3w30_addw001_tgw1_recon1_tripletv3s01_s0_10k": "Matched RANK2 codeRecon adaptation; adds only triplet content/style/sample/fragment structure .1.",
+    "20261008-2208__hex_k16_mean_rank2_codeRecon_h2048x3_bs64_s0_20k": "Frozen C512/K16 MEAN-RANK2 macro-best epoch59, native codeRecon2048x3, batch64/drop-last, 20k.",
+    "20261008-2208__hex_k16_mean_rank4_codeRecon_h2048x3_bs64_s0_20k": "Matched MEAN-RANK4 macro-best epoch58 native codeRecon2048x3, batch64/drop-last, 20k.",
     "20261002-1635__hex_k16_repo_projCodeRecon_d8_h512x2_bs64_drop_last_s0_20k": "REPO projCodeRecon d8/512x2, fresh 20k, fixed batch64 and drop_last; unchanged objective.",
     "20261002-1635__hex_k16_repo_mean_projCodeRecon_d8_h512x2_bs64_drop_last_s0_20k": "REPO-MEAN matched projCodeRecon batch64/drop_last repeat, fresh 20k.",
     "20261002-1333__hex_k16_repo_projCodeRecon_d8_h512x2_s0_20k": "Fixed Gaussian projected-VQ d8/512x2 REPO operator, 20k.",
@@ -507,6 +519,8 @@ def copy_key_run_files(run_dir: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     for filename in [
         "config.yaml",
+        "v3_effective_config.yaml",
+        "validation_triplets.json",
         "metrics.csv",
         "baseline.json",
         "adaptation_summary.json",

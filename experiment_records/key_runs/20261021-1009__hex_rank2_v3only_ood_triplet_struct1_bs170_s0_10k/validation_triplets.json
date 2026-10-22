@@ -1,0 +1,1669 @@
+{
+  "seed": 7701,
+  "samples": [
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0179da2f38cb654e_gray.png",
+      "numbers": [
+        1,
+        1,
+        2
+      ],
+      "positions": [
+        1,
+        1,
+        6
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/017e2b83f6da495c_magenta.png",
+      "numbers": [
+        14,
+        1,
+        15
+      ],
+      "positions": [
+        3,
+        1,
+        8
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/02f1d7495638cbae_gold.png",
+      "numbers": [
+        4,
+        1,
+        5
+      ],
+      "positions": [
+        6,
+        3,
+        8
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/03b6a8dc459e271f_cyan.png",
+      "numbers": [
+        7,
+        4,
+        11
+      ],
+      "positions": [
+        13,
+        8,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/03c5ad2918e7b6f4_salmon.png",
+      "numbers": [
+        6,
+        5,
+        11
+      ],
+      "positions": [
+        13,
+        3,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/04d1c285b97e63af_gold.png",
+      "numbers": [
+        4,
+        11,
+        15
+      ],
+      "positions": [
+        1,
+        8,
+        15
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/04f2c58b1a9d3e67_pink.png",
+      "numbers": [
+        12,
+        0,
+        12
+      ],
+      "positions": [
+        4,
+        0,
+        4
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0528bf6413de7ca9_pink.png",
+      "numbers": [
+        2,
+        10,
+        12
+      ],
+      "positions": [
+        2,
+        14,
+        13
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/05e8df4a26371b9c_cyan.png",
+      "numbers": [
+        5,
+        4,
+        9
+      ],
+      "positions": [
+        1,
+        6,
+        14
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/05f142ec86ab3d97_gold.png",
+      "numbers": [
+        2,
+        8,
+        10
+      ],
+      "positions": [
+        5,
+        8,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/064ad59cb1f382e7_cyan.png",
+      "numbers": [
+        4,
+        1,
+        5
+      ],
+      "positions": [
+        2,
+        9,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/07c23f4ba8e659d1_gold.png",
+      "numbers": [
+        7,
+        8,
+        15
+      ],
+      "positions": [
+        1,
+        9,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/07c9b3f862ade541_gold.png",
+      "numbers": [
+        8,
+        4,
+        12
+      ],
+      "positions": [
+        7,
+        14,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/083c9725a14b6efd_salmon.png",
+      "numbers": [
+        4,
+        8,
+        12
+      ],
+      "positions": [
+        10,
+        1,
+        3
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0874b2ecf53916da_pink.png",
+      "numbers": [
+        5,
+        2,
+        7
+      ],
+      "positions": [
+        9,
+        5,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/08a6b345971e2cdf_gold.png",
+      "numbers": [
+        0,
+        12,
+        12
+      ],
+      "positions": [
+        0,
+        13,
+        13
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/08bc491d7e53a26f_gold.png",
+      "numbers": [
+        3,
+        4,
+        7
+      ],
+      "positions": [
+        11,
+        4,
+        8
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/093b58e4d712cfa6_gray.png",
+      "numbers": [
+        6,
+        3,
+        9
+      ],
+      "positions": [
+        15,
+        2,
+        1
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/094be3fa25dc7861_gold.png",
+      "numbers": [
+        3,
+        1,
+        4
+      ],
+      "positions": [
+        5,
+        15,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0a715d3e82fb694c_pink.png",
+      "numbers": [
+        4,
+        9,
+        13
+      ],
+      "positions": [
+        14,
+        13,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0a9c578fdb1632e4_magenta.png",
+      "numbers": [
+        4,
+        1,
+        5
+      ],
+      "positions": [
+        15,
+        10,
+        4
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0af24dc685e1793b_salmon.png",
+      "numbers": [
+        4,
+        7,
+        11
+      ],
+      "positions": [
+        4,
+        12,
+        15
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0b9278eaf3c154d6_gold.png",
+      "numbers": [
+        1,
+        5,
+        6
+      ],
+      "positions": [
+        11,
+        12,
+        15
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0c4639785ebdf21a_lime.png",
+      "numbers": [
+        5,
+        8,
+        13
+      ],
+      "positions": [
+        8,
+        7,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0cb4a6e32591d8f7_cyan.png",
+      "numbers": [
+        0,
+        1,
+        1
+      ],
+      "positions": [
+        0,
+        11,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0d372e6c85f9b4a1_gray.png",
+      "numbers": [
+        5,
+        10,
+        15
+      ],
+      "positions": [
+        9,
+        14,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0d6c475ba3f28e91_lime.png",
+      "numbers": [
+        1,
+        14,
+        15
+      ],
+      "positions": [
+        15,
+        13,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0db79461ca2358fe_peru.png",
+      "numbers": [
+        13,
+        2,
+        15
+      ],
+      "positions": [
+        1,
+        10,
+        14
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0e714a3bcf682d95_lime.png",
+      "numbers": [
+        10,
+        5,
+        15
+      ],
+      "positions": [
+        5,
+        15,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/0fe13bd9a2758c64_cyan.png",
+      "numbers": [
+        2,
+        3,
+        5
+      ],
+      "positions": [
+        9,
+        4,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/108724e6bf5d3ca9_gold.png",
+      "numbers": [
+        14,
+        1,
+        15
+      ],
+      "positions": [
+        6,
+        0,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/10bef6d927854c3a_gold.png",
+      "numbers": [
+        9,
+        6,
+        15
+      ],
+      "positions": [
+        7,
+        5,
+        4
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1209b8e4a3c576fd_lime.png",
+      "numbers": [
+        0,
+        8,
+        8
+      ],
+      "positions": [
+        2,
+        5,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/120e56cad34978fb_magenta.png",
+      "numbers": [
+        7,
+        4,
+        11
+      ],
+      "positions": [
+        12,
+        10,
+        15
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1254367fa8d0be9c_gray.png",
+      "numbers": [
+        4,
+        11,
+        15
+      ],
+      "positions": [
+        3,
+        12,
+        7
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/12bcaf065d739e48_pink.png",
+      "numbers": [
+        1,
+        10,
+        11
+      ],
+      "positions": [
+        0,
+        4,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/13067f8594c2adbe_gray.png",
+      "numbers": [
+        7,
+        3,
+        10
+      ],
+      "positions": [
+        4,
+        1,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/14205cd7a6feb398_cyan.png",
+      "numbers": [
+        9,
+        1,
+        10
+      ],
+      "positions": [
+        14,
+        0,
+        8
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/142cea8075f3b96d_peru.png",
+      "numbers": [
+        10,
+        0,
+        10
+      ],
+      "positions": [
+        5,
+        7,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/14c320698d7a5fbe_lime.png",
+      "numbers": [
+        6,
+        5,
+        11
+      ],
+      "positions": [
+        6,
+        12,
+        14
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/14cfd5e69a7038b2_gray.png",
+      "numbers": [
+        3,
+        0,
+        3
+      ],
+      "positions": [
+        12,
+        11,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/157c2fe89b43a60d_peru.png",
+      "numbers": [
+        3,
+        7,
+        10
+      ],
+      "positions": [
+        11,
+        2,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/15fd943268be7a0c_salmon.png",
+      "numbers": [
+        0,
+        1,
+        1
+      ],
+      "positions": [
+        14,
+        0,
+        0
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/169f5cb7dae34082_salmon.png",
+      "numbers": [
+        3,
+        8,
+        11
+      ],
+      "positions": [
+        11,
+        14,
+        6
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/16a049bfe2875c3d_peru.png",
+      "numbers": [
+        1,
+        9,
+        10
+      ],
+      "positions": [
+        0,
+        5,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/17de032bf5c9684a_lime.png",
+      "numbers": [
+        0,
+        4,
+        4
+      ],
+      "positions": [
+        4,
+        14,
+        14
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1964ea735fb0cd28_gold.png",
+      "numbers": [
+        12,
+        3,
+        15
+      ],
+      "positions": [
+        12,
+        7,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/196ead275403bf8c_peru.png",
+      "numbers": [
+        3,
+        4,
+        7
+      ],
+      "positions": [
+        11,
+        9,
+        7
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/19c07d5234eaf68b_peru.png",
+      "numbers": [
+        11,
+        1,
+        12
+      ],
+      "positions": [
+        15,
+        0,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1a0e6c93248d57fb_peru.png",
+      "numbers": [
+        10,
+        0,
+        10
+      ],
+      "positions": [
+        1,
+        2,
+        1
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1a20f8c4e3675d9b_magenta.png",
+      "numbers": [
+        3,
+        4,
+        7
+      ],
+      "positions": [
+        9,
+        7,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1b4f3c0695278dae_pink.png",
+      "numbers": [
+        2,
+        12,
+        14
+      ],
+      "positions": [
+        10,
+        5,
+        15
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1b79c83a4fe056d2_salmon.png",
+      "numbers": [
+        13,
+        2,
+        15
+      ],
+      "positions": [
+        14,
+        15,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1b97632c8ef0da54_peru.png",
+      "numbers": [
+        8,
+        7,
+        15
+      ],
+      "positions": [
+        8,
+        3,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1bca9780d4f6e325_cyan.png",
+      "numbers": [
+        2,
+        12,
+        14
+      ],
+      "positions": [
+        14,
+        2,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1cd054b78f9ae623_lime.png",
+      "numbers": [
+        12,
+        3,
+        15
+      ],
+      "positions": [
+        1,
+        15,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1cd6075aefb48923_peru.png",
+      "numbers": [
+        9,
+        1,
+        10
+      ],
+      "positions": [
+        13,
+        0,
+        7
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1d6bce83f92a5407_gray.png",
+      "numbers": [
+        5,
+        0,
+        5
+      ],
+      "positions": [
+        12,
+        14,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1d734952b08acef6_cyan.png",
+      "numbers": [
+        2,
+        6,
+        8
+      ],
+      "positions": [
+        7,
+        15,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1e5d8b4f9c72306a_gold.png",
+      "numbers": [
+        1,
+        4,
+        5
+      ],
+      "positions": [
+        0,
+        6,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1ea6834c5b9fd207_salmon.png",
+      "numbers": [
+        1,
+        3,
+        4
+      ],
+      "positions": [
+        0,
+        5,
+        6
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1ec7f68d9ba30524_pink.png",
+      "numbers": [
+        4,
+        9,
+        13
+      ],
+      "positions": [
+        15,
+        8,
+        7
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1f02ecb854a97d63_peru.png",
+      "numbers": [
+        3,
+        11,
+        14
+      ],
+      "positions": [
+        15,
+        6,
+        4
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1f7c8bda94062e53_peru.png",
+      "numbers": [
+        8,
+        6,
+        14
+      ],
+      "positions": [
+        4,
+        11,
+        13
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/1fd75a0e42b36c98_pink.png",
+      "numbers": [
+        3,
+        3,
+        6
+      ],
+      "positions": [
+        11,
+        11,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/203c6af74851b9ed_salmon.png",
+      "numbers": [
+        2,
+        11,
+        13
+      ],
+      "positions": [
+        0,
+        12,
+        15
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2049edfac861b735_cyan.png",
+      "numbers": [
+        10,
+        0,
+        10
+      ],
+      "positions": [
+        7,
+        1,
+        7
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/20d69c1b38e57f4a_peru.png",
+      "numbers": [
+        1,
+        6,
+        7
+      ],
+      "positions": [
+        6,
+        3,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2369f45ac7e81d0b_gold.png",
+      "numbers": [
+        7,
+        7,
+        14
+      ],
+      "positions": [
+        9,
+        9,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/23c1b6f9e87d0a45_lime.png",
+      "numbers": [
+        7,
+        0,
+        7
+      ],
+      "positions": [
+        10,
+        12,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/248fc7d9ae153b06_peru.png",
+      "numbers": [
+        0,
+        2,
+        2
+      ],
+      "positions": [
+        14,
+        0,
+        0
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/24d7e69fcb130a85_gray.png",
+      "numbers": [
+        11,
+        4,
+        15
+      ],
+      "positions": [
+        9,
+        1,
+        7
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/25c38efb67a4109d_magenta.png",
+      "numbers": [
+        1,
+        4,
+        5
+      ],
+      "positions": [
+        12,
+        11,
+        1
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/265e79ad1f0438bc_lime.png",
+      "numbers": [
+        0,
+        14,
+        14
+      ],
+      "positions": [
+        10,
+        3,
+        3
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/265fab09143ecd87_peru.png",
+      "numbers": [
+        1,
+        3,
+        4
+      ],
+      "positions": [
+        8,
+        10,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/26e3d7a840f1c9b5_magenta.png",
+      "numbers": [
+        1,
+        12,
+        13
+      ],
+      "positions": [
+        11,
+        12,
+        4
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/27369dae5c4f18b0_salmon.png",
+      "numbers": [
+        0,
+        11,
+        11
+      ],
+      "positions": [
+        15,
+        14,
+        14
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/287afd5bc34610e9_lime.png",
+      "numbers": [
+        10,
+        1,
+        11
+      ],
+      "positions": [
+        3,
+        12,
+        7
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/28d07eb3a4fc9651_magenta.png",
+      "numbers": [
+        9,
+        2,
+        11
+      ],
+      "positions": [
+        12,
+        0,
+        6
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/28d1b7e469c053fa_gold.png",
+      "numbers": [
+        4,
+        8,
+        12
+      ],
+      "positions": [
+        7,
+        1,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/290fd8c4731a65be_cyan.png",
+      "numbers": [
+        4,
+        6,
+        10
+      ],
+      "positions": [
+        7,
+        12,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/29b06e8374fc5ad1_lime.png",
+      "numbers": [
+        1,
+        13,
+        14
+      ],
+      "positions": [
+        15,
+        14,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2ac0db184573e69f_salmon.png",
+      "numbers": [
+        5,
+        4,
+        9
+      ],
+      "positions": [
+        9,
+        8,
+        14
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2ac549681db3f7e0_gold.png",
+      "numbers": [
+        4,
+        1,
+        5
+      ],
+      "positions": [
+        4,
+        8,
+        3
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2b4afc05617ed893_salmon.png",
+      "numbers": [
+        0,
+        14,
+        14
+      ],
+      "positions": [
+        6,
+        11,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2d180b5974a3cfe6_cyan.png",
+      "numbers": [
+        8,
+        5,
+        13
+      ],
+      "positions": [
+        3,
+        6,
+        1
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2dce301b7f58469a_gray.png",
+      "numbers": [
+        2,
+        5,
+        7
+      ],
+      "positions": [
+        0,
+        10,
+        8
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2e013c4a79fd58b6_gray.png",
+      "numbers": [
+        2,
+        10,
+        12
+      ],
+      "positions": [
+        0,
+        7,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2e13c896457ab0df_gray.png",
+      "numbers": [
+        0,
+        1,
+        1
+      ],
+      "positions": [
+        13,
+        2,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2e4b75896dc3fa10_pink.png",
+      "numbers": [
+        3,
+        0,
+        3
+      ],
+      "positions": [
+        11,
+        15,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2e6b8c19073a4f5d_cyan.png",
+      "numbers": [
+        5,
+        5,
+        10
+      ],
+      "positions": [
+        14,
+        14,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/2fa5b7e90348cd16_gold.png",
+      "numbers": [
+        6,
+        1,
+        7
+      ],
+      "positions": [
+        15,
+        14,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3058ef4bc72d19a6_gray.png",
+      "numbers": [
+        4,
+        4,
+        8
+      ],
+      "positions": [
+        6,
+        6,
+        3
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3169ecbd8742af05_peru.png",
+      "numbers": [
+        6,
+        7,
+        13
+      ],
+      "positions": [
+        2,
+        9,
+        7
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/316ac0ed2b48957f_lime.png",
+      "numbers": [
+        5,
+        3,
+        8
+      ],
+      "positions": [
+        13,
+        0,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/31a795bdecf46082_cyan.png",
+      "numbers": [
+        8,
+        6,
+        14
+      ],
+      "positions": [
+        14,
+        12,
+        8
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/324fcb860ea975d1_gold.png",
+      "numbers": [
+        4,
+        11,
+        15
+      ],
+      "positions": [
+        2,
+        5,
+        3
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3281ac0b4f97e65d_lime.png",
+      "numbers": [
+        10,
+        2,
+        12
+      ],
+      "positions": [
+        4,
+        1,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/340ed69b785c2a1f_cyan.png",
+      "numbers": [
+        1,
+        8,
+        9
+      ],
+      "positions": [
+        14,
+        9,
+        6
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/34278a5e9bd0cf61_peru.png",
+      "numbers": [
+        5,
+        5,
+        10
+      ],
+      "positions": [
+        6,
+        6,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/342b1e6087fa9c5d_gray.png",
+      "numbers": [
+        9,
+        3,
+        12
+      ],
+      "positions": [
+        12,
+        0,
+        13
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/348e021dfba769c5_salmon.png",
+      "numbers": [
+        3,
+        8,
+        11
+      ],
+      "positions": [
+        0,
+        2,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/350c164d8fa7e2b9_magenta.png",
+      "numbers": [
+        7,
+        0,
+        7
+      ],
+      "positions": [
+        11,
+        2,
+        11
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/350ec6f4a91d2b87_pink.png",
+      "numbers": [
+        5,
+        9,
+        14
+      ],
+      "positions": [
+        1,
+        9,
+        3
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/354017f29a6e8dcb_salmon.png",
+      "numbers": [
+        7,
+        1,
+        8
+      ],
+      "positions": [
+        5,
+        4,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/35d1ba790fe6c248_gold.png",
+      "numbers": [
+        11,
+        1,
+        12
+      ],
+      "positions": [
+        4,
+        3,
+        12
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/35ef8971d642cb0a_pink.png",
+      "numbers": [
+        2,
+        9,
+        11
+      ],
+      "positions": [
+        11,
+        5,
+        13
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/360791f82e4d5acb_cyan.png",
+      "numbers": [
+        11,
+        3,
+        14
+      ],
+      "positions": [
+        15,
+        0,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/361fcd0b8297e45a_peru.png",
+      "numbers": [
+        5,
+        4,
+        9
+      ],
+      "positions": [
+        14,
+        13,
+        10
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/36a9c1f284b75de0_lime.png",
+      "numbers": [
+        5,
+        1,
+        6
+      ],
+      "positions": [
+        12,
+        5,
+        1
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/36af019c4d8b25e7_salmon.png",
+      "numbers": [
+        9,
+        1,
+        10
+      ],
+      "positions": [
+        6,
+        5,
+        2
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/36d579208af1bec4_gray.png",
+      "numbers": [
+        4,
+        4,
+        8
+      ],
+      "positions": [
+        15,
+        15,
+        8
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/37951fe02c4ab86d_gold.png",
+      "numbers": [
+        5,
+        3,
+        8
+      ],
+      "positions": [
+        3,
+        0,
+        13
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/37a8ceb149f0265d_magenta.png",
+      "numbers": [
+        6,
+        3,
+        9
+      ],
+      "positions": [
+        13,
+        0,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/37b6ac81d4e905f2_pink.png",
+      "numbers": [
+        1,
+        9,
+        10
+      ],
+      "positions": [
+        7,
+        11,
+        4
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/37dfc091465ea8b2_magenta.png",
+      "numbers": [
+        4,
+        2,
+        6
+      ],
+      "positions": [
+        8,
+        15,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/37ebc620f5841a9d_pink.png",
+      "numbers": [
+        6,
+        5,
+        11
+      ],
+      "positions": [
+        5,
+        9,
+        3
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/38a9145b0672cfde_magenta.png",
+      "numbers": [
+        7,
+        1,
+        8
+      ],
+      "positions": [
+        10,
+        4,
+        1
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/395df0e7c82a641b_salmon.png",
+      "numbers": [
+        1,
+        10,
+        11
+      ],
+      "positions": [
+        14,
+        11,
+        15
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/39fa4680d5ecb127_magenta.png",
+      "numbers": [
+        6,
+        0,
+        6
+      ],
+      "positions": [
+        5,
+        7,
+        5
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3a091c725e8bf64d_gold.png",
+      "numbers": [
+        3,
+        10,
+        13
+      ],
+      "positions": [
+        0,
+        1,
+        15
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3a274fc9d501e6b8_gray.png",
+      "numbers": [
+        2,
+        4,
+        6
+      ],
+      "positions": [
+        2,
+        4,
+        13
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3a7120b4865dc9ef_cyan.png",
+      "numbers": [
+        6,
+        2,
+        8
+      ],
+      "positions": [
+        9,
+        4,
+        8
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3c154bd96e7820af_magenta.png",
+      "numbers": [
+        5,
+        7,
+        12
+      ],
+      "positions": [
+        3,
+        10,
+        1
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3c7d621549ea8b0f_lime.png",
+      "numbers": [
+        7,
+        5,
+        12
+      ],
+      "positions": [
+        2,
+        7,
+        1
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3c9d6ab517f2084e_gold.png",
+      "numbers": [
+        1,
+        10,
+        11
+      ],
+      "positions": [
+        8,
+        5,
+        6
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3d29e1c08ab57f46_gray.png",
+      "numbers": [
+        8,
+        2,
+        10
+      ],
+      "positions": [
+        8,
+        2,
+        9
+      ]
+    },
+    {
+      "page_path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/val/3d9a58e6cb1742f0_lime.png",
+      "numbers": [
+        14,
+        1,
+        15
+      ],
+      "positions": [
+        6,
+        10,
+        14
+      ]
+    }
+  ]
+}

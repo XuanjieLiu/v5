@@ -4,6 +4,99 @@ This document is the source of truth for V5 training config fields. Whenever a
 config-related field is added, removed, renamed, or changes meaning in code,
 update this file in the same change.
 
+## V3-only OOD Fine-tuning
+
+Use `python -m src.finetune_v3 --config ...`, not `src.adapt`, for
+`adaptation_mode: v3_only_ood`. This entry point instantiates no addition model,
+uses OOD pages or same/mixed-style triplets, updates encoder/style/decoder and BN statistics,
+and freezes all VQ parameters and EMA state. Replay and arithmetic settings
+are rejected rather than silently ignored. Resume is currently unsupported;
+an existing metrics file is never overwritten.
+
+- `decoder_style_mode`: required, `page_mean` averages raw style across the
+  page and broadcasts it to the decoder; `fragment` uses each fragment's own
+  style. Both retain raw, unpooled style for the four structure losses.
+  This is a V5 override of the loaded V3 architecture option, not a new weight.
+- `finetune_input_mode`: default `page`; `same_style_triplet` samples one
+  uniform valid ordered `(a,b,a+b)` per loaded page, with values from0 through
+  `len(content_symbols)-1` and no overflow. Gather the three images BEFORE
+  encoding, yielding `[B,3,C,H,W]`; repeated positions are retained. Labels
+  locate crops only: there is no arithmetic model, code prediction or label loss.
+  `random_style_triplet` instead samples a uniform valid ordered relation and
+  three independent page records from the same OOD split, one per image. This
+  reuses the existing OOD palette, not arbitrary RGB synthesis. It requires
+  structure weight0 and `decoder_style_mode=fragment`; mixed-style samples
+  cannot legitimately use V3's shared-style structure or averaged style.
+  A training traversal has as many triplet draws as source OOD pages; draws
+  are resampled by seeded DataLoader workers, not a static image-triplet cache.
+- `finetune_structure_loss_weight`: default1, finite and nonnegative. Applied
+  to each of content/style/sample/fragment, equivalently their unweighted sum.
+  Zero removes their optimization gradients but keeps raw diagnostics. Recon
+  stays1 and native commitment stays0.1; relativity stays15. Complete-page
+  source/OOD health losses always use the original structure weight1.
+- `finetune_triplet_eval_seed`: default7701. Resets a private CPU RNG on every
+  validation pass; the same one-triplet-per-page sample is reused. Exact
+  page paths, positions and numbers are saved in `validation_triplets.json`.
+  Training has its own persistent sampler seeded by `seed`, independent of eval.
+  Random-style validation uses a private per-index RNG (`seed + 1009 * index`)
+  on the first `val_max_pages` sorted pages, one triple per retained page count.
+  Each triple stores three `page_paths`, crop positions, numbers and style IDs.
+  Its samples differ from same-page validation, but repeat exactly at every eval.
+- `finetune_drop_last`: defaultfalse; true drops an incomplete training page
+  or random-triplet batch, guaranteeing constant triplet/image counts.
+  This never drops validation/test examples. The matched triplet configs use true.
+- `v3_config`, `v3_checkpoint`, `v3_root`: source model provenance. A strict
+  state-dict load verifies compatibility. The effective architecture and
+  original objective are saved in `v3_effective_config.yaml`: reconstruction
+  has weight1, each structure term uses `finetune_structure_loss_weight`, and native commitment
+  weight0.1, relativity15, no rank regularization. Frozen-VQ commitment can be
+  zero depending on the quantizer; it is still logged and plotted.
+- `v3_adaptation_learning_rate`: default1e-4 for all unfrozen parameters.
+  `v3_adaptation_weight_decay`: default0.01 (AdamW); no LR scheduler.
+- `batch_size`: input samples per step: pages, same-page triples, or mixed-style triples.
+  Full-page configs use32 (512 HEX images); triplet configs use170 (510 images).
+  `content_symbols` determines
+  `v3_n_fragments` (HEX16); it must match the pretrained architecture.
+  `fragment_len`, `num_workers`, `pin_memory`, `dataloader_prefetch_factor`
+  retain the page-loader meanings below. `v3_n_fragments` describes the source
+  architecture/page vocabulary; actual training input has3 fragments in triplet mode.
+- `ood_adapt_dir`: the only optimization stream. `ood_val_dir` determines the
+  loss-selected best checkpoint using the ACTIVE objective on matching inputs
+  (fixed triplets for triplet mode, pages otherwise). `ood_test_dir` / `seen_test_dir` are evaluated
+  only before training and at selected-best/final, never for selection.
+- `source_mapping_dir`, `mapping_max_pages`, `mapping_batch_size`: current
+  source mapping is re-estimated before each evaluation, with balanced labels.
+  `source_replay_val_dir`, `source_replay_val_max_pages` enable source health
+  diagnostics only, even though these reuse the historical replay field names.
+  `source_replay_enabled`, `source_update_codebook`, `ood_update_codebook`
+  must all be false. No source training directory is needed.
+- `eval_page_batch_size`, `val_max_pages`, `ood_test_max_pages`,
+  `seen_test_max_pages`: unchanged evaluation caps; test cap0 means complete.
+  Triplet validation uses one selected triplet from each capped page, with
+  `eval_page_batch_size` triplets per loss batch. Recognition/mapping and
+  reconstruction visual bundles ALWAYS use complete pages, retaining balanced
+  symbol diagnostics. Full-page OOD health is separately logged as `ood_full_page_*`.
+  Random-style loss validation uses the same capped page pool but independently
+  samples each of the three fragments. Compare full-page health/recognition
+  across modes; their sampled triplet validation objectives use different crops.
+- `max_steps`: default10000. `eval_interval`: default250, also force step0/1/final.
+  `adaptation_visual_interval`: default1000; a visual step also triggers eval.
+  Always render baseline, final and the loss-selected best after training.
+  `adaptation_visual_max_styles` and `adaptation_visual_foreground_metrics`
+  retain their visualization meanings; both source and OOD recon/code-match
+  bundles are generated, with no synthetic addition plots.
+- `run_name`, `output_root`, `device`, `seed`: standard run settings.
+  CLI permits `--config`, `--run_name`, `--max_steps`.
+- `resolved_v3_source_config`: original V3 config path before overrides.
+  `resolved_v3_config`: effective config path used by this run.
+  `resolved_loss_config`: the exact original-style objective.
+  Checkpoints contain `v3_model`, optimizer, step, config and validation loss,
+  but no `addition_model`. Only `latest.pt` and `best_1.pt` are retained.
+
+The OOD recognition plot uses `[max(0, baseline_val_accuracy - 0.3), 1]`.
+Below-range current-map values get red boundary markers rather than disappearing
+silently. This axis rule is also applied by the shared adaptation plotter.
+
 ## Maintenance Rule
 
 - Any key read from `config[...]`, `config.get(...)`, or exposed as a CLI override in `src/train.py` must be documented here.
@@ -546,6 +639,15 @@ cannot evade the compact interface by rotating it.
   - Weight on prediction commitment loss.
   - For content prediction, this pulls `pred_raw` toward its nearest hard VQ code.
   - Loss form: `MSE(pred_raw, nearest_code.detach())`.
+  - Adaptation defaults to `0.0` for backward compatibility. A positive value
+    requires `embedding_distance`, a native `content` teacher, and `pred_only`
+    or `bifoa`. It is an absolute coefficient, not multiplied by
+    `plus_loss_weight` again: `.001` preserves codeRecon's `.1` commitment/MSE
+    ratio when prediction MSE has weight `.01`.
+  - With a frozen teacher it updates the `a/b` encoder paths, not `c` or VQ.
+    Metrics are `optim_pred_commit_loss`, `optim_weighted_pred_commit_loss`,
+    `val_pred_commit_loss`, and `val_weighted_pred_commit_loss`. Weighted
+    commitment is included once inside arithmetic and validation objective.
 
 - `use_symmetry`
   - Enables full-symmetry consistency loss.
@@ -805,6 +907,13 @@ pages during every adaptation step.
   - Selects the arithmetic prediction objective used by AGUSA adaptation.
   - `embedding_distance` (default) compares the hard/STE predicted content atom
     with the observed target atom using the configured MSE/L1 directions.
+  - Native codeRecon teachers use a continuous content prediction followed by
+    nearest-source-VQ with identity STE, not code-logit softmax/CE. Set
+    `target_grad_weight: 1`, start/warmup `0/0`, MSE positive and L1/CE zero to
+    open both prediction and target paths from step 1. The two detached-direction
+    losses then have the same gradients as one non-detached MSE; their summed
+    logged scalar is twice that MSE. Validation scores prediction distance once
+    (plus active commitment/reconstruction/structure terms), as in older runs.
   - `target_vq_ce` applies cross-entropy to the frozen Teacher-A code logits
     using the observed target image's current VQ index `k_c`. It requires a
     `code_logits` teacher, `adaptation_mode: pred_only`, and zero
@@ -869,6 +978,18 @@ pages during every adaptation step.
   - Seed for the fixed arithmetic examples. Default `20260924`, so baseline,
     periodic, and best grids are directly comparable.
 
+- `adaptation_visual_foreground_metrics`
+  - Default `false`. When enabled, reuse VVI's observed-input foreground-color
+    protocol on the fixed reconstruction example pages; requires the upstream
+    `utils.foreground_color` module. No additional encoder/decoder forward.
+  - Writes `foreground_color` (overall/per-style RGB MAE, chroma RMSE, valid
+    counts, mask fraction and out-of-range fraction) into `ood_visuals_*.json`,
+    and `vis/ood_foreground_color_curves.png`. Baseline/periodic examples form
+    the curves; stars show the label-free selected best checkpoint.
+  - Diagnostic only: no clean images, masks, digit/style labels enter the loss.
+    These fixed-page estimates are not full-validation metrics and do not select
+    checkpoints. See `evaluation.md` for the input-derived mask definition.
+
 The baseline bundle is written before any optimizer update. Periodic bundles
 are written after the corresponding evaluation, and the label-free selected
 `best_1.pt` receives a separate `best_step_*` bundle. Code-match titles
@@ -899,15 +1020,23 @@ report `trace(confusion) / sum(confusion)`; a perfectly diagonal matrix is
 
 - `source_replay_enabled`
   - Enables the second, source-style page stream and the full original V3 loss.
-  - `false` exactly preserves the original unanchored AGUSA behavior.
+  - `false` removes source optimization and its train-mode BN updates. OOD BN
+    statistics remain frozen. The source weight and training path are inactive.
+  - Source mapping and retention evaluation are still permitted and never
+    contribute gradients or BN updates.
 
 - `source_replay_train_dir`, `source_replay_val_dir`
   - Same-style source page splits used for the V3 optimization anchor and its
     held-out health diagnostics. OOD pages never enter the source V3 objective.
+  - Providing `source_replay_val_dir` enables source recognition, reconstruction,
+    full V3 loss and assignment diagnostics even when replay is disabled. These
+    are eval-only at baseline, periodic eval, best and final checkpoints in
+    training modes. Zero-shot records source recognition only. They do not enter
+    checkpoint selection. Omit the path to skip these diagnostics.
 
 - `source_replay_batch_size`, `source_replay_eval_batch_size`
   - Page batch sizes for source optimization and validation. Each page contains
-    26 same-style fragments.
+    `v3_n_fragments` same-style fragments (26 uppercase or 16 HEX).
 
 - `source_replay_val_max_pages`
   - Maximum deterministic source validation pages used for V3 loss, recognition,
@@ -916,6 +1045,8 @@ report `trace(confusion) / sum(confusion)`; a perfectly diagonal matrix is
 - `source_v3_loss_weight`
   - Multiplier on the complete original V3 loss before it is combined with the
     OOD arithmetic objective. Initial SRJ-BiFOA pilots compare `30` and `100`.
+  - Ignored when `source_replay_enabled: false`; weighted source loss is logged
+    as zero, and unavailable source TRAIN-batch loss components are null.
 
 - `v3_adaptation_scope`
   - `full_v3`: optimize encoder, VQ projection parameters, decoder, and style path.
@@ -926,6 +1057,19 @@ report `trace(confusion) / sum(confusion)`; a perfectly diagonal matrix is
 - `v3_adaptation_learning_rate`, `v3_adaptation_weight_decay`
   - AdamW settings for the V3 parameter group selected by
     `v3_adaptation_scope`.
+  - The learning rate applies to all selected V3 parameters unless the decoder
+    override below is present. Encoder/style head rates remain unchanged by it.
+
+- `decoder_adaptation_learning_rate`
+  - Optional positive, finite AdamW LR for trainable `v3.model.decoder`
+    parameters only. Their weight decay remains `v3_adaptation_weight_decay`.
+  - Omitted/null preserves the historical single V3 optimizer group and its
+    checkpoint compatibility. An explicit value splits decoder parameters into
+    a disjoint group and is rejected if the decoder is frozen by the scope.
+  - Use the same group layout when resuming optimizer state; an old single-group
+    checkpoint cannot be loaded into a split-group optimizer unchanged.
+  - CLI override: `--decoder_adaptation_learning_rate`. Actual rates are logged
+    as `optim_encoder_lr` and `optim_decoder_lr` (null for a frozen decoder).
 
 - `train_plus_during_adaptation`
   - Whether the pretrained plus-net is optimized during adaptation. The first

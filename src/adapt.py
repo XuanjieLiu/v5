@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -72,6 +73,7 @@ from .train import (
 )
 from .v3_wrapper import FrozenV3, dump_yaml, load_yaml, save_json
 from .visualize import plot_loss_curves
+from .finetune_visuals import recognition_limits
 
 
 def sha256_file(path: str | Path) -> str:
@@ -230,6 +232,7 @@ def configure_v3_adaptation(
     *,
     scope: str,
     train_plus: bool,
+    freeze_vq_parameters: bool = False,
 ) -> tuple[list[torch.nn.Parameter], list[torch.nn.Parameter]]:
     if scope not in V3_ADAPTATION_SCOPES:
         raise ValueError(
@@ -247,6 +250,9 @@ def configure_v3_adaptation(
         selected = [param for module in modules for param in module.parameters()]
     for param in selected:
         param.requires_grad_(True)
+    if freeze_vq_parameters:
+        for param in v3.model.vq.parameters():
+            param.requires_grad_(False)
 
     for param in addition_model.parameters():
         param.requires_grad_(bool(train_plus))
@@ -259,6 +265,38 @@ def configure_v3_adaptation(
     if train_plus and not plus_params:
         raise ValueError("train_plus_during_adaptation=true but the teacher has no parameters.")
     return v3_params, plus_params
+
+
+def build_adaptation_optimizer_groups(v3, v3_params, plus_params, config):
+    """Preserve legacy grouping unless a decoder learning rate is explicit."""
+    learning_rate = float(config.get(
+        "v3_adaptation_learning_rate", config.get("encoder_learning_rate", 3e-6)
+    ))
+    weight_decay = float(config.get(
+        "v3_adaptation_weight_decay", config.get("encoder_weight_decay", 0.0)
+    ))
+    decoder_lr = config.get("decoder_adaptation_learning_rate")
+    groups = []
+    remaining = list(v3_params)
+    if decoder_lr is not None:
+        decoder_ids = {id(p) for p in v3.model.decoder.parameters()}
+        decoder_params = [p for p in remaining if id(p) in decoder_ids]
+        remaining = [p for p in remaining if id(p) not in decoder_ids]
+        if not decoder_params:
+            raise ValueError("decoder_adaptation_learning_rate requires trainable decoder parameters.")
+        groups.append({"name": "decoder", "params": decoder_params,
+                       "lr": float(decoder_lr), "weight_decay": weight_decay})
+    if remaining:
+        groups.insert(0, {"name": "v3", "params": remaining,
+                          "lr": learning_rate, "weight_decay": weight_decay})
+    if plus_params:
+        groups.append({"name": "plus", "params": plus_params,
+                       "lr": float(config.get("plus_adaptation_learning_rate", 1e-5)),
+                       "weight_decay": float(config.get("plus_adaptation_weight_decay", 0.0))})
+    for group in groups:
+        if not math.isfinite(group["lr"]) or group["lr"] <= 0:
+            raise ValueError(f"{group['name']} learning rate must be finite and positive.")
+    return groups
 
 
 def configure_encoder_adaptation(v3: FrozenV3) -> list[torch.nn.Parameter]:
@@ -610,6 +648,7 @@ def evaluate_adaptation_objective(
     fixed_code_to_label: dict[int, int] | None = None,
     prediction_loss_mode: str = "embedding_distance",
     target_vq_ce_weight: float = 0.0,
+    pred_commit_weight: float = 0.0,
     ood_self_recon_weight: float = 0.0,
     predicted_image_recon_weight: float = 0.0,
     triplet_self_recon_weight: float = 0.0,
@@ -623,6 +662,7 @@ def evaluate_adaptation_objective(
     pred_total = 0.0
     pred_count = 0
     target_vq_ce_total = 0.0
+    pred_commit_total = 0.0
     self_recon_total = 0.0
     self_recon_count = 0
     predimg_recon_total = 0.0
@@ -674,7 +714,7 @@ def evaluate_adaptation_objective(
                     page_indices, positions
                 ).reshape(-1, 3)
                 gathered_numbers = sampled_triplets.reshape(-1, 3)
-                raw_pred, pred_vq, pred_indices, _ = addition_model.plus_content(
+                raw_pred, pred_vq, pred_indices, pred_commit = addition_model.plus_content(
                     v3,
                     gathered_content[:, 0],
                     gathered_content[:, 1],
@@ -698,6 +738,7 @@ def evaluate_adaptation_objective(
                     float(losses["target_vq_ce_loss"].item()) * batch_count
                 )
                 pred_count += batch_count
+                pred_commit_total += float(pred_commit.item()) * batch_count
                 accuracy = addition_accuracy_metrics(
                     pred_indices,
                     gathered_indices[:, 2],
@@ -799,6 +840,7 @@ def evaluate_adaptation_objective(
     addition_model.train(was_plus_training)
     pred_objective = pred_total / max(pred_count, 1)
     target_vq_ce_objective = target_vq_ce_total / max(pred_count, 1)
+    pred_commit_objective = pred_commit_total / max(pred_count, 1)
     self_recon_objective = self_recon_total / max(self_recon_count, 1)
     predimg_recon_objective = predimg_recon_total / max(predimg_recon_count, 1)
     triplet_recon_objective = triplet_recon_total / max(triplet_recon_count, 1)
@@ -823,10 +865,13 @@ def evaluate_adaptation_objective(
             float(triplet_v3_structure_weight)
             * triplet_structure_objectives["v3_loss"]
         )
+        total_objective += float(pred_commit_weight) * pred_commit_objective
     return {
         "total_objective": total_objective,
         "pred_direction_objective": pred_objective,
         "target_vq_ce_loss": target_vq_ce_objective,
+        "pred_commit_loss": pred_commit_objective,
+        "weighted_pred_commit_loss": float(pred_commit_weight) * pred_commit_objective,
         "ood_self_recon_loss": self_recon_objective,
         "predicted_image_recon_loss": predimg_recon_objective,
         "triplet_self_recon_loss": triplet_recon_objective,
@@ -965,7 +1010,22 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
         label="operation-domain run-start map",
     )
     axes[1].set_title("OOD recognition")
-    axes[1].set_ylim(0.0, 1.02)
+    baseline_path = metrics_csv.parent / "baseline.json"
+    baseline_accuracy = next((v for v in operation_series if math.isfinite(v)), 0.0)
+    if baseline_path.exists():
+        initial = json.loads(baseline_path.read_text()).get("ood_val", {})
+        baseline_accuracy = initial.get(
+            "operation_accuracy", initial.get("au_accuracy", baseline_accuracy)
+        )
+    lower, upper = recognition_limits(baseline_accuracy)
+    axes[1].set_ylim(lower, upper)
+    # Cropping must not silently hide a collapse below the requested range.
+    below = np.asarray(operation_series) < lower
+    if below.any():
+        axes[1].scatter(np.asarray(steps)[below], np.full(below.sum(), lower),
+                        marker="v", color="firebrick", clip_on=False, zorder=5)
+        axes[1].text(.02, .02, f"{below.sum()} current-map points below axis",
+                     transform=axes[1].transAxes, fontsize=8, color="firebrick")
     axes[1].legend(fontsize=8)
 
     source_recognition_plotted = False
@@ -1026,6 +1086,17 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
     axes[3].set_title("OOD addition accuracy")
     axes[3].set_ylim(0.0, 1.02)
     axes[3].legend(fontsize=8)
+    if not has_finite(values("val_addition_number_accuracy")):
+        axes[3].clear()
+        for index, (prefix, label) in enumerate((("val", "OOD"), ("source_val", "source"))):
+            axes[3].plot(steps, values(f"{prefix}_active_codes"),
+                         label=f"{label} active codes",
+                         linestyle="-" if index == 0 else "--")
+            axes[3].plot(steps, values(f"{prefix}_usage_perplexity"),
+                         label=f"{label} usage perplexity",
+                         linestyle="-." if index == 0 else ":")
+        axes[3].set_title("Code usage")
+        axes[3].legend(fontsize=8)
 
     auxiliary_plotted = plot_if_active(
         axes[4],
@@ -1069,6 +1140,12 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
     schedule_lines, schedule_labels = schedule_axis.get_legend_handles_labels()
     if auxiliary_plotted or schedule_plotted:
         axes[4].legend(lines + schedule_lines, labels + schedule_labels, fontsize=7)
+    elif has_finite(values("val_v3_recon_loss")):
+        axes[4].plot(steps, values("val_v3_recon_loss"), label="OOD validation")
+        axes[4].plot(steps, values("source_val_v3_recon_loss"),
+                     label="source validation", linestyle="--")
+        axes[4].set_title("Reconstruction MSE (validation)")
+        axes[4].legend(fontsize=8)
     else:
         axes[4].set_visible(False)
         schedule_axis.set_visible(False)
@@ -1125,11 +1202,11 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
         ("mlccr_all", "MLCCR all symbols"),
     ]
     source_semantic_plotted = False
-    for key, label in source_semantic_series:
+    for index, (key, label) in enumerate(source_semantic_series):
         series = values(key)
         if not has_finite(series):
             continue
-        axes[8].plot(steps, series, label=label)
+        axes[8].plot(steps, series, label=label, linestyle=("-", "--", ":")[index])
         source_semantic_plotted = True
     if source_semantic_plotted:
         axes[8].set_title("Source semantic health")
@@ -1231,6 +1308,7 @@ def adapt(config: dict) -> Path:
     config = dict(config)
     config.setdefault("adaptation_prediction_loss", "embedding_distance")
     config.setdefault("target_vq_ce_loss_weight", 0.0)
+    config.setdefault("pred_commit_loss_weight", 0.0)
     config.setdefault("ood_self_recon_loss_weight", 0.0)
     config.setdefault("predicted_image_recon_loss_weight", 0.0)
     config.setdefault("triplet_self_recon_loss_weight", 0.0)
@@ -1259,6 +1337,7 @@ def adapt(config: dict) -> Path:
         "predicted_image_recon_loss_weight",
         "triplet_self_recon_loss_weight",
         "triplet_v3_structure_loss_weight",
+        "pred_commit_loss_weight",
     ):
         if float(config[key]) < 0.0:
             raise ValueError(f"{key} must be non-negative.")
@@ -1280,6 +1359,11 @@ def adapt(config: dict) -> Path:
             f"{sorted(ADAPTATION_PREDICTION_LOSSES)}"
         )
     target_vq_ce_weight = float(config["target_vq_ce_loss_weight"])
+    pred_commit_weight = float(config["pred_commit_loss_weight"])
+    if pred_commit_weight > 0 and (
+        mode not in {"pred_only", "bifoa"} or prediction_loss_mode != "embedding_distance"
+    ):
+        raise ValueError("Prediction commitment requires pred_only/bifoa embedding_distance.")
     if target_vq_ce_weight < 0.0:
         raise ValueError("target_vq_ce_loss_weight must be non-negative.")
     if prediction_loss_mode == "target_vq_ce":
@@ -1339,6 +1423,8 @@ def adapt(config: dict) -> Path:
             "triplet_v3_structure_loss_weight > 0 requires pred_only or bifoa."
         )
     source_replay_enabled = bool(config.get("source_replay_enabled", False))
+    # Held-out retention diagnostics must survive removal of the source optimizer stream.
+    source_eval_enabled = bool(config.get("source_replay_val_dir"))
     adaptation_scope = str(config.get("v3_adaptation_scope", "content_path"))
     train_plus = bool(config.get("train_plus_during_adaptation", False))
     if mode == "triplet_recon_only" and train_plus:
@@ -1379,6 +1465,8 @@ def adapt(config: dict) -> Path:
     addition_model, _, teacher_metadata = build_teacher_addition_model(
         v3, source_plus_checkpoint
     )
+    if pred_commit_weight > 0 and addition_model.prediction_mode != "content":
+        raise ValueError("Prediction commitment requires a content/codeRecon teacher.")
     if (
         prediction_loss_mode == "target_vq_ce"
         and addition_model.prediction_mode != "code_logits"
@@ -1450,7 +1538,7 @@ def adapt(config: dict) -> Path:
         "operation_label_count": operation_label_count,
     }
     v3_loss_fn = (
-        build_v3_loss(v3)
+        build_v3_loss(v3, include_rank=False)
         if float(config["triplet_v3_structure_loss_weight"]) > 0.0
         else None
     )
@@ -1491,6 +1579,7 @@ def adapt(config: dict) -> Path:
         l1_weight=float(config["plus_l1_loss_weight"]),
         prediction_loss_mode=prediction_loss_mode,
         target_vq_ce_weight=target_vq_ce_weight,
+        pred_commit_weight=pred_commit_weight,
         current_code_to_label=current_source_code_to_label,
         label_to_majority_code=current_source_label_to_code,
         fixed_code_to_label=fixed_source_code_to_label,
@@ -1506,7 +1595,7 @@ def adapt(config: dict) -> Path:
         ),
         v3_loss_fn=v3_loss_fn,
     )
-    if source_replay_enabled:
+    if source_eval_enabled:
         baseline["source_val"] = evaluate_content_recognition(
             v3,
             config["source_replay_val_dir"],
@@ -1568,28 +1657,14 @@ def adapt(config: dict) -> Path:
         addition_model,
         scope=adaptation_scope,
         train_plus=train_plus,
+        freeze_vq_parameters=(
+            not bool(config.get("source_update_codebook", True))
+            and not bool(config.get("ood_update_codebook", False))
+        ),
     )
-    optimizer_groups = [
-        {
-            "name": "v3",
-            "params": v3_params,
-            "lr": float(
-                config.get("v3_adaptation_learning_rate", config["encoder_learning_rate"])
-            ),
-            "weight_decay": float(
-                config.get("v3_adaptation_weight_decay", config.get("encoder_weight_decay", 0.0))
-            ),
-        }
-    ]
-    if plus_params:
-        optimizer_groups.append(
-            {
-                "name": "plus",
-                "params": plus_params,
-                "lr": float(config.get("plus_adaptation_learning_rate", 1e-5)),
-                "weight_decay": float(config.get("plus_adaptation_weight_decay", 0.0)),
-            }
-        )
+    optimizer_groups = build_adaptation_optimizer_groups(
+        v3, v3_params, plus_params, config
+    )
     optimizer = torch.optim.AdamW(optimizer_groups)
     train_loader = make_v3_page_loader(
         resolve_path(config["ood_adapt_dir"]),
@@ -1623,6 +1698,7 @@ def adapt(config: dict) -> Path:
             prefetch_factor=config.get("dataloader_prefetch_factor"),
         )
         source_train_iter = iter_batches_forever(source_train_loader)
+    if source_eval_enabled:
         source_val_loader = make_limited_page_loader(
             config["source_replay_val_dir"],
             batch_size=int(config.get("source_replay_eval_batch_size", config["eval_page_batch_size"])),
@@ -1631,11 +1707,10 @@ def adapt(config: dict) -> Path:
             content_symbols=content_symbols,
             max_pages=int(config.get("source_replay_val_max_pages", 0)),
         )
-        if v3_loss_fn is None:
-            v3_loss_fn = build_v3_loss(v3)
+        source_v3_loss_fn = build_v3_loss(v3)
         source_reference_indices = collect_page_code_indices(v3, source_val_loader)
         baseline["source_val_v3_loss"] = evaluate_v3_page_loss(
-            v3, v3_loss_fn, source_val_loader
+            v3, source_v3_loss_fn, source_val_loader
         )
         baseline["source_assignment_agreement"] = 1.0
         save_json(baseline, run_dir / "baseline.json")
@@ -1689,7 +1764,7 @@ def adapt(config: dict) -> Path:
             source_forward = forward_v3_page(
                 v3,
                 source_images,
-                v3_loss_fn,
+                source_v3_loss_fn,
                 freeze_codebook=not bool(config.get("source_update_codebook", True)),
             )
             source_losses = source_forward.losses
@@ -1789,6 +1864,7 @@ def adapt(config: dict) -> Path:
                 l1_weight=float(config["plus_l1_loss_weight"]),
                 prediction_loss_mode=prediction_loss_mode,
                 target_vq_ce_weight=target_vq_ce_weight,
+                pred_commit_weight=pred_commit_weight,
                 current_code_to_label=current_source_code_to_label,
                 label_to_majority_code=current_source_label_to_code,
                 fixed_code_to_label=fixed_source_code_to_label,
@@ -1832,8 +1908,14 @@ def adapt(config: dict) -> Path:
             codebook_drift = _tensor_drift_stats(v3.model.vq.codebook, initial_codebook)
             plus_drift_stats = _parameter_drift_stats(addition_model, initial_plus_params)
             plus_drift = _max_state_drift(addition_model, initial_plus)
+            optimizer_lrs = {group["name"]: group["lr"] for group in optimizer.param_groups}
             row = {
                 "step": step,
+                "optim_encoder_lr": optimizer_lrs.get("v3"),
+                "optim_decoder_lr": (
+                    optimizer_lrs.get("decoder", optimizer_lrs.get("v3"))
+                    if any(p.requires_grad for p in v3.model.decoder.parameters()) else None
+                ),
                 "optim_loss": total_loss_value,
                 "optim_weighted_source_v3_loss": weighted_source_loss_value,
                 **ood_metric_values,
@@ -1863,6 +1945,8 @@ def adapt(config: dict) -> Path:
                 "val_target_vq_ce_loss": val_objective_metrics[
                     "target_vq_ce_loss"
                 ],
+                "val_pred_commit_loss": val_objective_metrics["pred_commit_loss"],
+                "val_weighted_pred_commit_loss": val_objective_metrics["weighted_pred_commit_loss"],
                 "val_ood_self_recon_loss": val_objective_metrics[
                     "ood_self_recon_loss"
                 ],
@@ -1936,9 +2020,9 @@ def adapt(config: dict) -> Path:
                 ],
                 **_flatten_content("val", val_recognition),
             }
-            if source_replay_enabled:
+            if source_eval_enabled:
                 source_val_losses = evaluate_v3_page_loss(
-                    v3, v3_loss_fn, source_val_loader
+                    v3, source_v3_loss_fn, source_val_loader
                 )
                 source_val_recognition = evaluate_content_recognition(
                     v3,
@@ -2036,6 +2120,7 @@ def adapt(config: dict) -> Path:
         l1_weight=float(config["plus_l1_loss_weight"]),
         prediction_loss_mode=prediction_loss_mode,
         target_vq_ce_weight=target_vq_ce_weight,
+        pred_commit_weight=pred_commit_weight,
         current_code_to_label=current_source_code_to_label,
         label_to_majority_code=current_source_label_to_code,
         fixed_code_to_label=fixed_source_code_to_label,
@@ -2057,7 +2142,7 @@ def adapt(config: dict) -> Path:
         "ood_val_objective": final_ood_val_objective,
         "source_mapping_majority_agreement": final_source_mapping_agreement,
     }
-    if source_replay_enabled:
+    if source_eval_enabled:
         final["source_val"] = evaluate_content_recognition(
             v3,
             config["source_replay_val_dir"],
@@ -2066,7 +2151,7 @@ def adapt(config: dict) -> Path:
             **recognition_kwargs,
         )
         final["source_val_v3_loss"] = evaluate_v3_page_loss(
-            v3, v3_loss_fn, source_val_loader
+            v3, source_v3_loss_fn, source_val_loader
         )
         final["source_assignment_agreement"] = assignment_agreement(
             source_reference_indices,
@@ -2169,6 +2254,7 @@ def adapt(config: dict) -> Path:
             l1_weight=float(config["plus_l1_loss_weight"]),
             prediction_loss_mode=prediction_loss_mode,
             target_vq_ce_weight=target_vq_ce_weight,
+            pred_commit_weight=pred_commit_weight,
             current_code_to_label=current_source_code_to_label,
             label_to_majority_code=current_source_label_to_code,
             fixed_code_to_label=fixed_source_code_to_label,
@@ -2200,7 +2286,7 @@ def adapt(config: dict) -> Path:
         ),
         "plus_max_abs_drift": _max_state_drift(addition_model, initial_plus),
     }
-    if source_replay_enabled:
+    if source_eval_enabled:
         best_source_val = evaluate_content_recognition(
             v3,
             config["source_replay_val_dir"],
@@ -2210,7 +2296,7 @@ def adapt(config: dict) -> Path:
         )
         best_evaluation["source_val"] = _compact_content_evaluation(best_source_val)
         best_evaluation["source_val_v3_loss"] = evaluate_v3_page_loss(
-            v3, v3_loss_fn, source_val_loader
+            v3, source_v3_loss_fn, source_val_loader
         )
         best_evaluation["source_assignment_agreement"] = assignment_agreement(
             source_reference_indices,
@@ -2261,12 +2347,14 @@ def main() -> None:
     parser.add_argument("--target_grad_start_step", type=int, default=None)
     parser.add_argument("--target_grad_warmup_steps", type=int, default=None)
     parser.add_argument("--target_vq_ce_loss_weight", type=float, default=None)
+    parser.add_argument("--pred_commit_loss_weight", type=float, default=None)
     parser.add_argument("--source_v3_loss_weight", type=float, default=None)
     parser.add_argument("--ood_self_recon_loss_weight", type=float, default=None)
     parser.add_argument("--predicted_image_recon_loss_weight", type=float, default=None)
     parser.add_argument("--triplet_self_recon_loss_weight", type=float, default=None)
     parser.add_argument("--triplet_v3_structure_loss_weight", type=float, default=None)
     parser.add_argument("--v3_adaptation_scope", choices=sorted(V3_ADAPTATION_SCOPES), default=None)
+    parser.add_argument("--decoder_adaptation_learning_rate", type=float, default=None)
     parser.add_argument("--resume_checkpoint", default=None)
     parser.add_argument("--no_resume_optimizer", action="store_true")
     parser.add_argument("--disable_teacher_gate", action="store_true")
@@ -2294,12 +2382,14 @@ def main() -> None:
         "target_grad_start_step",
         "target_grad_warmup_steps",
         "target_vq_ce_loss_weight",
+        "pred_commit_loss_weight",
         "source_v3_loss_weight",
         "ood_self_recon_loss_weight",
         "predicted_image_recon_loss_weight",
         "triplet_self_recon_loss_weight",
         "triplet_v3_structure_loss_weight",
         "v3_adaptation_scope",
+        "decoder_adaptation_learning_rate",
         "resume_checkpoint",
     ):
         value = getattr(args, key)

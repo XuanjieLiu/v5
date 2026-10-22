@@ -1,0 +1,82 @@
+run_name: hex_rank2_codeRecon_adapt_v3w30_addw001_tgw1_recon3_declr1e5_s0_20k
+output_root: runs
+device: cuda
+seed: 0
+adaptation_mode: bifoa
+adaptation_prediction_loss: embedding_distance
+
+v3_root: ../variance-versus-invariance
+v3_config: ../variance-versus-invariance/logs/20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/config.yaml
+v3_checkpoint: ../variance-versus-invariance/logs/20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt
+source_plus_checkpoint: runs/20261008-2208__hex_k16_mean_rank2_codeRecon_h2048x3_bs64_s0_20k/best_1.pt
+content_dim: 512
+
+content_symbols: "0123456789abcdef"
+number_min: 0
+number_max: 15
+v3_n_fragments: 16
+source_mapping_dir: ../data/HexDigitsV2/train
+seen_test_dir: ../data/HexDigitsV2/test
+source_replay_enabled: true
+source_replay_train_dir: ../data/HexDigitsV2/train
+source_replay_val_dir: ../data/HexDigitsV2/val
+source_replay_batch_size: 32
+source_replay_eval_batch_size: 8
+source_replay_val_max_pages: 128
+source_v3_loss_weight: 30.0
+
+ood_adapt_dir: ../data/HexDigitsV2OODColors/adapt
+ood_val_dir: ../data/HexDigitsV2OODColors/val
+ood_test_dir: ../data/HexDigitsV2OODColors/test
+fragment_len: 32
+mapping_max_pages: 512
+mapping_batch_size: 128
+val_max_pages: 128
+ood_test_max_pages: 0
+seen_test_max_pages: 0
+
+batch_size: 8
+eval_batch_size: 8
+eval_page_batch_size: 8
+num_workers: 4
+pin_memory: true
+dataloader_prefetch_factor: 2
+addition_triplets_per_page: 8
+max_steps: 20000
+eval_interval: 500
+adaptation_visual_enabled: true
+adaptation_visual_interval: 2000
+adaptation_visual_num_addition_examples: 8
+adaptation_visual_max_styles: 8
+adaptation_visual_sample_seed: 20260924
+adaptation_visual_foreground_metrics: true
+
+v3_adaptation_scope: full_v3
+v3_adaptation_learning_rate: 0.000003
+decoder_adaptation_learning_rate: 0.00001
+v3_adaptation_weight_decay: 0.0
+encoder_learning_rate: 0.000003
+encoder_weight_decay: 0.0
+train_plus_during_adaptation: false
+plus_adaptation_learning_rate: 0.00001
+plus_adaptation_weight_decay: 0.0
+source_update_codebook: false
+ood_update_codebook: false
+
+plus_loss_weight: 0.01
+plus_l1_loss_weight: 0.0
+target_grad_weight: 1.0
+target_grad_start_step: 0
+target_grad_warmup_steps: 0
+target_vq_ce_loss_weight: 0.0
+pred_commit_loss_weight: 0.001
+
+ood_self_recon_loss_weight: 0.0
+predicted_image_recon_loss_weight: 0.0
+triplet_self_recon_loss_weight: 3.0
+triplet_v3_structure_loss_weight: 0.0
+
+enforce_teacher_gate: true
+teacher_number_accuracy_min: 0.99
+teacher_code_accuracy_min: 0.99
+enforce_baseline_gate: false

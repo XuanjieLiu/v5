@@ -507,3 +507,45 @@ python scripts/collect_run_manifest.py
 python scripts/clean_runs.py
 python scripts/clean_runs.py --apply
 ```
+## V3-only OOD Fine-tuning (2026-10-20)
+
+These arithmetic-free baselines use an independent entry point:
+
+```bash
+python -m src.finetune_v3 \
+  --config configs/hex_rank2_v3only_ood_mean_10k.yaml \
+  --run_name YYYYMMDD-HHMM__hex_rank2_v3only_ood_mean_s0_10k
+```
+
+Run Python only inside a SLURM allocation. For unattended jobs, submit the
+repository wrapper using `sbatch --chdir=/home/xuanjie.liu/Projects/v5 --wrap=...`
+with the usual `ws-ia` GPU/CPU/memory limits:
+`bash scripts/run_finetune_v3_slurm.sh CONFIG RUN_NAME`.
+Use `hex_rank2_v3only_ood_fragment_10k.yaml` for non-averaged style.
+The configs differ only in name and decoder style aggregation.
+
+Defaults: 10k steps, eval250, visual1000, plus baseline/best/final bundles.
+Source pages provide eval diagnostics only. Checkpoints include V3 and optimizer
+but no plus-net. Inspect `pipeline.md`, `v3_effective_config.yaml`,
+`vis/adaptation_curves.png`, `vis/loss_curves.png`, source/OOD reconstruction
+and code-match images, foreground-color curves and per-style recognition.
+This entry point starts fresh and refuses an existing metrics file; do not pass
+these checkpoints to the teacher-requiring `evaluate_agusa_checkpoint.py`.
+The final summary and `best_1_evaluation.json` already include isolated test
+evaluation. See [config reference](CONFIG_REFERENCE.md#v3-only-ood-fine-tuning)
+and [pipeline guide](PIPELINES.md#v3-only-ood-fine-tuning).
+
+For image-budget-matched same-style triplet fine-tuning, use
+`configs/hex_rank2_v3only_ood_triplet_structure1_10k.yaml` or
+`configs/hex_rank2_v3only_ood_triplet_structure0_10k.yaml` with the same wrapper.
+Both use170 triplets/510 images per step with no tail, fragment style, and fresh
+RANK2 epoch59 initialization. Only the structure weight differs (1 versus0);
+neither arm performs arithmetic. `validation_triplets.json` records the fixed
+loss-validation inputs. Recognition and visualization retain balanced full pages.
+
+For independent colors/pages within each triplet, use
+`configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml` with that wrapper.
+It reuses the existing eight OOD colors, sampling a/b/c independently; no data
+files need regeneration. The only config changes versus same-style structure0
+are input mode and run name. Structure must stay0 and decoder style must remain
+fragment. Each validation triple records three image paths/crop positions.

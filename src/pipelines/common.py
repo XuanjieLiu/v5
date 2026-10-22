@@ -26,9 +26,15 @@ def forward_v3_page(
     freeze_codebook: bool,
 ) -> V3PageForward:
     """Run `[B,26,C,H,W] -> V3 -> full native V3 loss`."""
-    reconstructed, raw_content, content_vq, indices, commitment, style = v3.model(
-        images, freeze_codebook=freeze_codebook
-    )
+    loss_kwargs = {}
+    if getattr(v3_loss_fn, "rank_enabled", False):
+        *outputs, native_vq = v3.model(
+            images, freeze_codebook=freeze_codebook, return_native=True
+        )
+        loss_kwargs["native_vq"] = native_vq
+    else:
+        outputs = v3.model(images, freeze_codebook=freeze_codebook)
+    reconstructed, raw_content, content_vq, indices, commitment, style = outputs
     losses = v3_loss_fn.compute_loss(
         reconstructed,
         raw_content,
@@ -36,6 +42,7 @@ def forward_v3_page(
         commitment,
         style,
         images,
+        **loss_kwargs,
     )
     return V3PageForward(
         reconstructed=reconstructed,
@@ -75,6 +82,7 @@ def sample_page_addition_positions(
     content_labels: torch.Tensor,
     triplets: torch.Tensor,
     triplets_per_page: int,
+    generator: torch.Generator | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Sample arithmetic triples and locate each label within its source page."""
     batch_size = int(content_labels.size(0))
@@ -84,6 +92,7 @@ def sample_page_addition_positions(
         high=int(triplets.size(0)),
         size=(batch_size, sample_count),
         device=content_labels.device,
+        generator=generator,
     )
     sampled_triplets = triplets[sampled]
     matches = content_labels[:, None, None, :] == sampled_triplets[:, :, :, None]

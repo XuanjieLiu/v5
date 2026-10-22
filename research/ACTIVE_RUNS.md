@@ -2,18 +2,46 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-10-02.
+Updated 2026-10-22.
 
-| Run ID | Job | Run name | Direction | Purpose |
-|---|---:|---|---|---|
-| HEX-PROJ64-REPO | 215217 | `20261002-1635__hex_k16_repo_projCodeRecon_d8_h512x2_bs64_drop_last_s0_20k` | RQ2 | Fresh 20k: fixed 64-example batches, discard shuffled tails, frozen REPO V3/S, d8/512x2 |
-| HEX-PROJ64-MEAN | 215218 | `20261002-1635__hex_k16_repo_mean_projCodeRecon_d8_h512x2_bs64_drop_last_s0_20k` | RQ2 | Matched REPO-MEAN batch64/drop-last repeat; unchanged codeRecon objective |
+| Run | Job | Config | Purpose / budget |
+|---|---|---|---|
 
-Both jobs were submitted with `afterok:215215` (GPU smoke), each on `ws-ia`,
-1 RTX 5000 Ada GPU, 4 CPUs, 32GB RAM, 24h limit. Logs: each run's `train.log`
-and sibling `<run_name>.slurm.log`. Configuration names end in
-`projCodeRecon_d8_h512x2_20k_bs64_drop_last.yaml`. See
-[RQ2 protocol](directions/RQ2_ADDITION_OPERATOR.md#fixed-64-batch-follow-up-2026-10-02).
+No active formal runs. Job241768 completed10k and is accepted in
+[H16](directions/RQ4_AGUSA.md#h16-acceptance-2026-10-22) and Archive.
+BN/LR causal controls are proposed only; no new training job was submitted.
+
+## Previous Acceptance Notes
+
+[H15 acceptance](directions/RQ4_AGUSA.md#h15-acceptance-2026-10-21): jobs241186/241187
+completed10k and moved to Archive. Structure1 collapses to3 active codes and
+OOD `.1875`; structure0 reaches final OOD1.0/seen `.993769`, but still forgets
+source colors. This is a specific triplet/weight result, not a universal V3 claim.
+
+[H14 acceptance](directions/RQ4_AGUSA.md#h14-acceptance-2026-10-21): V3-only mean/fragment
+selected OOD recognition reaches `.998840/.999756`, but source color rendering
+degrades. The read-only GPU audit distinguishes partial style overlap, decoder
+readout changes and BN drift; see the [diagnostic report](../experiment_records/posthoc/20261021_v3only_color_retention/README.md).
+
+Job236469 is accepted20k in the [recipe comparison](directions/RQ4_AGUSA.md#why-fine-tuning-beats-the-earlier-recipe-2026-10-22).
+No-replay best/final OOD is `.875244/.196442`; exact unchanged BN buffers verify
+that removing replay did not enable OOD normalization. This is not a matched
+arithmetic-removal control, and does not show replay has no negative effect.
+
+Jobs `232377/232378` completed 20k and moved to [Archive](ARCHIVE.md). See
+[H12 acceptance](directions/RQ4_AGUSA.md#h12-acceptance-2026-10-18): recon3 improves
+average rendering but loses recognition; faster decoding worsens late retention.
+
+Jobs `224225/224226` completed 10000 steps and were
+accepted into [Archive](ARCHIVE.md) on 2026-10-17. Both regress after their
+label-free selected checkpoint; no unchanged 20k continuation was submitted.
+
+See [RQ4 acceptance](directions/RQ4_AGUSA.md#h11-acceptance-2026-10-17) for the
+reconstruction-versus-recognition tradeoff and next diagnostic decisions.
+Jobs `223337/223338` completed20k and moved to Archive: both selected teachers
+reach number/exact-code/LMCA 1.0; RANK4 latest regresses to .654412.
+Jobs `215217/215218` completed20k and moved to Archive; batch64 projCodeRecon
+selected/final accuracy is `.669118/.404412` for REPO/MEAN, respectively.
 
 Jobs `214998/214999` completed 20k and are archived; the checkpoint
 audit/cached-image overfit probes are engineering diagnostics, not additional
