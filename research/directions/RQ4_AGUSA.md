@@ -1155,3 +1155,858 @@ The result supports direct reuse of the source arithmetic operator after this
 reconstruction-only perceptual adaptation. It does not establish an arithmetic
 adaptation benefit, unseen-pair generalization, or perfection on every possible
 OOD image combination. Source-color forgetting remains a separate limitation.
+
+### H17: Sixteen Examples Per Color/Symbol (2026-10-23)
+
+Question: how much of H16's OOD perceptual adaptation survives when its training
+pool is reduced16-fold? This is a data-budget comparison at a fixed optimizer
+budget, not a compute-budget reduction or a new arithmetic objective.
+
+Config: [random triplets,16 pages/style](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_16ppstyle_10k.yaml).
+Formal run: `20261023-1040__hex_rank2_v3only_ood_randomtriplet_struct0_16ppstyle_bs170_s0_10k`,
+SLURM243895 on ws-ia, one RTX5000 Ada,32GB/4CPU/24h. CUDA smoke243890 passed
+10 steps: encoder/decoder gradients nonzero, VQ exactly frozen,510 images/step,
+all128 color/symbol cells contain16 eligible images. Smoke is engineering only.
+Control: H16, `20261021-1730__hex_rank2_v3only_ood_randomtriplet_struct0_bs170_s0_10k`.
+Both start fresh from RANK2 epoch59, not from H16's adapted best. New pool:
+16 deterministic adapt pages per OOD color, seed0,128 pages/2048 fragments.
+Each page contains all16 symbols once, so every color/symbol has exactly16
+images, versus256 in H16. Original files are neither deleted nor regenerated.
+
+Keep independent color/page draws, batch170/510 images,10k steps, LR1e-4,
+AdamW decay.01, reconstruction1/native commitment.1, structure0, train-mode
+BN, exact frozen VQ and no teacher/replay/rank penalty. The original2048-draw
+traversal length is retained, yielding12 complete batches; eligible images
+come ONLY from the128 selected pages. `training_data_manifest.json` records
+the subset and data provenance. Validation/test/source mapping pools and
+deterministic validation samples are unchanged; best selection remains the
+label-free active validation objective.
+
+Acceptance: compare both selected best and final against H16 using complete
+OOD test recognition, source content health, active codes/MLCCR, and OOD/source
+foreground reconstruction diagnostics. Report the recognition/reconstruction
+gap and time-to-adapt; do not select the best checkpoint by test recognition.
+Retain baseline, every1000-step and best/final visual bundles; eval every250.
+No automatic extension or subset reselection based on test results. If this
+seed works well, further data-budget/seed tests remain separate experiments.
+
+### H17 Acceptance (2026-10-24)
+
+Job243895 completed all10k steps. `best_1.pt` and `latest.pt` both correspond
+to10000; selection uses the minimum label-free validation objective `.006168`,
+not recognition. Read-only SLURM245920 passed the
+[saved-artifact audit](../../scripts/audit_finetune_data_budget.py), with
+[machine-readable evidence](../../experiment_records/posthoc/20261024_finetune_data_budget/audit.json)
+and [comparison table](../../experiment_records/posthoc/20261024_finetune_data_budget/comparison.csv).
+No model inference, BN recalibration or training was performed during this audit.
+
+**Evaluation really is matched, not only its directory names.** All recorded
+initial/best/final OOD-test and source-test ordered page lists are identical
+across H16/H17. OOD test has2048 pages/32768 fragments,256 images per color/symbol;
+source test has10000 pages/160000 fragments. Recognition validation uses the
+same128 OOD pages/2048 fragments. Deterministic validation-triplet manifests and
+effective V3 configs have identical SHA256 hashes, and entire baseline payloads
+match. The16-image restriction applies only to the128 selected training pages.
+All128 color/symbol cells have16 images; complete adapt/val/test filename sets
+are disjoint. The original source checkpoint hash is also identical.
+
+| Measure | H16:256 images/color/symbol | H17:16 images/color/symbol |
+|---|---:|---:|
+| Eligible training images |32768|2048|
+| Label-free selected step |9750|10000|
+| Selected OOD-test recognition |.999878 (4 errors)|.999603 (13 errors)|
+| Final OOD-test recognition |.999969 (1 error)|.999603 (13 errors)|
+| Selected seen-test recognition |.987294|.988494|
+| Final seen-test recognition |.992294|.988494|
+| Selected full-page OOD-val recon MSE |.006057|.006414|
+| Final full-page OOD-val recon MSE |.006018|.006414|
+| Selected source-val recon MSE |.120741|.134545|
+| Final source-val recon MSE |.121268|.134545|
+| Selected eight-page OOD visual foreground chroma RMSE |.034227|.034198|
+
+H17 improves OOD test from initial `.850647` by14.8956 percentage points, while
+remaining .0275 points below H16's selected result and .0366 below its final.
+All13 H17 errors are pink: nine `5 -> a`, two `1 -> f`, two `f -> 1`; the other
+seven colors are perfect on this test. Current/fixed recognition and Hungarian
+oracle accuracy coincide. All16 codes remain active, MLCCR16=1, OOD-test usage
+perplexity15.99998; best/final full VQ state is tensor-identical to initialization.
+All42 metric rows are present (0,1,250,...,10000), losses finite,510 images/update,
+weighted components sum to the optimizer objective, and structure weights stay0.
+
+Some early validation points favor H17 (at250: `.998535` versus `.996094`), but
+not consistently: first validation1.0 is4250 versus1500 in H16. Both stay1.0
+from4250 onward on the2048-fragment recognition validation pool. That rounded,
+saturated curve cannot distinguish the remaining full-test errors. OOD recon
+grids are visually similar; a negligible chroma advantage on eight displayed
+pages is not evidence for better overall reconstruction. Full-page OOD-val MSE
+is5.9% higher at selection (6.6% at final); source color forgetting is slightly
+worse, with source-val MSE `.051199 -> .134545` and visual chroma `.125957 -> .222076`.
+
+Conclusion: **16 examples/color/symbol already preserve near-ceiling adaptation
+at seed0; smaller data is not shown to be better.** Training compute is unchanged:
+510 image slots x10k =5.1M presentations in both arms. The smaller pool sees about
+16x more reuse per eligible image on average; random triplet recombinations do
+not create new independent images. A plausible explanation is that the source
+already recognizes85% of these glyphs, and this synthetic shift has only eight
+new colors with unchanged character/font structure. This is an interpretation,
+not a causal test of why16 examples suffice. One subset/training seed does not
+establish a general sample-complexity threshold, nor eliminate old-color forgetting.
+If continuing, register lower budgets (e.g.1/4 images per cell) or new subset
+seeds, keeping evaluation fixed; do not extend this saturated10k run unchanged.
+
+### H18: Four Examples Per Color/Symbol (2026-10-24)
+
+User-requested next data-budget test, matched to H17/H16. Hypothesis: OOD
+reconstruction-only fine-tuning may still preserve strong recognition with just
+4 images per color/symbol, or reveal a sample-limited regime hidden at16.
+Config: [4 pages/style](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_4ppstyle_10k.yaml).
+The seed0 subset contains32 pages/512 HEX fragments and is nested in H17's128
+pages. Initial V3 remains the original RANK2 epoch59, not an adapted checkpoint.
+
+Only the training pool limit changes. Keep random independent image styles,
+170 triplets/510 image slots per update,10k steps, LR1e-4/AdamW decay.01,
+fragment-style decoding, recon1 + native image commitment.1, train-mode BN and
+exact frozen VQ. No arithmetic, replay, structure or rank penalty. Retain the
+2048-draw traversal and drop_last, so reducing the pool does not reduce batch
+size or total optimizer budget. Validation/test and deterministic validation
+triplets are unchanged; eval250, visuals1000 plus baseline/best/final.
+
+Choose best by label-free validation objective. At completion compare best and
+final full OOD-test recognition, source recognition/assignment, active codes,
+MLCCR and OOD/source reconstruction/color errors with H17 and H16. Report
+absolute error counts and per-style failures, not just rounded near-ceiling
+curves. A practical retention target is OOD >=99% with all16 codes/MLCCR16=1,
+but source forgetting remains separately evaluated. No test-based subset
+reselection, new checkpoint criterion, automatic extension, or arithmetic
+benefit claim. One seed cannot establish a general minimum data requirement.
+
+Submitted run `20261024-2023__hex_rank2_v3only_ood_randomtriplet_struct0_4ppstyle_bs170_s0_10k`,
+SLURM246395, ws-ia RTX5000 Ada x1,32GB/4CPU/24h. Training log is
+`runs/<run_name>/train.log`. CUDA smoke246393 passed10 steps and16 focused unit
+tests; all32 eligible pages are confirmed members of H17's128-page manifest.
+Full170-triplet batches, nonzero encoder/decoder gradients, BN updates, finite
+objective/components and tensor-identical VQ states passed. Smoke is engineering
+evidence only, not an additional formal result.
+
+### H18 Acceptance (2026-10-24)
+
+Job246395 completed10k. The loss-selected checkpoint is7500, not the most
+accurate test checkpoint. Best/final full OOD-test recognition is
+`.995270/.998260` (155/57 errors out of32768); seen-test `.982194/.989763`.
+Initial OOD is `.850647`. Both checkpoints retain16 active codes, MLCCR16=1
+and exactly unchanged VQ state. Current source, fixed source and OOD Hungarian
+recognition agree; source majority atom identities are unchanged.
+
+The [matched artifact audit](../../experiment_records/posthoc/20261024_finetune_4ppstyle_acceptance/audit.json)
+confirms identical baseline, evaluation page lists and validation triplets across
+256/16/4-image budgets, nested training pools,42 metric rows, finite components,
+correct weighted sums and510 image slots/update. At selection,4 images/cell is
+.4333 percentage points below16 images/cell; final is .1343 points lower.
+The selected OOD full-page validation recon MSE rises from H17 `.006414` to
+`.010069` (final `.009974`); eight-page visual chroma RMSE rises from `.034198`
+to `.043756` (final `.043271`). Source reconstruction remains poor: selected/
+final MSE `.137819/.134841` versus initial `.051199`. Near-ceiling recognition
+therefore hides measurable sample-budget sensitivity, not literally identical
+performance. Final errors are53 pink plus4 cyan; the other six colors are perfect.
+
+User-requested implementation audit: read-only GPU job246463 reruns initial,
+best and final on all32768 OOD test fragments. Exact correct counts, confusion,
+per-page records and validation objectives reproduce. See the
+[integrity results](../../experiment_records/posthoc/20261024_finetune_eval_integrity/audit.json)
+and [reproducible auditor](../../scripts/audit_finetune_eval_integrity.py).
+Encoder/VQ/decoder hooks verify all evaluation forwards run under no_grad and
+eval mode, including source mapping, recognition, loss, assignment and visuals.
+The surrounding audit leaves global gradients enabled and model parameters
+trainable, so it does not hide a missing evaluation guard. All parameters,
+buffers (including BN/VQ), and a sentinel preexisting gradient are bitwise
+unchanged; backward and optimizer-step calls are forbidden during evaluation.
+Manual counts from captured VQ indices and filename labels reproduce metrics.
+Rotating the source mapping yields0 accuracy; constant images yield1/16.
+Recognition does not substitute the locally fitted OOD oracle mapping.
+
+The actual training loader only draws from the32 declared pages. Decoded RGB
+hashes show512 unique selected fragments and zero selected-page/fragment
+overlap with complete val/test; val/test also have no exact pixel overlap.
+This rules out exact copying, not template similarity: synthetic glyphs share
+a font by design.18 focused tests now include eval no-grad/BN invariance and
+the distinction between supplied-map recognition and local Hungarian oracle.
+No training algorithm or evaluation metric fix was needed. The auditor uses
+the original setup_seed/CuDNN settings for numerical loss reproducibility.
+
+The task is known-character adaptation, not learning new character categories.
+The generator shares one font and fixed nominal glyph size with source, with
+small jitter/translation, noise and blur; target splits reuse the same eight
+new colors. Every one of the128 color/character combinations is represented in
+the training subset. Also,512 eligible images receive5.1M image presentations
+over10k updates, about9961 average repetitions/image. These properties make
+high accuracy plausible, but are not a measured causal decomposition of the
+gain. Current-domain test correctness is not evidence of generalization to
+unseen character classes, fonts or colors beyond this target palette.
+
+### H19: One Example Per Color/Symbol (2026-10-24)
+
+User-requested conditional next experiment: launch only after the H18 code/data
+integrity audit finds no validity issue. Config:
+[one page/style](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_1ppstyle_10k.yaml).
+Use a nested seed0 subset of H18:8 pages,128 distinct fragments, exactly1 per
+color/symbol. Start fresh from original RANK2 epoch59. All other settings match
+H18: random independent styles, fragment decoding, recon1+native commitment.1,
+structure/replay/arithmetic/rank off, frozen VQ, train-mode BN, LR1e-4,
+batch170/drop-last,10k steps, eval250/visual1000 and unchanged validation/test.
+
+Question: does reducing coverage to one image per style/character expose a
+sample-limited regime? Compare selected/final full-test recognition, actual
+error counts, source health, code usage and reconstruction with H16-H18.
+Select best by the same label-free validation objective; no test-based subset
+reselection or early stopping. No automatic extension. Original H18 practical
+retention target (OOD >=99%,16 codes/MLCCR16=1) remains diagnostic.
+
+Terminology: call this **one-example-per-style/class unsupervised adaptation**,
+not an unqualified16-way1-shot novel-class classification result. All16 classes
+were pretrained; across eight colors there are still eight target images per
+class, and extra unlabeled validation images select the checkpoint. Classical
+[Matching Networks](https://arxiv.org/abs/1606.04080) instead evaluates learning
+new classes from a small labeled support set. Repeating a fixed sample in SGD
+does not increase its distinct-image count, but128 training images plus5.1M
+presentations is not "128 images seen once". Preserve this qualification in
+future reporting even if H19 succeeds.
+
+Launched `20261024-2136__hex_rank2_v3only_ood_randomtriplet_struct0_1ppstyle_bs170_s0_10k`,
+SLURM246467, ws-ia RTX5000 Ada x1,32GB/4CPU/24h. Audit and10-step CUDA smoke246463
+passed before submission;18 unit tests passed in a separate CPU allocation.
+The smoke verifies8 selected pages/128 images,1 image in every color/symbol
+cell, full170-triplet batches and exactly frozen VQ; its page list is a subset
+of H18's. Smoke metrics are not scientific results.
+
+### H19 Acceptance (2026-10-24)
+
+Job246467 completed10000 steps. The label-free validation objective selects
+`best_1.pt` at step500; `latest.pt` is step10000. This is the earliest selected
+checkpoint in the matched data-budget series, not the maximum-recognition
+checkpoint. All four runs start from the same initial OOD-test recognition
+`.850647` (27874/32768).
+
+| Images per color/symbol | Eligible images | Selected step | Selected OOD-test | Final OOD-test | Selected seen-test | Final seen-test |
+|---|---|---|---|---|---|---|
+|256 (H16)|32768|9750|.999878 (4 errors)|.999969 (1 error)|.987294|.992294|
+|16 (H17)|2048|10000|.999603 (13 errors)|.999603 (13 errors)|.988494|.988494|
+|4 (H18)|512|7500|.995270 (155 errors)|.998260 (57 errors)|.982194|.989763|
+|1 (H19)|128|500|.971588 (931 errors)|.979340 (677 errors)|.986969|.972375|
+
+SLURM read-only artifact audit246532 verifies identical ordered test/validation
+page lists, validation triplets, source checkpoint and effective V3 config;
+balanced nested training subsets; disjoint split filenames; finite losses and
+the expected42 metric rows. Both saved checkpoints retain all VQ state tensors
+exactly. The complete OOD test remains2048 pages/32768 fragments,256 per
+color/symbol, and seen test remains10000 pages/160000 fragments. Current,
+initial-fixed and Hungarian recognition agree for H19; source majority atom
+identities remain unchanged. This audit reads saved artifacts, not a new GPU
+forward; the prior H18 runtime no-grad/BN/state audit remains separate.
+Evidence: [artifact audit](../../experiment_records/posthoc/20261024_finetune_1ppstyle_acceptance/audit.json)
+and [comparison CSV](../../experiment_records/posthoc/20261024_finetune_1ppstyle_acceptance/comparison.csv).
+
+**Interpretation.** One image/cell still improves final OOD by12.87 percentage
+points over zero-shot, but loses1.89 points versus four images/cell (selected:
+2.37 points lower). It misses the registered practical99% OOD target without
+collapsing:16 active codes, MLCCR16=1, final OOD perplexity15.99 and zero VQ
+drift. This is the first clear sample-limited regime in this nested seed0
+series, not evidence that smaller data improves adaptation.
+
+Errors are strongly style-specific. Final pink accuracy is3464/4096=.845703;
+its632 errors account for93.35% of all677 errors. The other seven colors
+jointly reach28627/28672=.998431. Cyan has39 errors, gold5, peru1, and the
+remaining four colors none. The largest overall confusion pairs are4->2
+(192),5->a (140),3->5 (114),a->6 (71),9->4 (57); these counts aggregate styles,
+not a measured style-by-pair decomposition.
+
+There is reconstruction overfitting, but recognition and reconstruction do
+not move identically. From selected500 to final10000, train objective falls
+`.010523 -> .001725`, while validation objective rises `.015227 -> .022565`.
+Full-page OOD-val recon MSE rises `.015636 -> .021221` (four-image control:
+`.010069 -> .009974`). Source-test recognition falls `.986969 -> .972375`,
+and source-val recon MSE rises `.109973 -> .133132`; old-color forgetting is
+still present. Meanwhile OOD recognition improves `.971588 -> .979340`.
+Do not redefine best by test accuracy or describe every metric as degrading.
+The fixed eight-page visual sample also has slightly better foreground color
+error at final, despite worse full-page MSE.
+
+Decision: accept as a healthy but below-target one-example-per-style/class
+adaptation result. No unchanged extension or new job is submitted. A useful
+next experiment would replicate training-subset seeds and/or compare matched
+arithmetic on/off in the1- or4-image regime, retaining the successful BN/LR
+recipe, source-health monitoring and label-free checkpoint selection. That
+is a proposal, not evidence of an arithmetic benefit; a single nested subset
+does not establish the average data-scaling curve.
+
+### H20: One-Image Subset Seed Control (2026-10-25)
+
+User requests another seed after H19's pink-specific failure. Hypothesis:
+the selected one-page-per-color training subset contributes to that failure,
+rather than pink necessarily being intrinsically difficult. Use
+[subset1 config](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_1ppstyle_subset1_10k.yaml).
+Only change `finetune_subset_seed: 0 -> 1` and the run name. Keep training
+`seed: 0`, validation-triplet seed7701, all validation/test pools, the original
+RANK2 epoch59 initialization, LR1e-4, batch170,10k steps and all losses fixed.
+No arithmetic, replay or structure; frozen VQ, trainable encoder/decoder/BN.
+This isolates training-subset selection, not optimization-seed sensitivity.
+Selection remains one page per color/128 total images without resampling based
+on any validation/test result. All eight colors are resampled, not pink alone.
+
+At acceptance compare both label-free-selected best and final with H19:
+overall OOD `.971588/.979340`, pink `.810547/.845703`, seen `.986969/.972375`,
+reconstruction losses, code usage/MLCCR and source-color retention. Inspect
+per-style error counts, not only overall accuracy. The practical99% OOD target
+and16 active codes/MLCCR16=1 remain diagnostics; checkpoint selection uses
+only the same label-free validation objective. A large seed difference would
+support sample sensitivity but two subsets would not estimate its variance
+reliably or prove that a particular pink image is the sole cause. No automatic
+extension, seed search or test-based run selection.
+
+Launched `20261025-1000__hex_rank2_v3only_ood_randomtriplet_struct0_1ppstyle_sub1_bs170_s0_10k`,
+SLURM246905, ws-ia RTX5000 Ada x1,32GB/4CPU/24h. Preflight246904 confirms
+only subset seed/run name differ, all eight selected pages change,128 balanced
+images remain, and no selected filename overlaps validation/test. Pink changes
+from `8f0d6b92e14c375a_pink.png` to `b4f03927d1ae5c68_pink.png`.
+The18 focused tests pass inside that CPU allocation. No training-code changes
+were needed; this is a config-only resampling control using the previously
+CUDA-validated one-image pipeline.
+
+### H20 Acceptance (2026-10-25)
+
+Job246905 completed10000 steps, including full best/final test evaluation and
+visuals. Both subset seeds select `best_1.pt` at step500 by the label-free
+validation objective, not recognition. Training seed stays0; all eight
+training pages change with subset seed1. This is a subset-selection control,
+not a replication across optimization seeds.
+
+| Subset seed/state | Step | OOD-test current | Pink current | Seen-test current | OOD errors |
+|---|---|---|---|---|---|
+|0 best|500|.971588|.810547|.986969|931|
+|1 best|500|.990814|.948730|.937238|301|
+|0 final|10000|.979340|.845703|.972375|677|
+|1 final|10000|.950165|.929932|.927256|1633|
+
+SLURM artifact audit246929 checks the same source checkpoint, baseline,
+ordered validation/test page lists and validation triplets;128 balanced
+training images per run;42 expected metric rows; finite losses/weighted sums;
+510 images per update; correctly selected best; and all four VQ tensors
+exactly equal to the initial checkpoint at best/final. Full OOD test remains
+32768 images/256 per color-symbol, seen test160000 images. This is read-only
+saved-artifact verification, not another training or inference experiment.
+Evidence: [audit](../../experiment_records/posthoc/20261025_finetune_subset_seed_acceptance/audit.json),
+[comparison](../../experiment_records/posthoc/20261025_finetune_subset_seed_acceptance/comparison.csv),
+[per-style counts](../../experiment_records/posthoc/20261025_finetune_subset_seed_acceptance/per_style.csv).
+Reusable audit: `scripts/audit_finetune_subset_seeds.py`, SLURM-only.
+
+**Subset sensitivity is supported, overall superiority is not.** At selection,
+seed1 improves OOD by1.92 points and pink by13.82 points versus seed0, clearing
+the practical99% OOD target. But seen recognition is4.97 points worse already
+at step500. At final, pink remains8.42 points better while total OOD is2.92
+points worse and seen is4.51 points worse. Thus the original pink result is
+not an invariant property of that style, but changing all eight training pages
+does not identify the pink image alone as the causal factor. Two subsets do
+not estimate seed variance reliably. Do not select whichever seed gives the
+best test result for the headline claim.
+
+**Late failure changes from style-specific to symbol-specific.** Seed1's final
+1633 errors include1123 cases of5->a and478 ofa->5:1601/1633=98.04%. Errors
+spread across all colors; pink contributes287, versus632 for seed0. The first
+observed source-majority remap is step2500. At final, code13 changes5->a and
+code14 changesa->5; the other14 code identities stay unchanged. VQ vectors
+never move, but the encoder's assignments do. Final current-source and local
+Hungarian OOD recognition both equal `.950165`, whereas fixed-initial-map
+recognition is `.923004`. Even remapping cannot recover best `.990814`, so
+this is semantic confusion as well as identity drift, not merely numbering.
+Seen current/fixed recognition is `.927256/.890231`.
+
+Best/final retain16 active codes; final OOD perplexity is15.899. MLCCR16 is1
+at both endpoints but temporarily falls to15/16, and final source assignment
+agreement is `.896484` versus seed0 `.969238`. No global few-code collapse,
+but neither16 active codes nor final MLCCR1 guarantees preservation of the
+original symbol identities or high per-image accuracy.
+
+Overfitting persists: train objective `.010288 -> .002772`, validation
+objective `.016009 -> .023176`, full-page OOD-val recon MSE
+`.016153 -> .023912`, and source-val recon MSE `.121163 -> .144553`
+from500 to10000. Inspected best/final OOD grids show new colors are rendered,
+but later5/a glyph errors grow; this is not the old all-brown rendering issue.
+
+Decision: accept as evidence of training-subset sensitivity with an early
+OOD gain and worse source retention/late stability. Keep both best and final
+in comparisons; no unchanged extension or new formal run is submitted. If
+arithmetic is reintroduced, a useful matched target is preventing5/a confusion
+and identity drift while retaining OOD rendering, not merely exceeding an
+already99% early peak. An old frozen operator cannot be assumed compatible
+with remapped codes; check current LMCA/image addition first. This remains
+a proposed arithmetic hypothesis, not evidence that arithmetic solves it.
+
+### H21: Frozen Arithmetic Added To Matched One-Image Fine-tuning (2026-10-25)
+
+User requests adding a frozen operator to both one-image subset seeds. Start
+both fresh from RANK2 epoch59, not the adapted best500/final checkpoints.
+Controls are H19/subset0 and H20/subset1. Only add a frozen codeRecon operator
+and its arithmetic gradient to the successful fine-tuning loop; preserve
+LR1e-4, AdamW decay.01, trainable encoder/style/decoder/BN, frozen VQ, image
+recon1+native commit.1, batch170/drop-last,10k steps, subset-specific128 images,
+training seed0, validation seed7701, eval250 and visual1000. No replay,
+structure, L1, predicted-image reconstruction or prediction commitment loss.
+
+Teacher: `20261008-2208__hex_k16_mean_rank2_codeRecon_h2048x3_bs64_s0_20k/best_1.pt`,
+step12500, frozen2048x3 content MLP, matching the exact source V3. Selected
+source image number/exact/LMCA were1.0. Preserve torch RNG while constructing
+the teacher so loading it cannot alter the matched training order.
+
+Configurations:
+[subset0](../../configs/hex_rank2_finetune_codeRecon_1ppstyle_sub0_addw0049_10k.yaml),
+[subset1](../../configs/hex_rank2_finetune_codeRecon_1ppstyle_sub1_addw0049_10k.yaml).
+`src.finetune_v3` uses the explicit `v3_frozen_operator_ood` mode; it does not
+revert to old AGUSA normalization/LR. One image forward supplies reconstruction
+and all three arithmetic codes:
+
+```text
+pred = STE_VQ(frozen_plus(e_a, e_b))
+L = L_recon + 0.1 L_image_commit
+    + .0049 MSE(pred, stopgrad(e_c))
+    + .0049 MSE(stopgrad(pred), e_c)
+```
+
+Both a/b and c encoder paths receive gradients; decoder/style get their
+existing self-reconstruction gradients. Teacher and VQ weights/EMA never move.
+Scalar directional losses are equal, but gradients are separated: this is not
+double-strength gradient on either branch. Numeric metadata only selects
+observed image triples or provides evaluation diagnostics, never loss labels.
+
+Weight calibration246938 uses8 training-only batches per subset, no optimizer
+steps and no evaluation labels. Choose a shared weight as the smaller of.01
+and both `.1 * median(V3 encoder norm) / median(raw arithmetic encoder norm)`,
+rounded down to two significant digits. Result `.0049`, initial weighted norm
+ratios `.09841/.09843`. This sets a conservative initial scale, not a hard cap
+on every batch or later steps. Record:
+[calibration](../../experiment_records/posthoc/20261025_finetune_arithmetic_preflight/calibration.json).
+Directional gradient isolation, no decoder arithmetic gradient and exactly
+frozen teacher/VQ pass on these CUDA batches;18 existing plus6 new focused
+tests pass. Smoke/calibration are engineering checks only.
+
+Keep **the same V3-only validation selector** as H19/H20; report combined
+validation objective separately. All current source mappings refresh each
+eval. Monitor OOD current/fixed/oracle recognition, source retention/assignment,
+MLCCR, current LMCA over all136 pairs, image addition accuracy on the unchanged
+128 validation triples, raw/weighted losses, encoder gradient ratios and frozen
+state drift. Full test remains initial/best/final only. Addition example grids
+use same-style visualization pages; training and metric triplets use random
+styles. Keep the original reconstruction and source-health figures.
+
+Hypothesis: matched arithmetic improves late symbol stability, especially the
+H20 5/a confusion, without damaging early adaptation or source retention.
+Primary diagnostic target: at10k, OOD exceeds its matched control by at least
+1 point, seen is no more than1 point worse,16 codes remain active, no teacher/VQ
+drift and source majority identities are retained. Also report loss-selected
+best and style-specific effects; do not replace the fixed-step comparison with
+a favorable test-selected checkpoint. Arithmetic-free baselines are H19/H20,
+not old frozen-BN AGUSA runs. Two subset seeds with one training seed support
+only a controlled pilot, not a general significance claim. No automatic
+extension or test-driven weight tuning; decreasing loss alone is not success.
+
+Launched two formal jobs after CUDA smoke246939 passes10 steps per subset and
+the complete121-test suite/static checks pass inside SLURM:
+
+| Subset seed | Job | Run |
+|---|---|---|
+|0|246943|`20261025-1110__hex_rank2_finetune_codeRecon_1ppstyle_sub0_addw0049_s0_10k`|
+|1|246944|`20261025-1110__hex_rank2_finetune_codeRecon_1ppstyle_sub1_addw0049_s0_10k`|
+
+Each requests ws-ia RTX5000 Ada x1,32GB RAM/4CPU/24h. Both smoke checkpoints
+contain exactly unchanged teacher and VQ state, encoder/decoder gradients are
+nonzero, gradient boundaries are isolated, all losses finite, and baseline/
+periodic/best/final visual bundles include arithmetic and reconstruction.
+Smoke LMCA is1.0 over all136 pairs. These checks validate implementation only.
+
+### H21 Acceptance (2026-10-25)
+
+Jobs246943/246944 both completed10000 steps. Read-only GPU audit247023 passes
+on all eight best/final checkpoints (two subsets, with/without arithmetic).
+The paired training-image manifests, validation triplets, effective V3 config,
+baseline and initial V3 batch loss match exactly. Full test page lists match:
+32768 OOD fragments and160000 seen fragments. Current source mappings are
+recomputed. All42 metric rows are present; losses are finite, each update uses
+510 images, and weighted components sum to the optimizer objective. Full VQ
+state and teacher tensors are exactly unchanged at best/final; logged gradients
+and drift are zero. Re-evaluation changes no model/BN state and creates no
+gradients. Records: [audit](../../experiment_records/posthoc/20261025_finetune_arithmetic_acceptance/audit.json),
+[comparison](../../experiment_records/posthoc/20261025_finetune_arithmetic_acceptance/comparison.csv),
+[protocol](../../experiment_records/posthoc/20261025_finetune_arithmetic_acceptance/README.md).
+
+Both treatments and both controls select step500 by the unchanged **V3-only
+validation objective**, not recognition or the combined arithmetic objective.
+Recognition below uses current source mapping and the full held-out test.
+
+| Subset | Arm | Best OOD | Final OOD | Best seen | Final seen |
+|---|---|---|---|---|---|
+|0|H19 control|.971588|.979340|.986969|.972375|
+|0|H21 frozen arithmetic|.990906|.994324|.975638|.979469|
+|1|H20 control|.990814|.950165|.937238|.927256|
+|1|H21 frozen arithmetic|.992523|.993591|.922231|.937569|
+
+**Both pass the registered fixed10k pilot gate**: OOD gains are+1.498/+4.343
+points, seen gains are+.709/+1.031 points,16 codes remain active, source
+code-majority identities are retained, and teacher/VQ drift is exactly zero.
+Conditional paired style-stratified test-page bootstrap95% CIs for OOD gains
+are[1.361,1.624] and[4.160,4.514] points (2000 resamples). These quantify test
+sampling uncertainty for the fitted checkpoints, NOT variation across training
+seeds. Both experiments still use optimization seed0 and two subset seeds.
+
+Best-checkpoint gains are less uniformly favorable: OOD improves+1.932/+.171
+points, but seen drops1.133/1.501 points. The early source-retention cost means
+the broad hypothesis of improvement without any early harm is only partial,
+despite passing the registered final-step gate. Do not select final based on
+test recognition or hide the selected-checkpoint tradeoff.
+
+The strongest symbol-stability evidence is subset1: final5->a/a->5 errors
+fall from1123+478=1601 to28+12=40. Unlike H20, source code13/14 do not exchange
+majority identities; code->majority-label agreement is1 at every logged eval.
+Final source assignment agreement improves `.896484 -> .950195` (subset0:
+`.969238 -> .977539`). Final pink recognition improves `.845703 -> .969971`
+for subset0 and `.929932 -> .966797` for subset1. Remaining subset1 errors
+include f->1 (120) and a->6 (38), so arithmetic does not remove every confusion.
+
+The read-only audit also evaluates the SAME128 random-style validation triples
+(86 unique ordered pairs) for all controls and treatments. This is a sampled
+validation diagnostic, not exhaustive OOD test addition. LMCA uses all136
+ordered canonical pairs with each checkpoint's current source mapping.
+
+| Subset | Arm/state | Addition number | Exact code | LMCA |
+|---|---|---|---|---|
+|0|Control best/final|.976563 / .984375|.960938 / .968750|1 / 1|
+|0|Arithmetic best/final|1 / 1|1 / .992188|1 / 1|
+|1|Control best/final|.992188 / .796875|.968750 / .828125|1 / .742647|
+|1|Arithmetic best/final|.984375 / 1|.976563 / .992188|1 / 1|
+
+Subset1 control final LMCA is101/136 versus136/136 with arithmetic. This is
+consistent with preserving compatibility between visual symbols and the frozen
+operator. However, treatment LMCA briefly dips to117/136 at1250/2250/3000/4000,
+and MLCCR16 reaches15/16 before recovery. Code-majority identity retention does
+not imply label-majority assignments or per-image recognition never fluctuate.
+The initial10% gradient calibration is not a dynamic cap: maximum logged
+arithmetic/V3 encoder-norm ratios are.3793/.1397 for subsets0/1.
+
+Rendering/overfitting remain separate issues. Subset0 final full-page OOD-val
+recon MSE is `.021221 -> .021271` (essentially unchanged/slightly worse), despite
+better recognition. Subset1 improves `.023912 -> .021107`. Both treatments'
+validation objectives worsen after best500. Final source recon is `.132257`
+and `.143158`, still far worse than initial `.051199`; old-color forgetting
+is not solved. Inspected subset1 final OOD grid preserves new colors and the
+5/a glyphs; curves show stable late recognition rather than late collapse.
+
+Decision: this is **positive matched pilot evidence for the incremental effect
+of a frozen arithmetic gradient** under the successful HEX fine-tuning recipe
+at one image/cell. It does not invalidate historical C128/frozen-BN negatives,
+establish the independent value of c gradients, or show that algebra beats any
+generic frozen prior. Next priority is paired arithmetic on/off with independent
+optimization seeds, preserving subset manifests and weight.0049; only then
+consider a corrupted-operator control to test constraint specificity. No new
+formal task, weight search, or unchanged continuation is submitted at acceptance.
+
+### H22 Lower Arithmetic Dose (2026-10-25)
+
+User-requested follow-up to H21 / report R10-R11. Test whether reducing the
+arithmetic coefficient from0.0049 to0.0005 preserves OOD gains while reducing
+the **best-checkpoint** old-style recognition cost. H21 final old recognition
+actually improved in both subsets; do not generalize the early tradeoff to all
+checkpoints. Two matched arms retain subset seeds0/1 and optimization seed0.
+
+Configs: [subset0](../../configs/hex_rank2_finetune_codeRecon_1ppstyle_sub0_addw0005_10k.yaml),
+[subset1](../../configs/hex_rank2_finetune_codeRecon_1ppstyle_sub1_addw0005_10k.yaml).
+Only run name and `plus_loss_weight` change. Both directions stay enabled at
+target weight1; both effective coefficients are0.0005. No fresh calibration or
+test-driven adjustment. Frozen plus and VQ, trainable encoder/style/decoder/BN,
+LR1e-4, decay0.01, reconstruction1, commitment0.1, structure0, batch170,10k steps.
+Start from original RANK2 epoch59 and the exact same codeRecon best12500, never
+resume an adapted checkpoint. Training-image manifests and validation triples
+must match their corresponding H21 arms exactly.
+
+Compare selected best AND final against H19/H20 no-arithmetic and H21 stronger
+arithmetic. Inspect OOD/old recognition, per-style errors, source assignment,
+LMCA/MLCCR, arithmetic/V3 encoder gradient ratio, and rendering separately.
+The initial gradient ratio is expected to be about1%, not constrained thereafter.
+Keep the unchanged V3-only validation selector, not the combined arithmetic loss
+or accuracy. No automatic continuation or post-test weight changes.
+
+### H23 BN Versus Optimization Scale (2026-10-25)
+
+User-requested causal controls based on H16 / report R05:
+`20261021-1730__hex_rank2_v3only_ood_randomtriplet_struct0_bs170_s0_10k`.
+Both use all256 images per color/symbol (32768 distinct training fragments),
+mixed-style triplets, batch170/510 image slots, structure0, no arithmetic,
+no replay, fixed VQ, trainable encoder/style/decoder, and10k steps from epoch59.
+
+| Arm | BN running statistics | LR encoder/decoder | AdamW decay | Recon weight | Image commitment |
+|---|---|---|---|---|---|
+|H16 reference|update|1e-4|.01|1|.1|
+|[BN-fixed](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_bnfixed_10k.yaml)|source fixed|1e-4|.01|1|.1|
+|[Old-scale HP](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_oldhp_10k.yaml)|update|3e-6|0|3|.1|
+
+BN-fixed uses BatchNorm eval behavior, including source normalization at train
+time, but **does not freeze affine parameters or delete BN layers**. Enforce
+zero running-buffer drift. The old-scale arm transfers only existing relevant
+knobs from `20261019-0754__hex_rank2_codeRecon_adapt_noreplay_addw001_tgw1_recon3_s0_20k`.
+Its prediction commitment0.001 is a DIFFERENT loss and must not replace native
+image commitment0.1 or be added here. Batch, sampler,10k budget, eval/image
+schedule, pooling and test data stay identical to H16. No arithmetic is added.
+
+Interpretation: BN-fixed versus H16 isolates BN train/eval normalization;
+old-scale versus H16 tests the LR/decay/reconstruction bundle, not each knob
+individually. It is not an exact reproduction of the old adaptation recipe,
+and these two arms do not identify BN-by-hyperparameter interactions. A weaker
+10k result at3e-6 may indicate slow learning rather than impossibility.
+Evaluate raw reconstruction and recognition trajectories, old-style health,
+selected best and final, plus frozen-state/finite-loss checks. Best uses each
+arm's ACTIVE weighted V3 validation objective; cross-arm scalar validation loss
+is not directly comparable after changing reconstruction weight. Source and
+full-page health retain original weights to keep those diagnostics comparable.
+
+The following submission record describes engineering checks, not scientific
+evidence. Formal outcomes are recorded in the acceptance sections below.
+
+Submitted after four10-step CUDA smoke cases (job247539) and all124 unit tests
+(job247549) pass: H22 jobs247550/247551, H23 jobs247552/247553. Each has a fresh
+10k budget, ws-ia GPU x1,32GB RAM/4CPU/24h. The preflight verifies exact H21
+training subsets,510 images/update, finite weighted component sums, unchanged
+teacher/VQ, and the intended BN buffers. Source/full-page health at initialization
+matches between H23 arms despite their different active reconstruction weights.
+See [engineering audit](../../experiment_records/posthoc/20261025_finetune_controls_preflight/checks.json).
+
+### H22 Acceptance (2026-10-26)
+
+Jobs247550/247551 both reached10000. Compare current-source-map recognition on
+the same full OOD test32768 images and old-style test160000 images. Best means
+minimum **V3 validation objective**, not maximum test recognition; all six
+one-image/cell arms select step500. These are two subset seeds with the SAME
+optimization seed0, not independent training-seed replications.
+
+| Subset | Arithmetic coefficient | Best OOD | Best old | Final OOD | Final old |
+|---|---|---|---|---|---|
+|0|0 (H19)|97.159%|98.697%|97.934%|97.237%|
+|0|.0049 (H21)|99.091%|97.564%|99.432%|97.947%|
+|0|.0005 (H22)|98.288%|98.013%|98.669%|97.036%|
+|1|0 (H20)|99.081%|93.724%|95.016%|92.726%|
+|1|.0049 (H21)|99.252%|92.223%|99.359%|93.757%|
+|1|.0005 (H22)|99.194%|93.211%|93.695%|91.291%|
+
+Reducing the coefficient improves selected old recognition by0.449/0.988
+points relative to.0049, while sacrificing selected OOD0.803/0.058 points.
+It does **not** improve late stability: final OOD loses0.763/5.664 points and
+old loses0.911/2.466 points. Against no arithmetic, the weak subset0 still gains
+0.735 final OOD points, but weak subset1 loses1.321 points. Thus lower pressure
+softens the early retention tradeoff without preserving H21's stable final gain.
+
+Weak subset1 has a specific mapping failure, not codebook movement or global
+code collapse. At final, source code13 and code14 both have majority label5;
+labels5 and a both select code14 as their majority code. Source code14 counts
+are355 instances of5 versus345 of a in the balanced512-images/label mapping
+pool, so the majority decision is borderline. No code has majority label a.
+All2048 OOD a images are therefore wrong under current-source recognition,
+out of2066 total test errors. Final OOD oracle is97.345% versus current-map
+93.695%: cross-domain mapping ambiguity explains much of the gap, while
+representation quality also regresses from best. Do not replace the primary
+metric with oracle accuracy or interpret this as stale-map evaluation.
+
+The curves show repeated late majority flips; final source MLCCR16 is15/16,
+LMCA117/136=86.029%, sampled addition current-number89.844% versus
+run-start-map97.656% and exact-code95.313%. All16 atoms remain active.
+Frozen teacher/VQ are exactly unchanged in best/latest. The smaller coefficient
+is not a gradient cap: peak logged arithmetic/V3 encoder-norm ratios still reach
+25.20%/24.56%. Both arms' validation objectives worsen after step500.
+
+Decision: do not replace.0049 with.0005 as the default or extend these runs.
+Keep H21 as a positive but limited pilot, and prioritize paired optimization-seed
+replications before declaring a robust arithmetic benefit or optimal weight.
+Old-color rendering remains poor (final source recon MSE.133315/.144247).
+Evidence: [artifact audit](../../experiment_records/posthoc/20261026_finetune_controls_acceptance/audit.json),
+[comparison CSV](../../experiment_records/posthoc/20261026_finetune_controls_acceptance/comparison.csv).
+
+### H23 Acceptance (2026-10-26)
+
+Jobs247552/247553 both reached10000 and select the final checkpoint. All share
+the full256-image/color-symbol training pool, identical held-out test pages,
+and initial OOD85.065%/old99.999%. No arithmetic or replay is introduced.
+
+| Arm | Best step | Best OOD | Best old | Final OOD | Final old |
+|---|---|---|---|---|---|---|
+|H16: BN update, LR1e-4, decay.01, recon1|9750|99.988%|98.729%|99.997%|99.229%|
+|H23: source BN fixed, otherwise H16|10000|96.509%|99.989%|96.509%|99.989%|
+|H23: BN update, LR3e-6, decay0, recon3|10000|99.454%|97.908%|99.454%|97.908%|
+
+BN freezing reduces final OOD by3.488 points but raises old recognition by0.759
+points. Encoder AND decoder running statistics/counters are exactly initial
+in both checkpoints; affine parameters remain trainable. Thus BN updates help
+the OOD/old recognition tradeoff, but are NOT necessary for substantial OOD
+fine-tuning: source-BN-fixed still gains11.444 OOD points over baseline.
+All1144 final OOD errors occur in pink (pink72.070%; the other seven styles
+are100%). This is a style-specific transfer deficit, not a global collapse.
+
+Old-scale optimization loses only0.543 final OOD points versus H16; it does not
+reproduce the historical collapse. Raw full-page OOD-val recon MSE is.014383
+versus.006018 for H16, consistent with slower/less complete pixel fitting at10k.
+This arm changes a bundle of LR/decay/reconstruction weight, not just LR, and
+its weighted validation loss cannot be directly ranked against H16's scalar.
+
+Neither intervention fixes old-color rendering. Source-val raw reconstruction
+MSE rises from.051199 initially to.125051 (BN fixed) or.106689 (old-scale),
+versus.121268 for H16. The inspected BN-fixed source grid retains characters
+but renders black/blue/brown as new green/cyan/magenta-like colors. Old content
+retention99.989% is not evidence for preserved style/decoder behavior. The
+old-scale OOD grid learns the new palette but retains hue errors, notably
+gray/pink/peru. Both new arms retain16 active codes and final MLCCR16=1.
+
+Decision: **neither BN freezing alone nor the old optimization bundle alone
+explains the old adaptation failure**. The missing factorial cell is no-arithmetic
+fine-tuning with BOTH source BN fixed and old-scale HP, holding the successful
+batch/sampler/data/budget constant. Historical adaptation also differs in
+arithmetic, batch and sampling and20k duration; do not attribute its collapse
+to arithmetic by elimination without those matched controls. The interaction
+cell is proposed, not submitted. No automatic continuation of these10k runs.
+
+Read-only [acceptance record](../../experiment_records/posthoc/20261026_finetune_controls_acceptance/README.md)
+from CPU allocation247904 includes matched configuration checks, full test identity, checkpoint tensor
+checks and paired page bootstraps conditional on the fitted checkpoints.
+Training scheduler accounting was unavailable; completion is verified from
+terminal logs,42 metric rows, saved checkpoints and final summaries, not an
+unavailable SLURM exit-status claim.
+
+### H24 Image-Codebook Fine-tuning (2026-10-31)
+
+Question: does allowing observed OOD images to adapt the codebook improve the
+one-image/color-symbol subset1 result, and does a frozen plus help under that
+moving geometry? Add the missing open-codebook arms to the H20/H21 comparison.
+Only codebook policy differs from each corresponding frozen-codebook control.
+
+| Arm | Codebook | Arithmetic | Frozen-codebook reference |
+|---|---|---|---|
+|[V3-only open](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_1ppstyle_subset1_opencb_10k.yaml)|image EMA|none|H20 best/final OOD99.081%/95.016%, old93.724%/92.726%|
+|[Frozen-plus open](../../configs/hex_rank2_finetune_codeRecon_1ppstyle_sub1_addw0049_opencb_10k.yaml)|image EMA|.0049 MSE, target weight1|H21 best/final OOD99.252%/99.359%, old92.223%/93.757%|
+
+Both start from the ORIGINAL RANK2 macro-best epoch59, not an adapted checkpoint.
+The arithmetic arm uses the original codeRecon best12500 with exactly frozen
+plus/projector weights. Subset seed1, training seed0, same128 eligible images,
+independent-style observed triplets, batch170/510 images, LR1e-4/decay.01,
+reconstruction1/native commitment.1, V3 structure0, BN updating, no replay,
+10k steps. Eval250, visuals1000 and baseline/best/final; full OOD/old tests only
+at initial/selected/final. Best remains the V3-only validation loss selector.
+No new arithmetic calibration or target schedule is introduced.
+
+EMA updates exactly once per observed training batch. Inherited source decay.98
+and dead-code threshold16 are unchanged: reopening VQ also enables native
+low-usage atom replacement. No VQ parameter/projection is added to AdamW, so
+zero VQ gradient is EXPECTED even while atoms move. Prediction VQ, source
+mapping and all eval/visual forwards cannot update EMA. Prediction snaps onto
+the current codebook, not an independent original codebook. This tests the
+frozen plus's robustness to code geometry changes, not a still-perfect oracle.
+
+Pre-registered comparison: assess best AND fixed10k final versus each matching
+frozen-codebook arm and compare arithmetic on/off under open VQ. A useful
+open-codebook improvement requires >=1 OOD percentage point without >1 point
+old-recognition regression,16 active codes and MLCCR16=1 at the assessed state.
+For frozen-plus benefit use the H21 >=1-point final OOD gain/<=1-point old cost
+gate against the NEW matched open-codebook no-arithmetic arm. Report both
+continuous deltas even if neither gate passes. No extra test-selected checkpoint.
+
+Track current-map OOD/old recognition, oracle, MLCCR, source identity retention,
+atom mean/max L2 displacement, whole EMA state drift, usage/perplexity, raw and
+weighted losses, reconstruction/color, plus drift0 and LMCA/addition when present.
+Source mapping must be recomputed before EVERY eval. Distinguish semantic
+collapse, code identity reassignment and geometric displacement; low addition
+accuracy after atom moves need not mean the frozen MLP weights changed.
+No automatic continuation, weight tuning or early success claim from smoke.
+Formal IDs are registered in [Active runs](../ACTIVE_RUNS.md) after GPU preflight.
+
+Submitted jobs257648/257649, run prefix20261031-1118, after allocation257639
+passes127 unit tests and both10-step CUDA smokes. Each smoke observes exactly10
+image-EMA updates, zero prediction/eval EMA changes, finite losses and nonzero
+encoder/decoder gradients; plus tensors remain exact. Training pools match the
+H20/H21 subset1 manifests. These are engineering checks, not evidence of benefit.
+See [preflight](../../experiment_records/posthoc/20261031_open_codebook_preflight/README.md).
+
+### H24 Acceptance (2026-10-31)
+
+Jobs257648/257649 both reached10000. All four matched arms select step500 by
+V3 validation objective, NOT by test recognition. The evaluation pools are
+identical:32768 OOD test fragments and160000 old-style test fragments. Each
+checkpoint uses its own refreshed source mapping. Initial OOD/old recognition
+is85.065%/99.999%; subset seed1 and optimization seed0 are fixed throughout.
+
+| Codebook | Arithmetic | Best step | Best OOD | Best old | Final OOD | Final old |
+|---|---|---|---|---|---|---|
+|Frozen (H20)|none|500|99.081%|93.724%|95.016%|92.726%|
+|Image EMA (H24)|none|500|99.454%|92.871%|99.521%|91.356%|
+|Frozen (H21)|.0049, target1|500|99.252%|92.223%|99.359%|93.757%|
+|Image EMA (H24)|.0049, target1|500|99.701%|93.948%|99.493%|92.091%|
+
+Opening VQ without arithmetic removes most of H20's late OOD deficit: final
+OOD+4.504 points, but old-identity recognition loses1.369 points. With arithmetic,
+opening VQ improves selected OOD/old by.449/1.725 points; final OOD improves only
+.134 points while old loses1.666 points. Neither open arm passes the complete
+preregistered OOD-gain/old-retention/health gate. The best500 arithmetic-open
+checkpoint is an early Pareto improvement over its frozen counterpart, but
+its OOD increment is smaller than the registered1-point threshold.
+
+Under OPEN VQ, arithmetic changes final OOD by-.027 points (nine additional
+errors; paired-page bootstrap95% CI[-.085,.031]) and old recognition by+.734
+points. Selected OOD/old improve by.247/1.078 points. This does not establish
+the >=1-point final arithmetic recognition benefit seen under frozen VQ.
+All bootstrap intervals condition on these fitted checkpoints, not additional
+training seeds; one subset/one optimization seed cannot establish robustness.
+
+**Operator compatibility is a separate positive result.** Read-only GPU
+audit257843 attaches the SAME original frozen plus to the no-arithmetic controls
+and recomputes current mappings for every best/final checkpoint. No training,
+VQ/BN state change or teacher weight change occurs during these probes.
+
+| Codebook | Arithmetic during fine-tuning | Final OOD-val addition number / exact | Final LMCA | Final source MLCCR16 |
+|---|---|---|---|---|
+|Frozen|none|79.688% /82.812%|101/136 =74.265%|16/16|
+|Image EMA|none|60.938% /60.938%|79/136 =58.088%|15/16|
+|Frozen|yes|100% /99.219%|136/136 =100%|16/16|
+|Image EMA|yes|99.219% /99.219%|135/136 =99.265%|16/16|
+
+Image addition uses128 deterministic held-out random-style triplets (86 unique
+pairs), not the complete image-triplet distribution. LMCA evaluates all136
+ordered relations on CURRENT source label-majority atoms. In open/no-plus,
+source label `a` chooses code11, whose majority label is `6`; all16 codes remain
+active and code-majority identities at final are unchanged, but the reverse
+label-majority map is not bijective. Its OOD recognition can nevertheless be
+99.521% because code-to-label classification and source label-to-code round-trip
+health measure different things. Many arithmetic errors also occur outside
+`a` relations, so the operator degradation is not just this one mapping defect.
+Open/plus retains a healthy majority round trip; its single final LMCA failure
+is hexadecimal `2+3=5`, predicted `a`. At best500 its only failure is `5+5=a`,
+predicted `5`. Freezing the plus does not guarantee perfect arithmetic once
+its input/output atoms move.
+
+The observed-image EMA changes only VQ codebook buffers; VQ gradients remain
+zero as intended. Final mean atom L2 displacement is4.069 without plus and3.783
+with plus (relative Frobenius displacement6.02%/5.63%). Whole EMA-state max
+drift82.68/84.88 includes counts and sums and is NOT an atom-distance metric.
+There is no global code collapse: active-code count stays16. H24 no-plus ends
+MLCCR15/16, whereas H24 plus ends16/16; both have transient15/16 evaluations.
+Arithmetic keeps the moving representation compatible with the pretrained
+operator, but this should not be relabeled as a general content-purity gain.
+
+Pixel results do not resolve old-style forgetting. Full-page OOD-val recon MSE
+at final is.021045/.021262 (no-plus/plus), versus frozen.023912/.021107. Source
+recon is.147459/.142311 versus frozen.144553/.143158 and initial.051199. The
+inspected open/plus grid renders new colors well but old black/blue/brown as
+green/cyan/pink-like colors. Old content recognition is not old-color retention.
+Both validation objectives worsen after500 despite continuing optimization.
+
+Decision: retain these as completed10k results; do not automatically extend
+or replace the frozen-codebook default. Replicate the matched codebook-policy
+x arithmetic2x2 across optimization seeds before claiming a general interaction.
+Opening VQ can stabilize OOD recognition without arithmetic; arithmetic can
+preserve operator compatibility without a measurable final recognition gain.
+Source-color preservation still needs a separate controlled intervention.
+
+Evidence: [audit protocol](../../experiment_records/posthoc/20261031_open_codebook_acceptance/README.md),
+[audit JSON](../../experiment_records/posthoc/20261031_open_codebook_acceptance/audit.json),
+[comparison CSV](../../experiment_records/posthoc/20261031_open_codebook_acceptance/comparison.csv).
+Completion is verified from logs,42 metric rows and saved final checkpoints;
+SLURM accounting was unavailable, so no scheduler exit-status claim is made.

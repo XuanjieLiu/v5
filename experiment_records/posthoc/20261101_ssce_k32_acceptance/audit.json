@@ -1,0 +1,757 @@
+{
+  "job_id": "259356",
+  "runs": {
+    "V0": {
+      "run": "20261101-1634__hex_rank2_newcontent_k32_mixed_replay1_v3loss0_s0_10k",
+      "metric_rows": 42,
+      "states": {
+        "baseline": {
+          "v3_weight": 0,
+          "state": "baseline",
+          "step": 0,
+          "new_recognition": 0.9108072916666666,
+          "old_recognition": 0.9942626953125,
+          "new_purity": 0.9405110677083334,
+          "old_purity": 1.0,
+          "joint_purity": 0.9715021306818182,
+          "joint_recognition": 0.9715021306818182,
+          "active_codes": 32,
+          "new_recon": 0.5418255776166916,
+          "old_recon": 0.04965893318876624,
+          "old_fixed_accuracy": 0.9942626953125,
+          "old_assignment_agreement": 1.0,
+          "preserved_old_slot_labels": 16,
+          "codes_per_glyph": {
+            "0": [
+              9
+            ],
+            "1": [
+              4
+            ],
+            "2": [
+              15
+            ],
+            "3": [
+              7
+            ],
+            "4": [
+              10
+            ],
+            "5": [
+              13
+            ],
+            "6": [
+              11
+            ],
+            "7": [
+              2
+            ],
+            "8": [
+              3,
+              22
+            ],
+            "9": [
+              6
+            ],
+            "a": [
+              14
+            ],
+            "b": [
+              12
+            ],
+            "c": [
+              0,
+              25
+            ],
+            "d": [
+              8
+            ],
+            "e": [
+              5
+            ],
+            "f": [
+              1
+            ],
+            "A": [
+              3,
+              5,
+              8,
+              18,
+              22,
+              30
+            ],
+            "B": [
+              20,
+              31
+            ],
+            "C": [
+              19,
+              21,
+              26,
+              27
+            ],
+            "D": [
+              0,
+              8,
+              16,
+              18,
+              25,
+              28,
+              31
+            ],
+            "E": [
+              24,
+              28
+            ],
+            "F": [
+              17,
+              23,
+              29
+            ]
+          },
+          "per_style_new_accuracy": {
+            "brown": 0.9016927083333334,
+            "orange": 0.880859375,
+            "black": 0.9739583333333334,
+            "purple": 0.8841145833333334,
+            "teal": 0.9186197916666666,
+            "blue": 0.912109375,
+            "red": 0.861328125,
+            "green": 0.9537760416666666
+          },
+          "per_style_old_accuracy": {
+            "brown": 0.993896484375,
+            "blue": 0.99609375,
+            "red": 0.992919921875,
+            "purple": 0.994384765625,
+            "green": 0.992431640625,
+            "orange": 0.99853515625,
+            "teal": 0.997802734375,
+            "black": 0.988037109375
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0
+        },
+        "best": {
+          "v3_weight": 0,
+          "state": "best",
+          "step": 10000,
+          "new_recognition": 1.0,
+          "old_recognition": 1.0,
+          "new_purity": 1.0,
+          "old_purity": 1.0,
+          "joint_purity": 1.0,
+          "joint_recognition": 1.0,
+          "active_codes": 32,
+          "new_recon": 0.006083291431423277,
+          "old_recon": 0.009027943597175181,
+          "old_fixed_accuracy": 0.6875,
+          "old_assignment_agreement": 0.687469482421875,
+          "preserved_old_slot_labels": 11,
+          "codes_per_glyph": {
+            "0": [
+              22
+            ],
+            "1": [
+              4
+            ],
+            "2": [
+              15
+            ],
+            "3": [
+              7
+            ],
+            "4": [
+              10
+            ],
+            "5": [
+              13
+            ],
+            "6": [
+              19,
+              20
+            ],
+            "7": [
+              2
+            ],
+            "8": [
+              3
+            ],
+            "9": [
+              6
+            ],
+            "a": [
+              14
+            ],
+            "b": [
+              12
+            ],
+            "c": [
+              8,
+              26
+            ],
+            "d": [
+              16
+            ],
+            "e": [
+              9
+            ],
+            "f": [
+              1
+            ],
+            "A": [
+              11,
+              30
+            ],
+            "B": [
+              0,
+              21,
+              31
+            ],
+            "C": [
+              24,
+              27
+            ],
+            "D": [
+              18,
+              28
+            ],
+            "E": [
+              5,
+              25
+            ],
+            "F": [
+              17,
+              23,
+              29
+            ]
+          },
+          "per_style_new_accuracy": {
+            "brown": 1.0,
+            "orange": 1.0,
+            "black": 1.0,
+            "purple": 1.0,
+            "teal": 1.0,
+            "blue": 1.0,
+            "red": 1.0,
+            "green": 1.0
+          },
+          "per_style_old_accuracy": {
+            "brown": 1.0,
+            "blue": 1.0,
+            "red": 1.0,
+            "purple": 1.0,
+            "green": 1.0,
+            "orange": 1.0,
+            "teal": 1.0,
+            "black": 1.0
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0
+        },
+        "final": {
+          "v3_weight": 0,
+          "state": "final",
+          "step": 10000,
+          "new_recognition": 1.0,
+          "old_recognition": 1.0,
+          "new_purity": 1.0,
+          "old_purity": 1.0,
+          "joint_purity": 1.0,
+          "joint_recognition": 1.0,
+          "active_codes": 32,
+          "new_recon": 0.006083291431423277,
+          "old_recon": 0.009027943597175181,
+          "old_fixed_accuracy": 0.6875,
+          "old_assignment_agreement": 0.687469482421875,
+          "preserved_old_slot_labels": 11,
+          "codes_per_glyph": {
+            "0": [
+              22
+            ],
+            "1": [
+              4
+            ],
+            "2": [
+              15
+            ],
+            "3": [
+              7
+            ],
+            "4": [
+              10
+            ],
+            "5": [
+              13
+            ],
+            "6": [
+              19,
+              20
+            ],
+            "7": [
+              2
+            ],
+            "8": [
+              3
+            ],
+            "9": [
+              6
+            ],
+            "a": [
+              14
+            ],
+            "b": [
+              12
+            ],
+            "c": [
+              8,
+              26
+            ],
+            "d": [
+              16
+            ],
+            "e": [
+              9
+            ],
+            "f": [
+              1
+            ],
+            "A": [
+              11,
+              30
+            ],
+            "B": [
+              0,
+              21,
+              31
+            ],
+            "C": [
+              24,
+              27
+            ],
+            "D": [
+              18,
+              28
+            ],
+            "E": [
+              5,
+              25
+            ],
+            "F": [
+              17,
+              23,
+              29
+            ]
+          },
+          "per_style_new_accuracy": {
+            "brown": 1.0,
+            "orange": 1.0,
+            "black": 1.0,
+            "purple": 1.0,
+            "teal": 1.0,
+            "blue": 1.0,
+            "red": 1.0,
+            "green": 1.0
+          },
+          "per_style_old_accuracy": {
+            "brown": 1.0,
+            "blue": 1.0,
+            "red": 1.0,
+            "purple": 1.0,
+            "green": 1.0,
+            "orange": 1.0,
+            "teal": 1.0,
+            "black": 1.0
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0
+        }
+      },
+      "ema_replacements": 19993,
+      "old_slot_replacements": 3313,
+      "last_nonzero_logged_v3_loss": {
+        "new": 10000,
+        "old": 10000
+      }
+    },
+    "V1": {
+      "run": "20261101-1634__hex_rank2_newcontent_k32_mixed_replay1_v3loss1_s0_10k",
+      "metric_rows": 42,
+      "states": {
+        "baseline": {
+          "v3_weight": 1,
+          "state": "baseline",
+          "step": 0,
+          "new_recognition": 0.9108072916666666,
+          "old_recognition": 0.9942626953125,
+          "new_purity": 0.9405110677083334,
+          "old_purity": 1.0,
+          "joint_purity": 0.9715021306818182,
+          "joint_recognition": 0.9715021306818182,
+          "active_codes": 32,
+          "new_recon": 0.5418255776166916,
+          "old_recon": 0.04965893318876624,
+          "old_fixed_accuracy": 0.9942626953125,
+          "old_assignment_agreement": 1.0,
+          "preserved_old_slot_labels": 16,
+          "codes_per_glyph": {
+            "0": [
+              9
+            ],
+            "1": [
+              4
+            ],
+            "2": [
+              15
+            ],
+            "3": [
+              7
+            ],
+            "4": [
+              10
+            ],
+            "5": [
+              13
+            ],
+            "6": [
+              11
+            ],
+            "7": [
+              2
+            ],
+            "8": [
+              3,
+              22
+            ],
+            "9": [
+              6
+            ],
+            "a": [
+              14
+            ],
+            "b": [
+              12
+            ],
+            "c": [
+              0,
+              25
+            ],
+            "d": [
+              8
+            ],
+            "e": [
+              5
+            ],
+            "f": [
+              1
+            ],
+            "A": [
+              3,
+              5,
+              8,
+              18,
+              22,
+              30
+            ],
+            "B": [
+              20,
+              31
+            ],
+            "C": [
+              19,
+              21,
+              26,
+              27
+            ],
+            "D": [
+              0,
+              8,
+              16,
+              18,
+              25,
+              28,
+              31
+            ],
+            "E": [
+              24,
+              28
+            ],
+            "F": [
+              17,
+              23,
+              29
+            ]
+          },
+          "per_style_new_accuracy": {
+            "brown": 0.9016927083333334,
+            "orange": 0.880859375,
+            "black": 0.9739583333333334,
+            "purple": 0.8841145833333334,
+            "teal": 0.9186197916666666,
+            "blue": 0.912109375,
+            "red": 0.861328125,
+            "green": 0.9537760416666666
+          },
+          "per_style_old_accuracy": {
+            "brown": 0.993896484375,
+            "blue": 0.99609375,
+            "red": 0.992919921875,
+            "purple": 0.994384765625,
+            "green": 0.992431640625,
+            "orange": 0.99853515625,
+            "teal": 0.997802734375,
+            "black": 0.988037109375
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0
+        },
+        "best": {
+          "v3_weight": 1,
+          "state": "best",
+          "step": 9500,
+          "new_recognition": 1.0,
+          "old_recognition": 0.99615478515625,
+          "new_purity": 1.0,
+          "old_purity": 0.99615478515625,
+          "joint_purity": 0.9972034801136364,
+          "joint_recognition": 0.9972034801136364,
+          "active_codes": 32,
+          "new_recon": 0.010363054694607854,
+          "old_recon": 0.019858870888128877,
+          "old_fixed_accuracy": 0.125,
+          "old_assignment_agreement": 0.130706787109375,
+          "preserved_old_slot_labels": 2,
+          "codes_per_glyph": {
+            "0": [
+              3
+            ],
+            "1": [
+              5,
+              12
+            ],
+            "2": [
+              20
+            ],
+            "3": [
+              7
+            ],
+            "4": [
+              20,
+              27
+            ],
+            "5": [
+              26
+            ],
+            "6": [
+              0,
+              26
+            ],
+            "7": [
+              6
+            ],
+            "8": [
+              9
+            ],
+            "9": [
+              10
+            ],
+            "a": [
+              11,
+              26
+            ],
+            "b": [
+              19
+            ],
+            "c": [
+              25
+            ],
+            "d": [
+              8
+            ],
+            "e": [
+              18
+            ],
+            "f": [
+              12
+            ],
+            "A": [
+              24,
+              28
+            ],
+            "B": [
+              13,
+              16
+            ],
+            "C": [
+              1,
+              2,
+              17
+            ],
+            "D": [
+              15,
+              23,
+              31
+            ],
+            "E": [
+              4,
+              22,
+              30
+            ],
+            "F": [
+              14,
+              21,
+              29
+            ]
+          },
+          "per_style_new_accuracy": {
+            "brown": 1.0,
+            "orange": 1.0,
+            "black": 1.0,
+            "purple": 1.0,
+            "teal": 1.0,
+            "blue": 1.0,
+            "red": 1.0,
+            "green": 1.0
+          },
+          "per_style_old_accuracy": {
+            "brown": 0.996826171875,
+            "blue": 0.99658203125,
+            "red": 0.9970703125,
+            "purple": 0.996826171875,
+            "green": 0.998046875,
+            "orange": 0.9912109375,
+            "teal": 0.997314453125,
+            "black": 0.995361328125
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0
+        },
+        "final": {
+          "v3_weight": 1,
+          "state": "final",
+          "step": 10000,
+          "new_recognition": 1.0,
+          "old_recognition": 0.997039794921875,
+          "new_purity": 1.0,
+          "old_purity": 0.997039794921875,
+          "joint_purity": 0.9978471235795454,
+          "joint_recognition": 0.9978471235795454,
+          "active_codes": 32,
+          "new_recon": 0.011176792322658002,
+          "old_recon": 0.018915061140432954,
+          "old_fixed_accuracy": 0.125,
+          "old_assignment_agreement": 0.130706787109375,
+          "preserved_old_slot_labels": 2,
+          "codes_per_glyph": {
+            "0": [
+              3
+            ],
+            "1": [
+              5
+            ],
+            "2": [
+              20
+            ],
+            "3": [
+              7
+            ],
+            "4": [
+              20,
+              27
+            ],
+            "5": [
+              26
+            ],
+            "6": [
+              0
+            ],
+            "7": [
+              6
+            ],
+            "8": [
+              9
+            ],
+            "9": [
+              10
+            ],
+            "a": [
+              11,
+              26
+            ],
+            "b": [
+              19
+            ],
+            "c": [
+              25
+            ],
+            "d": [
+              8
+            ],
+            "e": [
+              18
+            ],
+            "f": [
+              12
+            ],
+            "A": [
+              1,
+              24,
+              28
+            ],
+            "B": [
+              13,
+              15,
+              16,
+              17
+            ],
+            "C": [
+              2,
+              4,
+              29
+            ],
+            "D": [
+              23,
+              31
+            ],
+            "E": [
+              22,
+              30
+            ],
+            "F": [
+              14,
+              21
+            ]
+          },
+          "per_style_new_accuracy": {
+            "brown": 1.0,
+            "orange": 1.0,
+            "black": 1.0,
+            "purple": 1.0,
+            "teal": 1.0,
+            "blue": 1.0,
+            "red": 1.0,
+            "green": 1.0
+          },
+          "per_style_old_accuracy": {
+            "brown": 0.998291015625,
+            "blue": 0.998291015625,
+            "red": 0.99853515625,
+            "purple": 0.998046875,
+            "green": 0.9990234375,
+            "orange": 0.994140625,
+            "teal": 0.99951171875,
+            "black": 0.990478515625
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0
+        }
+      },
+      "ema_replacements": 13432,
+      "old_slot_replacements": 5970,
+      "last_nonzero_logged_v3_loss": {
+        "new": 250,
+        "old": 0
+      }
+    }
+  }
+}

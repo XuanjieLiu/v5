@@ -1,0 +1,118 @@
+{
+  "job_id": "246463",
+  "run": "20261024-2023__hex_rank2_v3only_ood_randomtriplet_struct0_4ppstyle_bs170_s0_10k",
+  "selected_pages": 32,
+  "sampled_pages": 32,
+  "selected_unique_pixel_fragments": 512,
+  "pixel_overlap": {
+    "val": {
+      "pages": 512,
+      "unique_pixel_pages": 512,
+      "unique_pixel_fragments": 8192,
+      "training_page_pixel_overlap": 0,
+      "training_fragment_pixel_overlap": 0
+    },
+    "test": {
+      "pages": 2048,
+      "unique_pixel_pages": 2048,
+      "unique_pixel_fragments": 32768,
+      "training_page_pixel_overlap": 0,
+      "training_fragment_pixel_overlap": 0
+    }
+  },
+  "states": {
+    "initial": {
+      "step": 0,
+      "recomputed_correct": 27874,
+      "count": 32768,
+      "accuracy": 0.85064697265625,
+      "fixed_accuracy": 0.85064697265625,
+      "oracle_accuracy": 0.85064697265625,
+      "manual_count_matches": true,
+      "validation_objective": 0.13110260013490915,
+      "state_and_grads_exactly_unchanged": true,
+      "all_forwards_no_grad_and_eval": true,
+      "source_mapping_unchanged_from_initial": true,
+      "rotated_mapping_accuracy": 0.0,
+      "constant_image_accuracy": 0.0625,
+      "observed_forwards": {
+        "mapping_encoder": 64,
+        "mapping_vq": 64,
+        "recognition_encoder": 256,
+        "recognition_vq": 256,
+        "validation_encoder": 16,
+        "validation_vq": 16,
+        "validation_decoder": 16,
+        "assignment_encoder": 1,
+        "assignment_vq": 1,
+        "visuals_encoder": 1,
+        "visuals_vq": 1,
+        "visuals_decoder": 1,
+        "constant_image_control_encoder": 1,
+        "constant_image_control_vq": 1
+      }
+    },
+    "best": {
+      "step": 7500,
+      "recomputed_correct": 32613,
+      "count": 32768,
+      "accuracy": 0.995269775390625,
+      "fixed_accuracy": 0.995269775390625,
+      "oracle_accuracy": 0.995269775390625,
+      "manual_count_matches": true,
+      "validation_objective": 0.010190573462750763,
+      "state_and_grads_exactly_unchanged": true,
+      "all_forwards_no_grad_and_eval": true,
+      "source_mapping_unchanged_from_initial": true,
+      "rotated_mapping_accuracy": 0.0,
+      "constant_image_accuracy": 0.0625,
+      "observed_forwards": {
+        "mapping_encoder": 64,
+        "mapping_vq": 64,
+        "recognition_encoder": 256,
+        "recognition_vq": 256,
+        "validation_encoder": 16,
+        "validation_vq": 16,
+        "validation_decoder": 16,
+        "assignment_encoder": 1,
+        "assignment_vq": 1,
+        "visuals_encoder": 1,
+        "visuals_vq": 1,
+        "visuals_decoder": 1,
+        "constant_image_control_encoder": 1,
+        "constant_image_control_vq": 1
+      }
+    },
+    "final": {
+      "step": 10000,
+      "recomputed_correct": 32711,
+      "count": 32768,
+      "accuracy": 0.998260498046875,
+      "fixed_accuracy": 0.998260498046875,
+      "oracle_accuracy": 0.998260498046875,
+      "manual_count_matches": true,
+      "validation_objective": 0.010231657914118841,
+      "state_and_grads_exactly_unchanged": true,
+      "all_forwards_no_grad_and_eval": true,
+      "source_mapping_unchanged_from_initial": true,
+      "rotated_mapping_accuracy": 0.0,
+      "constant_image_accuracy": 0.0625,
+      "observed_forwards": {
+        "mapping_encoder": 64,
+        "mapping_vq": 64,
+        "recognition_encoder": 256,
+        "recognition_vq": 256,
+        "validation_encoder": 16,
+        "validation_vq": 16,
+        "validation_decoder": 16,
+        "assignment_encoder": 1,
+        "assignment_vq": 1,
+        "visuals_encoder": 1,
+        "visuals_vq": 1,
+        "visuals_decoder": 1,
+        "constant_image_control_encoder": 1,
+        "constant_image_control_vq": 1
+      }
+    }
+  }
+}

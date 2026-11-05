@@ -1,0 +1,138 @@
+{
+  "job_id": "246938",
+  "protocol": "8 training-only batches per subset; no optimizer steps or eval labels",
+  "shared_plus_loss_weight": 0.0049,
+  "target_grad_weight": 1.0,
+  "subsets": [
+    {
+      "subset_seed": 0,
+      "batches": [
+        {
+          "optim_v3_encoder_grad_norm": 0.5109220028951273,
+          "optim_arithmetic_encoder_grad_norm": 38.873605621670535,
+          "optim_arithmetic_to_v3_grad_ratio": 76.08520557226774,
+          "v3_loss": 0.10233576595783234,
+          "raw_arithmetic_loss": 0.8703816533088684
+        },
+        {
+          "optim_v3_encoder_grad_norm": 1.09717482431232,
+          "optim_arithmetic_encoder_grad_norm": 12.436540739719815,
+          "optim_arithmetic_to_v3_grad_ratio": 11.335058428372806,
+          "v3_loss": 0.10832411050796509,
+          "raw_arithmetic_loss": 1.7904785871505737
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.5828732468273363,
+          "optim_arithmetic_encoder_grad_norm": 11.964836396429696,
+          "optim_arithmetic_to_v3_grad_ratio": 20.52733842487374,
+          "v3_loss": 0.1003989428281784,
+          "raw_arithmetic_loss": 1.2200525999069214
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.28382645425153263,
+          "optim_arithmetic_encoder_grad_norm": 13.034302005785374,
+          "optim_arithmetic_to_v3_grad_ratio": 45.92349236845315,
+          "v3_loss": 0.09469862282276154,
+          "raw_arithmetic_loss": 0.8915326595306396
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.32269800990991665,
+          "optim_arithmetic_encoder_grad_norm": 22.360912420626583,
+          "optim_arithmetic_to_v3_grad_ratio": 69.29361735719655,
+          "v3_loss": 0.0956386998295784,
+          "raw_arithmetic_loss": 0.39137017726898193
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.8429105560347379,
+          "optim_arithmetic_encoder_grad_norm": 15.600832615280744,
+          "optim_arithmetic_to_v3_grad_ratio": 18.508289525606326,
+          "v3_loss": 0.101703941822052,
+          "raw_arithmetic_loss": 0.9706152677536011
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.9449943018846351,
+          "optim_arithmetic_encoder_grad_norm": 32.46636143001123,
+          "optim_arithmetic_to_v3_grad_ratio": 34.35614518020102,
+          "v3_loss": 0.10804741084575653,
+          "raw_arithmetic_loss": 0.6933035850524902
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.961056052341479,
+          "optim_arithmetic_encoder_grad_norm": 2.05127037184342,
+          "optim_arithmetic_to_v3_grad_ratio": 2.1343920230727296,
+          "v3_loss": 0.10401283949613571,
+          "raw_arithmetic_loss": 0.07820793986320496
+        }
+      ],
+      "median_v3_encoder_norm": 0.7128919014310371,
+      "median_raw_arithmetic_encoder_norm": 14.31756731053306,
+      "weight_for_ten_percent": 0.004979141260307407,
+      "selected_weight_median_gradient_ratio": 0.09841054398399371
+    },
+    {
+      "subset_seed": 1,
+      "batches": [
+        {
+          "optim_v3_encoder_grad_norm": 0.574519528687257,
+          "optim_arithmetic_encoder_grad_norm": 16.409335744063068,
+          "optim_arithmetic_to_v3_grad_ratio": 28.561841547070518,
+          "v3_loss": 0.1126951053738594,
+          "raw_arithmetic_loss": 2.195335626602173
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.7960546428276726,
+          "optim_arithmetic_encoder_grad_norm": 20.470168142012245,
+          "optim_arithmetic_to_v3_grad_ratio": 25.714526416553497,
+          "v3_loss": 0.11036477982997894,
+          "raw_arithmetic_loss": 0.4749576449394226
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.7538281129556053,
+          "optim_arithmetic_encoder_grad_norm": 23.573321548547703,
+          "optim_arithmetic_to_v3_grad_ratio": 31.271481049070392,
+          "v3_loss": 0.12014710158109665,
+          "raw_arithmetic_loss": 1.4303008317947388
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.809802867955744,
+          "optim_arithmetic_encoder_grad_norm": 14.32755867959499,
+          "optim_arithmetic_to_v3_grad_ratio": 17.692649960308607,
+          "v3_loss": 0.11494036763906479,
+          "raw_arithmetic_loss": 1.393100619316101
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.4708296244982839,
+          "optim_arithmetic_encoder_grad_norm": 10.751708308558998,
+          "optim_arithmetic_to_v3_grad_ratio": 22.835666553513956,
+          "v3_loss": 0.11025016754865646,
+          "raw_arithmetic_loss": 0.3400363326072693
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.42017346542313855,
+          "optim_arithmetic_encoder_grad_norm": 17.715863428446923,
+          "optim_arithmetic_to_v3_grad_ratio": 42.163213259090604,
+          "v3_loss": 0.10397239029407501,
+          "raw_arithmetic_loss": 0.9556917548179626
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.83909825355368,
+          "optim_arithmetic_encoder_grad_norm": 10.68977937335445,
+          "optim_arithmetic_to_v3_grad_ratio": 12.739603887961838,
+          "v3_loss": 0.11299794167280197,
+          "raw_arithmetic_loss": 1.7015866041183472
+        },
+        {
+          "optim_v3_encoder_grad_norm": 0.7762600996820842,
+          "optim_arithmetic_encoder_grad_norm": 8.518934533474424,
+          "optim_arithmetic_to_v3_grad_ratio": 10.974330043452364,
+          "v3_loss": 0.11335893720388412,
+          "raw_arithmetic_loss": 1.2090555429458618
+        }
+      ],
+      "median_v3_encoder_norm": 0.7650441063188447,
+      "median_raw_arithmetic_encoder_norm": 15.368447211829029,
+      "weight_for_ten_percent": 0.004978018245916175,
+      "selected_weight_median_gradient_ratio": 0.09843274487834233
+    }
+  ]
+}

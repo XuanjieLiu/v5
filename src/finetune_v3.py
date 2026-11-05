@@ -1,7 +1,7 @@
 """V3-only OOD fine-tuning on pages or same/mixed-style arithmetic triplets.
 
-Train: OOD pages -> encoder -> frozen VQ + style -> decoder -> full V3 loss.
-Source pages are evaluation-only. No teacher is instantiated or loaded.
+Train: OOD pages -> encoder -> optionally EMA-updated VQ + style -> decoder.
+Source pages are evaluation-only. Optional frozen codeRecon uses the same triplets.
 """
 from __future__ import annotations
 
@@ -22,12 +22,16 @@ from .adapt import (
 from .adaptation_visuals import write_adaptation_visual_bundle
 from .data import iter_batches_forever, make_v3_page_loader, normalize_content_symbols
 from .eval import compare_code_majority_mappings, majority_label_code_consistency_from_mapping
-from .finetune_visuals import plot_finetune_losses, plot_per_style_recognition
+from .finetune_visuals import plot_codebook_drift, plot_finetune_losses, plot_per_style_recognition
 from .pipelines.v3_finetuning import (
     configure_finetune_parameters, forward_finetune_page, original_finetune_v3_config,
     iter_finetune_eval_batches, make_random_style_finetune_loader, select_finetune_batch,
 )
 from .pipelines.catalog import write_pipeline_snapshot
+from .pipelines.frozen_operator import (
+    build_finetune_teacher, frozen_operator_loss, evaluate_frozen_operator,
+    encoder_gradient_diagnostics,
+)
 from .train import (
     append_metrics, build_v3_loss, choose_device, evaluate_v3_page_loss,
     flatten_v3_losses, grad_global_norm, resolve_path, setup_seed,
@@ -38,17 +42,38 @@ from .v3_wrapper import FrozenV3, dump_yaml, load_yaml, save_json
 def resolve_finetune_config(config):
     config = dict(config)
     config.setdefault("adaptation_mode", "v3_only_ood")
-    if config["adaptation_mode"] != "v3_only_ood":
-        raise ValueError("This entry point requires adaptation_mode=v3_only_ood.")
+    if config["adaptation_mode"] not in {"v3_only_ood", "v3_frozen_operator_ood"}:
+        raise ValueError("Expected v3_only_ood or v3_frozen_operator_ood")
+    with_teacher = config["adaptation_mode"] == "v3_frozen_operator_ood"
     # Fail closed instead of silently ignoring an inherited arithmetic/replay setting.
-    if config.get("source_replay_enabled") or config.get("source_plus_checkpoint"):
-        raise ValueError("V3-only fine-tuning cannot load a teacher or enable replay.")
-    if config.get("ood_update_codebook") or config.get("source_update_codebook"):
-        raise ValueError("Original-style fine-tuning requires a frozen codebook.")
+    if config.get("source_replay_enabled") or (config.get("source_plus_checkpoint") and not with_teacher):
+        raise ValueError("Replay is disabled; a teacher requires v3_frozen_operator_ood")
+    if config.get("train_plus_during_adaptation", False):
+        raise ValueError("Fine-tuning cannot update the teacher")
+    if with_teacher:
+        if not config.get("source_plus_checkpoint") or config.get("finetune_input_mode") not in {
+            "same_style_triplet", "random_style_triplet"
+        }:
+            raise ValueError("Frozen-operator mode requires a teacher and image-triplet input")
+        if config.get("target_grad_start_step", 0) or config.get("target_grad_warmup_steps", 0):
+            raise ValueError("Frozen-operator fine-tuning uses a constant target weight, not a schedule")
+        if config.get("pred_freeze_codebook", True) is not True:
+            raise ValueError("Prediction codebook must remain frozen")
+        for key, default in (("plus_loss_weight", 0.0), ("target_grad_weight", 1.0)):
+            config.setdefault(key, default)
+            if not math.isfinite(float(config[key])) or float(config[key]) < 0:
+                raise ValueError(f"{key} must be finite and nonnegative")
+    config.setdefault("ood_update_codebook", False)
+    if not isinstance(config["ood_update_codebook"], bool):
+        raise ValueError("ood_update_codebook must be a boolean")
+    if config.get("source_update_codebook"):
+        raise ValueError("Source pages are evaluation-only; source_update_codebook must be false")
     for name in ("plus_loss_weight", "plus_l1_loss_weight", "target_grad_weight",
                  "pred_commit_loss_weight", "target_vq_ce_loss_weight",
                  "triplet_self_recon_loss_weight", "triplet_v3_structure_loss_weight",
                  "ood_self_recon_loss_weight", "predicted_image_recon_loss_weight"):
+        if with_teacher and name in {"plus_loss_weight", "target_grad_weight"}:
+            continue
         if float(config.get(name, 0)) != 0:
             raise ValueError(f"{name} is not part of the V3-only objective.")
     if config.get("resume_checkpoint"):
@@ -59,8 +84,23 @@ def resolve_finetune_config(config):
     config.setdefault("seed", 0)
     config.setdefault("finetune_input_mode", "page")
     config.setdefault("finetune_structure_loss_weight", 1.0)
+    config.setdefault("finetune_recon_loss_weight", 1.0)
+    config.setdefault("finetune_update_bn_stats", True)
+    if not isinstance(config["finetune_update_bn_stats"], bool):
+        raise ValueError("finetune_update_bn_stats must be a boolean")
+    recon_weight = float(config["finetune_recon_loss_weight"])
+    if not math.isfinite(recon_weight) or recon_weight < 0:
+        raise ValueError("finetune_recon_loss_weight must be finite and nonnegative")
     config.setdefault("finetune_triplet_eval_seed", 7701)
     config.setdefault("finetune_drop_last", False)
+    config.setdefault("finetune_train_pages_per_style", 0)
+    config.setdefault("finetune_subset_seed", 0)
+    for key in ("finetune_train_pages_per_style", "finetune_subset_seed"):
+        value = config[key]
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise ValueError(f"{key} must be a nonnegative integer")
+    if config["finetune_train_pages_per_style"] and config["finetune_input_mode"] != "random_style_triplet":
+        raise ValueError("Training page subsets currently require random_style_triplet")
     if config["finetune_input_mode"] not in {"page", "same_style_triplet", "random_style_triplet"}:
         raise ValueError("finetune_input_mode must be page, same_style_triplet or random_style_triplet")
     structure_weight = float(config["finetune_structure_loss_weight"])
@@ -97,7 +137,7 @@ def resolve_finetune_config(config):
     if not math.isfinite(lr) or lr <= 0 or not math.isfinite(wd) or wd < 0:
         raise ValueError("Invalid fine-tuning LR/weight decay.")
     config.update(source_replay_enabled=False, source_update_codebook=False,
-                  ood_update_codebook=False, train_plus_during_adaptation=False,
+                  train_plus_during_adaptation=False,
                   v3_adaptation_scope="full_v3")
     return config
 
@@ -107,12 +147,17 @@ def build_finetune_model(config, run_dir, device):
     effective = original_finetune_v3_config(
         load_yaml(source_config), config["decoder_style_mode"],
         config["finetune_structure_loss_weight"],
+        recon_weight=config.get("finetune_recon_loss_weight", 1.0),
     )
     if int(effective["model_config"]["n_fragments"]) != config["v3_n_fragments"]:
         raise ValueError("Checkpoint architecture and dataset fragment counts differ.")
+    if config["ood_update_codebook"] and effective["model_config"].get("quantizer", "ema") != "ema":
+        raise ValueError("Fine-tuning codebook updates currently support only native EMA VQ")
     effective_path = run_dir / "v3_effective_config.yaml"
     dump_yaml(effective, effective_path)
     checkpoint = resolve_path(config["v3_checkpoint"])
+    # Default wrapper calls (mapping/visualization) stay read-only. Only the
+    # explicitly configured image-training forward may update EMA atoms.
     v3 = FrozenV3(resolve_path(config["v3_root"]), effective_path, checkpoint,
                   device=device, trainable=True, freeze_codebook=True)
     # Loading this substrate must be exact; no silently initialized model weights.
@@ -137,12 +182,16 @@ def finetune(config):
     (run_dir / "vis").mkdir(parents=True, exist_ok=True)
     (run_dir / "diagnostics").mkdir(exist_ok=True)
     v3, parameters = build_finetune_model(config, run_dir, device)
+    teacher = (build_finetune_teacher(v3, config)
+               if config["adaptation_mode"] == "v3_frozen_operator_ood" else None)
+    initial_teacher = None if teacher is None else _state_snapshot(teacher)
     dump_yaml(config, run_dir / "config.yaml")
     write_pipeline_snapshot(config, run_dir, "finetune_v3")
     loss_fn = build_v3_loss(v3, include_rank=False)
     # Health on complete pages always uses the original objective, even when
     # the training arm disables structure. It never selects the checkpoint.
     health_loss_fn = deepcopy(loss_fn)
+    health_loss_fn.config["weights"]["recon_loss"] = 1.0
     for name in ("content_loss", "style_loss", "sample_loss", "fragment_loss"):
         health_loss_fn.config["weights"][name] = 1.0
     optimizer = torch.optim.AdamW(
@@ -150,6 +199,7 @@ def finetune(config):
         weight_decay=float(config["v3_adaptation_weight_decay"]),
     )
     initial_vq = _state_snapshot(v3.model.vq)
+    initial_codebook = v3.model.vq.codebook.detach().cpu().clone()
     initial_encoder = _parameter_snapshot(v3.model.encoder)
     initial_decoder = _parameter_snapshot(v3.model.decoder)
     initial_bn = {name: value.detach().cpu().clone()
@@ -216,6 +266,12 @@ def finetune(config):
         }
         if triplet_mode:
             payload["ood_full_page_v3_loss"] = evaluate_v3_page_loss(v3, health_loss_fn, val_loader)
+        if teacher is not None:
+            payload["ood_addition"] = evaluate_frozen_operator(
+                v3, teacher, objective_val_loader, config, mapping, fixed_mapping)
+            payload["combined_val_objective"] = (
+                payload["ood_val_v3_loss"]["v3_total_loss"]
+                + payload["ood_addition"]["weighted_arithmetic_loss"])
         if test:
             payload["ood_test"] = recognize(config["ood_test_dir"], current, config["ood_test_max_pages"])
             payload["seen_test"] = recognize(config["seen_test_dir"], current, config["seen_test_max_pages"])
@@ -227,15 +283,21 @@ def finetune(config):
             ("source", payload["source_val"], config["source_replay_val_dir"]),
         ):
             write_adaptation_visual_bundle(
-                v3=v3, addition_model=None, config={**config, "adaptation_visual_data_dir": data_dir},
-                run_dir=run_dir, tag=tag, state_label=f"V3-only {config['decoder_style_mode']}: {tag}",
+                v3=v3, addition_model=teacher, config={**config, "adaptation_visual_data_dir": data_dir},
+                run_dir=run_dir, tag=tag, state_label=(
+                    f"{'V3 + frozen codeRecon' if teacher is not None else 'V3-only'} "
+                    f"{config['decoder_style_mode']}: {tag}"),
                 current_source_mapping=mapping, recognition=recognition, domain=domain,
             )
 
-    def metrics(payload, mapping, losses=None, batch_samples=None):
+    def metrics(payload, mapping, losses=None, batch_samples=None, arithmetic=None, gradient_stats=None):
         drift = _max_state_drift(v3.model.vq, initial_vq)
-        if drift != 0:
+        if not config["ood_update_codebook"] and drift != 0:
             raise RuntimeError(f"Frozen VQ state drifted: {drift}")
+        atom_delta = v3.model.vq.codebook.detach().cpu().double() - initial_codebook.double()
+        atom_l2 = atom_delta.norm(dim=-1)
+        if not torch.isfinite(atom_l2).all():
+            raise RuntimeError("Nonfinite codebook atoms")
         consistency = majority_label_code_consistency_from_mapping(mapping, label_counts=(label_count,))
         row = {
             "step": payload["step"], "val_objective": payload["ood_val_v3_loss"]["v3_total_loss"],
@@ -253,10 +315,15 @@ def finetune(config):
             "encoder_grad_norm": grad_global_norm(v3.model.encoder.parameters()),
             "decoder_grad_norm": grad_global_norm(v3.model.decoder.parameters()),
             "codebook_max_abs_drift": drift,
+            "codebook_atom_mean_l2_drift": float(atom_l2.mean()),
+            "codebook_atom_max_l2_drift": float(atom_l2.max()),
+            "optim_ood_update_codebook": config["ood_update_codebook"],
             "vq_grad_norm": grad_global_norm(v3.model.vq.parameters()),
             "optim_encoder_lr": optimizer.param_groups[0]["lr"],
             "optim_decoder_lr": optimizer.param_groups[0]["lr"],
             "optim_structure_weight": float(config["finetune_structure_loss_weight"]),
+            "optim_recon_weight": float(config["finetune_recon_loss_weight"]),
+            "optim_bn_update_stats": config["finetune_update_bn_stats"],
             "optim_input_fragments": 3 if triplet_mode else label_count,
             "optim_batch_samples": batch_samples,
             "optim_image_count": None if batch_samples is None else batch_samples * (
@@ -265,9 +332,29 @@ def finetune(config):
                 (float((value.detach().cpu().double() - initial_bn[name].double()).abs().max())
                  for name, value in v3.model.named_buffers() if name in initial_bn), default=0.0),
         }
+        if not config["finetune_update_bn_stats"] and row["bn_max_abs_drift"] != 0:
+            raise RuntimeError("Frozen BatchNorm running statistics changed")
         for name, weight in config["resolved_loss_config"]["weights"].items():
             row[f"optim_weighted_{name}"] = (
                 None if losses is None else weight * float(losses[name].detach()))
+        if teacher is not None:
+            teacher_drift = _max_state_drift(teacher, initial_teacher)
+            teacher_grad = grad_global_norm(teacher.parameters())
+            if teacher_drift != 0 or teacher_grad != 0:
+                raise RuntimeError("Frozen teacher changed or acquired parameter gradients")
+            row.update(plus_max_abs_drift=teacher_drift, plus_grad_norm=teacher_grad,
+                       optim_arithmetic_weight=float(config["plus_loss_weight"]),
+                       effective_target_grad_weight=float(config["target_grad_weight"]),
+                       val_combined_objective=payload["combined_val_objective"],
+                       **{f"val_{k}": value for k, value in payload["ood_addition"].items()})
+            for key in ("pred_mse_loss", "target_mse_loss", "pred_direction_loss", "target_direction_loss",
+                        "raw_arithmetic_loss", "weighted_arithmetic_loss", "pred_commit_loss"):
+                row[f"optim_{key}"] = None if arithmetic is None else float(arithmetic[key].detach())
+            for key in ("optim_v3_encoder_grad_norm", "optim_arithmetic_encoder_grad_norm",
+                        "optim_arithmetic_to_v3_grad_ratio"):
+                row[key] = None if gradient_stats is None else gradient_stats[key]
+            if arithmetic is not None:
+                row["optim_loss"] += float(arithmetic["weighted_arithmetic_loss"].detach())
         for name, module, initial in (("encoder", v3.model.encoder, initial_encoder),
                                       ("decoder", v3.model.decoder, initial_decoder)):
             row.update({f"{name}_{key}": value for key, value in _parameter_drift_stats(module, initial).items()})
@@ -280,6 +367,7 @@ def finetune(config):
         write_adaptation_curves(run_dir / "metrics.csv", run_dir / "vis/adaptation_curves.png")
         plot_finetune_losses(run_dir / "metrics.csv", run_dir / "vis/loss_curves.png")
         plot_per_style_recognition(run_dir)
+        plot_codebook_drift(run_dir / "metrics.csv", run_dir / "vis/codebook_drift.png")
 
     baseline, mapping = evaluate(0, test=True)
     save_json(baseline, run_dir / "baseline.json")
@@ -300,6 +388,16 @@ def finetune(config):
     ))
     if len(train_loader) == 0:
         raise ValueError("Empty OOD fine-tuning dataset.")
+    if config["finetune_input_mode"] == "random_style_triplet":
+        manifest = train_loader.dataset.sampling_manifest()
+        manifest["full_batches_per_traversal"] = len(train_loader)
+        source_manifest = resolve_path(config["ood_adapt_dir"]).parent / "manifest.json"
+        if source_manifest.exists():
+            manifest["source_manifest_sha256"] = sha256_file(source_manifest)
+        save_json(manifest, run_dir / "training_data_manifest.json")
+        print(f"OOD training pool: {manifest['selected_page_count']} pages, "
+              f"{manifest['selected_fragment_count']} fragments, "
+              f"{manifest['style_page_counts']}; {len(train_loader)} batches/traversal", flush=True)
     batches = iter_batches_forever(train_loader)
     triplet_generator = torch.Generator().manual_seed(int(config["seed"]))
     best_value = float("inf")
@@ -307,24 +405,37 @@ def finetune(config):
     for step in range(1, max_steps + 1):
         optimizer.zero_grad(set_to_none=True)
         batch = select_finetune_batch(next(batches), config, triplet_generator)
-        output = forward_finetune_page(v3, loss_fn, batch)
-        if not torch.isfinite(output.losses["total_loss"]):
-            raise RuntimeError(f"Nonfinite training loss at step {step}.")
-        output.losses["total_loss"].backward()
-        optimizer.step()
+        output = forward_finetune_page(
+            v3, loss_fn, batch, update_bn_stats=config["finetune_update_bn_stats"],
+            update_codebook=config["ood_update_codebook"])
         do_eval = (step == 1 or step == max_steps or step % int(config["eval_interval"]) == 0
                    or step % int(config["adaptation_visual_interval"]) == 0)
+        arithmetic = gradient_stats = None
+        total_loss = output.losses["total_loss"]
+        if teacher is not None:
+            arithmetic, _ = frozen_operator_loss(v3, teacher, output.content_vq, config)
+            if do_eval:
+                gradient_stats = encoder_gradient_diagnostics(
+                    v3, total_loss, arithmetic["weighted_arithmetic_loss"])
+            total_loss = total_loss + arithmetic["weighted_arithmetic_loss"]
+        if not torch.isfinite(total_loss):
+            raise RuntimeError(f"Nonfinite training loss at step {step}.")
+        total_loss.backward()
+        optimizer.step()
         if not do_eval:
             continue
         payload, mapping = evaluate(step)
         save_json(payload, run_dir / f"diagnostics/step_{step:08d}.json")
         save_json(mapping, run_dir / f"source_code_to_letter_mapping_step_{step}.json")
         save_json(mapping, run_dir / "source_code_to_letter_mapping_latest.json")
-        row = metrics(payload, mapping, output.losses, batch_samples=len(batch["images"]))
+        row = metrics(payload, mapping, output.losses, batch_samples=len(batch["images"]),
+                      arithmetic=arithmetic, gradient_stats=gradient_stats)
         state = _move_to_cpu({
             "step": step, "v3_model": v3.model.state_dict(), "optimizer": optimizer.state_dict(),
             "config": config, "val_objective": row["val_objective"],
         })
+        if teacher is not None:
+            state["addition_model"] = _move_to_cpu(teacher.state_dict())
         torch.save(state, run_dir / "latest.pt")
         if row["val_objective"] < best_value:
             best_value = row["val_objective"]
@@ -335,8 +446,9 @@ def finetune(config):
         print(f"step={step} loss={row['optim_loss']:.6f} val_loss={row['val_objective']:.6f} "
               f"ood_recognition={row['val_all_accuracy']:.4f} "
               f"source_recognition={row['source_val_all_accuracy']:.4f} "
-              f"source_oracle={row['source_val_oracle_one_to_one_accuracy']:.4f} "
-              f"vq_drift={row['codebook_max_abs_drift']:.0f}", flush=True)
+              f"source_purity={row['source_val_code_purity']:.4f} "
+              f"vq_state_drift={row['codebook_max_abs_drift']:.6g} "
+              f"atom_l2={row['codebook_atom_mean_l2_drift']:.6g}", flush=True)
 
     final, mapping = evaluate(max_steps, test=True)
     save_json(final, run_dir / "final_evaluation.json")
@@ -356,6 +468,9 @@ def finetune(config):
     visuals(best_payload, mapping, f"best_step_{best['step']:08d}")
     summary["best_step"] = best["step"]
     summary["best"] = best_payload
+    if teacher is not None:
+        summary["plus_max_abs_drift"] = _max_state_drift(teacher, initial_teacher)
+        summary["checkpoint_selection"] = "unchanged V3 validation objective; addition is diagnostic"
     save_json(summary, run_dir / "adaptation_summary.json")
     print(f"Completed {max_steps} steps; best step={best['step']}; run={run_dir}", flush=True)
     return run_dir

@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="795.6pt" height="491.184pt" viewBox="0 0 795.6 491.184" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-10-25</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.9.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 491.184 
+L 795.6 491.184 
+L 795.6 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 7.2 47.249856 
+L 788.4 47.249856 
+" clip-path="url(#pdc4a545ec6)" style="fill: none; stroke: #dce0da; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 7.2 98.742528 
+L 788.4 98.742528 
+" clip-path="url(#pdc4a545ec6)" style="fill: none; stroke: #dce0da; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 7.2 150.2352 
+L 788.4 150.2352 
+" clip-path="url(#pdc4a545ec6)" style="fill: none; stroke: #dce0da; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 7.2 201.727872 
+L 788.4 201.727872 
+" clip-path="url(#pdc4a545ec6)" style="fill: none; stroke: #dce0da; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 7.2 253.220544 
+L 788.4 253.220544 
+" clip-path="url(#pdc4a545ec6)" style="fill: none; stroke: #dce0da; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 7.2 304.713216 
+L 788.4 304.713216 
+" clip-path="url(#pdc4a545ec6)" style="fill: none; stroke: #dce0da; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 7.2 356.205888 
+L 788.4 356.205888 
+" clip-path="url(#pdc4a545ec6)" style="fill: none; stroke: #dce0da; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="text_1">
+    <text style="fill: #252724; font: 700 21px 'DejaVu Sans'; text-anchor: start" x="22.824" y="32.692399" transform="rotate(-0 22.824 32.692399)">LOSS DICTIONARY</text>
+   </g>
+   <g id="text_2">
+    <text style="fill: #a04f3b; font: 700 16px 'DejaVu Sans'; text-anchor: start" x="22.824" y="71.80374" transform="rotate(-0 22.824 71.80374)">L1</text>
+   </g>
+   <g id="text_3">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="69.696" y="70.284052" transform="rotate(-0 69.696 70.284052)">Reconstruction</text>
+   </g>
+   <g id="text_4">
+    <!-- $\mathrm{MSE}(D(e,s),x)$ -->
+    <g style="fill: #252724" transform="translate(241.56 70.656448)">
+     <text>
+      <tspan style="font: 17px 'DejaVu Sans'" x="0 14.66748 25.458496 36.199707 55.922363 73.013672 90.586426 97.21875 115.995117" y="-0.09375">MSE((,),)</tspan>
+      <tspan style="font: oblique 17px 'DejaVu Sans'" x="42.832031 62.554688 81.729492 105.93457" y="-0.09375">Desx</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_5">
+    <text style="fill: #626963; font: 11px 'DejaVu Sans'; text-anchor: start" x="241.56" y="90.413369" transform="rotate(-0 241.56 90.413369)">Own observed image; decoder and both encoder heads train.</text>
+   </g>
+   <g id="text_6">
+    <text style="fill: #a04f3b; font: 700 16px 'DejaVu Sans'; text-anchor: start" x="22.824" y="123.296412" transform="rotate(-0 22.824 123.296412)">L2</text>
+   </g>
+   <g id="text_7">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="69.696" y="121.776724" transform="rotate(-0 69.696 121.776724)">Commitment</text>
+   </g>
+   <g id="text_8">
+    <!-- $\mathrm{MSE}(z,\mathrm{sg}(e))$ -->
+    <g style="fill: #252724" transform="translate(241.56 122.151776)">
+     <text>
+      <tspan style="font: 17px 'DejaVu Sans'" x="0 14.66748 25.458496 36.199707 51.755371 60.471191 69.328125 80.119141 97.210449 103.842773" y="-0.09375">MSE(,sg())</tspan>
+      <tspan style="font: oblique 17px 'DejaVu Sans'" x="42.832031 86.751465" y="-0.09375">ze</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_9">
+    <text style="fill: #626963; font: 11px 'DejaVu Sans'; text-anchor: start" x="241.56" y="141.906041" transform="rotate(-0 241.56 141.906041)">Coefficient 0.1; codebook updates separately through image EMA.</text>
+   </g>
+   <g id="text_10">
+    <text style="fill: #a04f3b; font: 700 16px 'DejaVu Sans'; text-anchor: start" x="22.824" y="174.789084" transform="rotate(-0 22.824 174.789084)">L3</text>
+   </g>
+   <g id="text_11">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="69.696" y="173.269396" transform="rotate(-0 69.696 173.269396)">V3 loss</text>
+   </g>
+   <g id="text_12">
+    <!-- $L_{\mathrm{content}}+L_{\mathrm{style}}+L_{\mathrm{sample}}+L_{\mathrm{fragment}}$ -->
+    <g style="fill: #252724" transform="translate(241.56 173.134448)">
+     <text>
+      <tspan style="font: oblique 17px 'DejaVu Sans'" x="0 76.364697 135.704492 209.774023" y="-0.609375">LLLL</tspan>
+      <tspan style="font: 11.9px 'DejaVu Sans'" x="9.471191 16.013867 23.294482 30.836572 35.502441 42.82373 50.36582 85.835889 92.035742 96.701611 103.743994 107.050195 145.175684 151.375537 158.667773 170.259814 177.813525 181.119727 219.245215 223.434619 228.3271 235.619336 243.173047 254.765088 262.086377 269.628467" y="2.1796875">contentstylesamplefragment</tspan>
+      <tspan style="font: 17px 'DejaVu Sans'" x="58.808545 118.14834 192.217871" y="-0.609375">+++</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_13">
+    <text style="fill: #626963; font: 11px 'DejaVu Sans'; text-anchor: start" x="241.56" y="193.398713" transform="rotate(-0 241.56 193.398713)">Coefficient lambda = 0 or 1, on both new and replay domains.</text>
+   </g>
+   <g id="text_14">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="69.696" y="224.762068" transform="rotate(-0 69.696 224.762068)">Four V3 terms</text>
+   </g>
+   <g id="text_15">
+    <!-- $[r-C_f/(C_b+\epsilon)]_+/r\quad [r-S_b/(S_f+\epsilon)]_+/r$ -->
+    <g style="fill: #252724" transform="translate(241.56 225.134464)">
+     <text>
+      <tspan style="font: 17px 'DejaVu Sans'" x="0 16.933594 51.014111 56.74165 86.574658 113.319775 119.9521 141.819678 171.096533 188.030127 224.39585 230.123389 255.512988 282.258105 288.89043 310.758008" y="-0.078125">[−/(+)]/[−/(+)]/</tspan>
+      <tspan style="font: oblique 17px 'DejaVu Sans'" x="6.632324 34.489746 63.373975 104.130811 147.547217 177.728857 205.586279 236.755713 273.069141 316.485547" y="-0.078125">rCCεrrSSεr</tspan>
+      <tspan style="font: oblique 11.9px 'DejaVu Sans'" x="46.359863 75.244092 216.377295 247.546729" y="2.7109375">fbbf</tspan>
+      <tspan style="font: 11.9px 'DejaVu Sans'" x="129.065527 298.003857" y="2.7109375">++</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_16">
+    <text style="fill: #626963; font: 11px 'DejaVu Sans'; text-anchor: start" x="241.56" y="244.891385" transform="rotate(-0 241.56 244.891385)">Content / style; hinge [u]+ = max(u, 0).</text>
+   </g>
+   <g id="text_17">
+    <!-- $[r-S_b/(C_b+\epsilon)]_+/r\quad [r-C_f/(S_f+\epsilon)]_+/r$ -->
+    <g style="fill: #252724" transform="translate(241.56 276.627136)">
+     <text>
+      <tspan style="font: 17px 'DejaVu Sans'" x="0 16.933594 53.299316 59.026855 88.859863 115.60498 122.237305 144.104883 173.381738 190.315332 224.39585 230.123389 255.512988 282.258105 288.89043 310.758008" y="-0.078125">[−/(+)]/[−/(+)]/</tspan>
+      <tspan style="font: oblique 17px 'DejaVu Sans'" x="6.632324 34.489746 65.65918 106.416016 149.832422 180.014062 207.871484 236.755713 273.069141 316.485547" y="-0.078125">rSCεrrCSεr</tspan>
+      <tspan style="font: oblique 11.9px 'DejaVu Sans'" x="45.280762 77.529297 219.741602 247.546729" y="2.7109375">bbff</tspan>
+      <tspan style="font: 11.9px 'DejaVu Sans'" x="131.350732 298.003857" y="2.7109375">++</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_18">
+    <text style="fill: #626963; font: 11px 'DejaVu Sans'; text-anchor: start" x="241.56" y="296.384057" transform="rotate(-0 241.56 296.384057)">Sample / fragment; r = 15, epsilon = 1e-5.</text>
+   </g>
+   <g id="text_19">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="69.696" y="327.747412" transform="rotate(-0 69.696 327.747412)">V3 entire loss</text>
+   </g>
+   <g id="text_20">
+    <!-- $L_d=L_1^{(d)}+0.1L_2^{(d)}+\lambda L_3^{(d)}$ -->
+    <g style="fill: #252724" transform="translate(241.56 332.202464)">
+     <text>
+      <tspan style="font: oblique 17px 'DejaVu Sans'" x="0 38.35791 114.229089 163.064622 173.125169" y="-0.07656250000000142">LLLλL</tspan>
+      <tspan style="font: oblique 11.9px 'DejaVu Sans'" x="9.471191 53.664098 129.535277 188.431357" y="2.7124999999999986 -7.790625 -7.9546875 -7.9546875">dddd</tspan>
+      <tspan style="font: 17px 'DejaVu Sans'" x="20.801758 69.637292 87.193444 98.009362 103.413171 145.50847" y="-0.07656250000000142">=+0.1+</tspan>
+      <tspan style="font: 11.9px 'DejaVu Sans'" x="47.829102 49.021471 61.217809 123.70028 124.89265 137.088988 182.596361 183.78873 195.985068" y="4.571874999999999 -7.790625 -7.790625 4.571874999999999 -7.9546875 -7.9546875 4.571874999999999 -7.9546875 -7.9546875">1()2()3()</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_21">
+    <text style="fill: #626963; font: 11px 'DejaVu Sans'; text-anchor: start" x="241.56" y="347.876729" transform="rotate(-0 241.56 347.876729)">d is new or old content; objectives are reduced within each domain.</text>
+   </g>
+   <g id="text_22">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="69.696" y="379.240084" transform="rotate(-0 69.696 379.240084)">Optimizer objective</text>
+   </g>
+   <g id="text_23">
+    <!-- $L_{\mathrm{total}}=L_{\mathrm{new}}+\rho L_{\mathrm{old}}$ -->
+    <g style="fill: #252724" transform="translate(241.56 379.577948)">
+     <text>
+      <tspan style="font: oblique 17px 'DejaVu Sans'" x="0 58.01499 113.415234 124.20625" y="-0.609375">LLρL</tspan>
+      <tspan style="font: 11.9px 'DejaVu Sans'" x="9.471191 14.137061 21.417676 26.083545 33.375781 67.486182 75.028271 82.349561 133.677441 140.958057 144.264258" y="2.1796875">totalnewold</tspan>
+      <tspan style="font: 17px 'DejaVu Sans'" x="40.458838 95.859082" y="-0.609375">=+</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_24">
+    <text style="fill: #626963; font: 11px 'DejaVu Sans'; text-anchor: start" x="241.56" y="399.369401" transform="rotate(-0 241.56 399.369401)">rho = 1 with replay, 0 without replay. No addition or rank loss.</text>
+   </g>
+   <g id="text_25">
+    <text style="fill: #252724; font: 11px 'DejaVu Sans'; text-anchor: start" x="22.824" y="443.45736" transform="rotate(-0 22.824 443.45736)">x: image; z: raw content; e: VQ atom; s: style; D: decoder; sg: stop-gradient.</text>
+   </g>
+   <g id="text_26">
+    <text style="fill: #252724; font: 11px 'DejaVu Sans'; text-anchor: start" x="22.824" y="462.52872" transform="rotate(-0 22.824 462.52872)">C_f / C_b: within / between-page spread, averaged over raw and VQ; S_f / S_b: style spread.</text>
+   </g>
+   <g id="text_27">
+    <text style="fill: #252724; font: 11px 'DejaVu Sans'; text-anchor: start" x="22.824" y="481.60008" transform="rotate(-0 22.824 481.60008)">Spread uses mean pairwise Euclidean distance; between-page spread uses page means.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pdc4a545ec6">
+   <rect x="7.2" y="7.2" width="781.2" height="476.784"/>
+  </clipPath>
+ </defs>
+</svg>

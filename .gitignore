@@ -1,13 +1,21 @@
+# Python caches and local environments.
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
 .env
 .venv/
+
+# Editor and operating-system files.
 .DS_Store
 .vscode/
 
-# Experiment artifacts live outside git history.
+# Training outputs and checkpoints. Keep lightweight experiment_records/ tracked.
 runs/
 *.pt
 *.pth
 *.ckpt
 *.log
+
+# Generated HTML reports, figures, evidence copies, and ZIP delivery packages.
+# Keep builders/templates and the backup workflow in scripts/ and operation_manual/.
+/reports/

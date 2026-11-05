@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="New-content fine-tuning of pretrained V3: codebook capacity, old-content replay and the four-term V3 loss. Evidence from ten formal runs.">
+<title>New-Content Fine-Tuning | V5 Research</title>
+<link rel="stylesheet" href="assets/report.css"><link rel="stylesheet" href="assets/content.css">
+<script defer src="assets/visualizations.js"></script><script defer src="assets/report.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="wrap"><div class="brand">V5 / Research reports</div><div class="edition">November 2, 2026 &middot; Report 02</div></div></header>
+<main>
+<div class="hero wrap">
+ <p class="eyebrow">CONTENT EXPANSION / CODEBOOK CAPACITY / OCT 31 &ndash; NOV 1</p>
+ <h1>New-content<br>fine-tuning.</h1>
+ <p class="deck">Reconstruction can learn more than new colors. With an expanded K32 codebook and old-content replay, pretrained V3 learns six new glyphs, even when all training colors are new, without the four-term V3 loss.</p>
+ <div class="abstract"><div><strong>16 &rarr; 22</strong><span>From 0&ndash;9 / a&ndash;f to<br>six additional uppercase glyphs A&ndash;F</span></div><div><strong>100% / 100%</strong><span>Final new / old recognition<br>K32, old styles, V3 loss off</span></div><div><strong>99.984% /<br>99.783%</strong><span>Final new / old recognition<br>K32, new styles, V3 loss off</span></div></div>
+</div>
+<nav class="contents" aria-label="Report sections"><div class="wrap"><a href="#target">Target &amp; setting</a><a href="#framework">Framework</a><a href="#protocol">Metrics</a><a href="#group1">01 / K22</a><a href="#group2">02 / K32</a><a href="#group3">03 / New styles</a><a href="#group4">04 / No replay</a><a href="#all-runs">All runs</a><a href="#conclusions">Conclusions</a></div></nav>
+<div class="wrap">
+<section id="target">
+ <h2>From a fixed symbol inventory<br>to six new glyph classes.</h2>
+ <p class="lead">Earlier color fine-tuning kept the 16 known HEX glyphs. This study adds uppercase <strong>A B C D E F</strong>, which are visually distinct from the pretrained lowercase <strong>a b c d e f</strong>. The task is content expansion, not learning six new numerical values.</p>
+ <div class="columns"><div><h3>Common target</h3><p>Recognize and reconstruct the new six while preserving the old sixteen, using images alone for optimization. No arithmetic operator, character-label target, rank penalty or distillation loss is used.</p></div><div><h3>Question</h3><p>How far can reconstruction plus commitment take pretrained V3, without the four-term V3 loss? Success requires jointly separating all 22 classes, not merely rendering A&ndash;F well.</p></div></div>
+ <dl class="protocol">
+ <div><dt>COMMON SOURCE</dt><dd>Original HEX MEAN-RANK2/K16 V3, macro-best epoch 59. Content/style tensors are 512D each; RANK2 is a regularizer, not a 2D embedding. No arm starts from a color-fine-tuned model.</dd></div>
+ <div><dt>EXPANSION, NOT RANDOM ATOMS</dt><dd>Preserve the original 16 atom/EMA rows at initialization. Append K&minus;16 centroids from <strong>unlabeled new-training encoder features using KMeans</strong>. No glyph is assigned its own reserved atom. All K atoms subsequently update.</dd></div>
+ <div><dt>SHARED TRAINABLE MODEL</dt><dd>One encoder, both heads, decoder, BN state and optimizer. All image-path atoms update through EMA; old/new images may use any slot. Replay is not a second model.</dd></div>
+ <div><dt>COMMON OPTIMIZATION</dt><dd>AdamW LR 1e-4, weight decay 0.01, training seed 0; own-image style decoding. Recon weight 1, commitment 0.1, V3 loss 0 or 1. Replay weight 1 when present. Fresh runs: 10k updates.</dd></div>
+ </dl>
+ <h3 class="subhead">What is shared, and what changes</h3>
+ <div class="table-scroll"><table class="design-table"><thead><tr><th>Group</th><th>Codebook / content</th><th>Colors</th><th>Training pool per color &times; glyph</th><th>Forward / history</th></tr></thead><tbody>
+ <tr><td>01</td><td>22 / 22</td><td>Old eight</td><td>New 256; old 10,000</td><td>Separate 10k; then mixed continuation to 40k</td></tr>
+ <tr><td>02</td><td>32 / 22</td><td>Old eight</td><td>New 256; old 10,000</td><td>Fresh mixed 10k</td></tr>
+ <tr><td>03</td><td>32 / 22</td><td>New eight</td><td>New 256; old 256</td><td>Fresh mixed 10k</td></tr>
+ <tr><td>04</td><td>32 / 22 evaluated</td><td><strong>Old eight</strong></td><td>New 256; no old-content replay</td><td>Fresh new-only 10k</td></tr>
+ </tbody></table></div>
+ <p class="table-note">Old colors: black, blue, green, red, teal, purple, orange, brown. New colors: pink, salmon, gold, lime, cyan, magenta, gray, peru. Each dataset preserves the corrected renderer, font, noise and blur. Group 03 changes both palette and old-content pool size.</p>
+ <div class="note caution"><strong>Scope correction:</strong> existing no-replay failures use old colors. A <em>new-style &times; new-content-only</em> arm has not been run. Also, K22 and K32 differ in forward/history, not only K. The evidence supports a successful K32 recipe, not a proof that K &gt; |content| is necessary.</div>
+</section>
+<section id="framework">
+ <h2>One image model. Three loss terms.</h2>
+ <figure class="diagram"><img src="assets/model_full_finetuning.svg" alt="Content expansion from K16 to K22 or K32 by unlabeled KMeans, followed by a shared mixed-image encoder, image-EMA VQ, decoder, reconstruction, commitment and optional V3 loss."><figcaption>The fresh K32 replay runs concatenate 384 new and 384 old images into one encoder/decoder forward. Each new page has six same-style fragments; each old page has sixteen. Page axes are restored before separately computing each domain's V3 loss. One pooled image-EMA update follows backward. Historical K22 initially used separate forwards.</figcaption></figure>
+ <figure class="formula-sheet"><img src="assets/loss_dictionary.svg" alt="Definitions of L1 reconstruction, L2 commitment, L3 four-term V3 loss, domain V3 entire loss and summed new plus old-replay optimizer objective."><figcaption><strong>V3 loss</strong> means content + style + sample + fragment. <strong>V3 entire loss</strong> includes reconstruction and commitment. Turning V3 loss off retains reconstruction and commitment. With no replay, only the new domain enters the objective.</figcaption></figure>
+ <div class="downloads"><a href="assets/model_full_finetuning.svg" download>Framework SVG</a><a href="assets/model_full_finetuning.png" download>Framework PNG</a><a href="assets/loss_dictionary.png" download>Loss dictionary PNG</a></div>
+ <p class="measure">New batch: 64 pages &times; 6 = 384 images. Old replay: 24 pages &times; 16 = 384 more images. Replay doubles image compute rather than reducing new-image exposure. EMA decay 0.98 and dead-code threshold 16 stay unchanged; this matters for the no-replay comparison.</p>
+</section>
+<section id="protocol">
+ <h2>One joint mapping. All 22 classes.</h2>
+ <p class="lead">The main measures are <strong>current majority recognition</strong> and <strong>joint code purity</strong>. They allow multiple codes to represent one class, so they remain meaningful for K32 and 22 classes. Hungarian one-to-one scores are not used for comparisons in this report.</p>
+ <div class="columns"><div><h3>Current majority recognition</h3><p>Before every evaluation, assign each code the most common label on a separate balanced calibration set: 128 training images per label. Count held-out images whose current code maps to their true glyph. Report new A&ndash;F and old 0&ndash;9/a&ndash;f separately using the <em>same 22-class mapping</em>.</p><div class="equation">m(k) = argmax<sub>y</sub> N<sub>cal</sub>(y,k)<br>accuracy = mean[ m(q(x)) = y ]</div></div><div><h3>Joint code purity</h3><p>For each physical code, find its most frequent label in the full joint test contingency table. Sum those majority counts and divide by all test images. This is a descriptive clustering measure fitted on the test table, not a calibrated recognition classifier.</p><div class="equation">purity = &Sigma;<sub>k</sub> max<sub>y</sub> N<sub>test</sub>(y,k) / N<br>N = 45,056; y covers all 22 glyphs</div></div></div>
+ <dl class="protocol">
+ <div><dt>BALANCED FULL TEST</dt><dd>256 test images per color &times; glyph: 12,288 new + 32,768 old = 45,056 total; exactly 2,048 per class. Val/test pages never optimize the model. Matched arms share their test pages.</dd></div>
+ <div><dt>BEST IS LOSS-SELECTED</dt><dd><code>best_1.pt</code> minimizes <strong>new-validation reconstruction MSE</strong>, not recognition or purity. Best new/old scores refer to the same checkpoint. Final is 10k, except cumulative 40k continuations.</dd></div>
+ <div><dt>INITIAL BASELINE</dt><dd>Shown after codebook expansion and before fine-tuning. K22, K32-old-style and K32-new-style have different expanded initializations. Do not treat these baselines as the unexpanded original K16 state.</dd></div>
+ <div><dt>OLD CONTENT &ne; OLD STYLE</dt><dd>In group 03, &ldquo;old accuracy&rdquo; measures the known 16 characters in <em>new colors</em>. It does not measure retention on original colors. All metric popups contain saved checkpoint-matched validation figures.</dd></div>
+ </dl>
+</section>
+<section id="group1">
+ <div class="section-head"><span class="section-no">01</span><div><h2>K22: all slots used,<br>but not all classes preserved.</h2><p class="lead">Old-style &times; (old + new content). Both V3-loss settings fail to achieve reliable joint 22-class recognition.</p></div></div>
+ <div class="data-examples"><figure><img src="assets/data_blue.png" alt="Actual blue training pages with sixteen old HEX glyphs and six new uppercase glyphs."><figcaption>Two separate same-style pages, not one 22-fragment page.</figcaption></figure><figure><img src="assets/data_red.png" alt="Actual red training pages for old and new content."><figcaption>New glyph budget: 256 images per color &times; glyph.</figcaption></figure></div>
+ $losses1
+ $table1
+ <p class="table-note">N01/N02: fresh separate-forward 10k. N03/N04: continue those respective 10k states for 30k additional updates, switching to a mixed forward. Their displayed step-zero reference remains the original expanded initialization, not their 10k restart state.</p>
+ $health1
+ <div class="columns"><div><h3>More training helps, but does not solve it</h3><p>After mixed-forward continuation, final new/old recognition is <strong>75.106% / 69.357%</strong> without V3 loss and <strong>87.817% / 73.358%</strong> with it. Neither recovers reliable recognition of all 22 classes.</p></div><div><h3>Not just one permanently dead code</h3><p>All 22 physical atoms are used on the final joint test. Different glyphs still share assignments, and code identity is disturbed. Slot occupancy alone is not evidence of semantic separation.</p></div></div>
+ <details class="visual-extra"><summary>N03 / selected checkpoint reconstruction</summary><img src="$recon_N03" loading="lazy" alt="New-content reconstruction at the selected K22 mixed-continuation checkpoint."></details>
+ <div class="note caution">Separate new/old BN forwards damaged evaluation rendering in the original K22 runs. The continuation changes both history and normalization. A fresh mixed-forward K22 arm is still needed to isolate codebook capacity against group 02.</div>
+</section>
+<section id="group2">
+ <div class="section-head"><span class="section-no">02</span><div><h2>K32: reconstruction learns<br>the expanded inventory.</h2><p class="lead">Same old-style data pools, more atom capacity, and a fresh mixed-forward start. Both variants work; the V3-loss-off arm reaches perfect test recognition.</p></div></div>
+ <div class="data-examples"><figure><img src="assets/data_blue.png" alt="The same blue old/new-content training pages used in the K32 experiments."><figcaption>Same content inventory and old-style train/test pools as group 01.</figcaption></figure><figure><img src="assets/data_red.png" alt="Red old/new-content pages used in K32 fine-tuning."><figcaption>Append 16 unlabeled centroids to K16; 32 atoms may serve 22 classes.</figcaption></figure></div>
+ $losses2
+ $table2
+ $health2
+ <p class="result">Without V3 loss, the selected and final checkpoint have <strong>100% new recognition, 100% old recognition and 100% joint code purity</strong>. With V3 loss, final old recognition is 99.704% and joint purity 99.785%.</p>
+ <p>Multiple atoms can represent one character without mixing different characters. The V3-loss-off model uses 14 pure atoms for the six new glyphs, including color-dependent aliases. That is compatible with perfect code purity but is not one-code-per-character coding or complete content/style disentanglement.</p>
+ <p class="measure">Unlabeled KMeans expansion already gives 91.081% new recognition before training. The result belongs to the complete initialization-plus-fine-tuning recipe, not learning from random codes. Current recognition also permits atom identities to change: old-image exact-assignment agreement is only 68.747% in the V3-loss-off arm, so a previously frozen plus cannot be assumed compatible.</p>
+ <details class="visual-extra"><summary>N05 / selected checkpoint reconstruction</summary><img src="$recon_N05" loading="lazy" alt="New-content reconstruction at the successful K32 old-style checkpoint without V3 loss."></details>
+ <div class="note">This establishes that the four-term V3 loss is <strong>not required for successful content expansion in this recipe</strong>. It does not establish that K22 is intrinsically incapable, or that extra capacity alone explains the difference.</div>
+</section>
+<section id="group3">
+ <div class="section-head"><span class="section-no">03</span><div><h2>New content and new colors,<br>at the same time.</h2><p class="lead">Train all 22 glyph classes in eight unseen colors. The V3-loss-off arm remains the stronger of the two tested recipes.</p></div></div>
+ <div class="data-examples"><figure><img src="assets/data_pink.png" alt="Pink old HEX and new uppercase training pages; all colors are outside source pretraining."><figcaption>Old/new now describe content only. Both sets use new colors.</figcaption></figure><figure><img src="assets/data_cyan.png" alt="Cyan sixteen-old and six-new glyph training pages."><figcaption>256 images per color &times; glyph in both domains: 45,056 distinct training images.</figcaption></figure></div>
+ $losses3
+ $table3
+ $health3
+ <p class="result">With V3 loss off, final new / old recognition is <strong>99.984% / 99.783%</strong>, and joint purity is <strong>99.838%</strong>. With V3 loss on: <strong>99.194% / 97.928%</strong>, and joint purity <strong>98.273%</strong>.</p>
+ <p>At the final checkpoint, omitting V3 loss improves new recognition by 0.789 points, old recognition by 1.855 points and joint purity by 1.565 points in this seed-0 comparison. This is the strongest evidence here that reconstruction-based fine-tuning extends beyond a pure style change.</p>
+ <details class="visual-extra"><summary>N07 / selected checkpoint reconstruction</summary><img src="$recon_N07" loading="lazy" alt="Reconstruction of uppercase A-F in eight new colors at the selected K32 checkpoint without V3 loss."></details>
+ <div class="note caution">No original-color data enters this group. Old-content retention here is not old-color retention. The old-content pool shrinks from 10,000 to 256 images per color &times; glyph versus group 02; this is not a palette-only comparison.</div>
+</section>
+<section id="group4">
+ <div class="section-head"><span class="section-no">04</span><div><h2>Remove old content:<br>the joint inventory breaks.</h2><p class="lead">The available control is <strong>old-style &times; new-content-only</strong>, with K32. Both arms lose joint recognition despite low new-image reconstruction error.</p></div></div>
+ <div class="data-examples"><figure><img src="assets/data_blue.png" alt="Blue old and new pages; only the bottom A-F page is used by the no-replay arms."><figcaption>Only the bottom A&ndash;F page enters training. The top two rows of old content are evaluated, never replayed.</figcaption></figure><figure><img src="assets/data_red.png" alt="Red page example; no old HEX images are trained in these controls."><figcaption>Still old colors. A new-color/new-content-only experiment remains unrun.</figcaption></figure></div>
+ $losses4
+ $table4
+ $health4
+ <p class="result">Without replay, final joint purity falls to <strong>39.866%</strong> without V3 loss and <strong>50.153%</strong> with it. The corresponding final old-content recognition is just <strong>29.193% / 46.487%</strong>.</p>
+ <div class="columns"><div><h3>Why a new-only score can mislead</h3><p>New-only code purity can remain 100% even when old classes are absorbed into new-class codes. Using one 22-label mapping exposes these collisions; recalibrating only on A&ndash;F would hide the preservation failure.</p></div><div><h3>A replay confound to retain</h3><p>Removing replay also halves the image-EMA batch from 768 to 384. For K32, average occupancy falls from 24 to 12 while the dead-code threshold remains 16. Repeated atom recycling can contribute alongside missing old-data gradients.</p></div></div>
+ <details class="visual-extra"><summary>N09 / selected checkpoint reconstruction</summary><img src="$recon_N09" loading="lazy" alt="New-content reconstruction without old-content replay; recognizable rendering does not prove retention of the old sixteen classes."></details>
+ <div class="note caution"><strong>Missing cell:</strong> no formal <em>new-style &times; new-content-only</em> result exists yet. To complete that question, use group 03's initialization, palette, new-data exposure and optimizer, remove old-content replay, and separately control EMA replacement/count scale. Do not label the existing old-style result as that experiment.</div>
+</section>
+<section id="all-runs">
+ <h2>The evidence, in one view.</h2>
+ <p class="lead">Final full-test values, recomputed consistently from saved 22-class count matrices. Teal bars: V3 loss off. Blue bars: V3 loss on. K22 continuation has a different history and budget.</p>
+ <figure class="chart"><img src="assets/outcomes.svg" alt="Final new/old recognition and joint code purity across K22 continuation, K32 old-style, K32 new-style and K32 no-replay experiments."><figcaption>The successful boundary observed so far is K32 with old-content data present. This is a recipe-level boundary, not a proven mathematical capacity requirement.</figcaption></figure>
+ $all_table
+ <p class="table-note">All rows use open image-EMA codebooks, a shared trainable encoder/decoder/BN and no arithmetic. Section tables also report the common loss-selected best checkpoint and the post-expansion baseline for each group.</p>
+</section>
+<section id="conclusions">
+ <h2>What this says about V3's limits.</h2>
+ <ol class="takeaways">
+ <li><div><strong>Reconstruction-based fine-tuning goes beyond new styles.</strong><span>Pretrained V3 can learn six new glyph classes while retaining the original sixteen, without the four-term V3 loss, in the tested K32 replay recipe.</span></div></li>
+ <li><div><strong>The positive result extends to new colors and new content together.</strong><span>When all 22 classes appear in the new-color training pool, final joint purity is 99.838% without V3 loss. The V3-loss-on variant is slightly worse on all three primary final metrics.</span></div></li>
+ <li><div><strong>Extra capacity is promising, but necessity is not established.</strong><span>K22 attempts underperform; fresh K32 succeeds. A fresh mixed-forward K22 control is required before attributing the difference only to K or claiming K &gt; |content| is necessary.</span></div></li>
+ <li><div><strong>Current no-replay failures locate an operational limit.</strong><span>Training only A&ndash;F does not preserve the joint 22-class inventory under the tested old-style, all-atoms-open EMA setting. Missing old data and aggressive atom recycling are not yet separated.</span></div></li>
+ </ol>
+ <h3 class="subhead">Are four groups enough?</h3>
+ <p>Enough to demonstrate a strong positive capability and an important failure case; not enough to establish the exact boundary. The next decisive controls are: <strong>fresh mixed K22</strong> against group 02; <strong>new-style/new-content-only</strong> against group 03; and an <strong>EMA count/replacement-controlled no-replay</strong> comparison. Then replicate optimization seeds. These are proposals, not results or newly submitted jobs.</p>
+ <div class="note"><strong>Supported conclusion:</strong> &ldquo;With K32, mixed-image fine-tuning and old-content data, pretrained V3 learns new content and new styles through reconstruction + commitment alone. The tested four-term V3 loss is unnecessary for this success.&rdquo;</div>
+</section>
+<section id="evidence">
+ <h2>Evidence &amp; reproducibility.</h2>
+ <p class="lead">Ten completed formal runs. Saved summaries, checkpoint figures and resolved configurations; no retraining, new inference or test-based checkpoint selection was performed to build this report.</p>
+ <div class="downloads"><a href="data/results.csv" download>Results CSV</a><a href="data/results.json" download>Results and counts</a><a href="data/provenance.json" download>Artifact provenance</a></div>
+ <div class="source-list">$run_details</div>
+ <p class="small" style="margin-top:18px">Canonical evidence: RQ5_NEW_CONTENT, H1&ndash;H5. Source checkpoint: <code>20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt</code>. Each run extract records the expanded checkpoint hash and config. Dataset examples are actual training images; checkpoint galleries use saved validation images.</p>
+</section>
+</div></main>
+<div id="model-preview" class="model-preview" hidden><img src="assets/model_full_finetuning.svg" alt="New-content fine-tuning framework."></div>
+<dialog id="visual-dialog" aria-labelledby="visual-title">
+ <div class="dialog-heading"><div><h2 id="visual-title"></h2><p id="visual-run" class="run-name"></p></div><button id="visual-close" type="button" aria-label="Close visualizations" title="Close">&times;</button></div>
+ <p id="visual-context"></p><div id="visual-tabs" role="tablist" aria-label="Checkpoint figures"></div>
+ <figure id="visual-panel" role="tabpanel"><img id="visual-image" alt=""><figcaption id="visual-caption"></figcaption></figure>
+ <a id="visual-original" target="_blank" rel="noopener">Full-resolution image</a>
+</dialog>
+<footer class="footer"><div class="wrap"><p>V5 Research &middot; November 2, 2026<br>New-content fine-tuning / evidence report.</p><p>Offline edition &middot; All assets are local.<br>Download this whole folder and open <code>index.html</code>.</p></div></footer>
+</body></html>

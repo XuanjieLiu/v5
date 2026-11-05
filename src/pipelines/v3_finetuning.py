@@ -8,7 +8,8 @@ from ..data import RandomStyleV3TripletDataset, enumerate_int_triplets
 from .common import forward_v3_page, gather_page_triplet_values, sample_page_addition_positions
 
 
-def original_finetune_v3_config(source_config, decoder_style_mode, structure_weight=1.0):
+def original_finetune_v3_config(source_config, decoder_style_mode, structure_weight=1.0,
+                                *, recon_weight=1.0):
     if decoder_style_mode not in {"fragment", "page_mean"}:
         raise ValueError("decoder_style_mode must be fragment or page_mean")
     config = deepcopy(source_config)
@@ -18,7 +19,7 @@ def original_finetune_v3_config(source_config, decoder_style_mode, structure_wei
     config["loss_config"] = {
         "relativity": 15,
         "weights": {
-            "recon_loss": 1.0,
+            "recon_loss": float(recon_weight),
             "content_loss": float(structure_weight),
             "style_loss": float(structure_weight),
             "sample_loss": float(structure_weight),
@@ -61,7 +62,9 @@ def make_random_style_finetune_loader(config, letter_dir, *, training):
         letter_dir, content_symbols=config["content_symbols"],
         fragment_len=int(config["fragment_len"]), deterministic=not training,
         sample_seed=int(config["seed"] if training else config["finetune_triplet_eval_seed"]),
-        max_pages=0 if training else int(config["val_max_pages"]))
+        max_pages=0 if training else int(config["val_max_pages"]),
+        pages_per_style=int(config.get("finetune_train_pages_per_style", 0)) if training else 0,
+        subset_seed=int(config.get("finetune_subset_seed", 0)))
     workers = int(config["num_workers"]) if training else 0
     kwargs = dict(batch_size=int(config["batch_size"] if training else config["eval_page_batch_size"]),
                   shuffle=training, num_workers=workers, persistent_workers=workers > 0,
@@ -82,12 +85,18 @@ def iter_finetune_eval_batches(loader, config):
 
 def configure_finetune_parameters(v3):
     v3.set_trainable(True)
+    # EMA atoms update in forward, never by AdamW; keep VQ projections fixed too.
     v3.model.vq.requires_grad_(False)
     return [p for p in v3.model.parameters() if p.requires_grad]
 
 
-def forward_finetune_page(v3, loss_fn, batch):
+def forward_finetune_page(v3, loss_fn, batch, *, update_bn_stats=True, update_codebook=False):
     """Encode the selected page/triplet; no metadata or arithmetic enters loss."""
     v3.model.train()
+    if not update_bn_stats:
+        # Keep BN affine parameters trainable, but use the source running statistics.
+        for module in v3.model.modules():
+            if isinstance(module, torch.nn.modules.batchnorm._BatchNorm):
+                module.eval()
     images = batch["images"].to(v3.device, non_blocking=True)
-    return forward_v3_page(v3, images, loss_fn, freeze_codebook=True)
+    return forward_v3_page(v3, images, loss_fn, freeze_codebook=not update_codebook)

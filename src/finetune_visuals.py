@@ -1,4 +1,4 @@
-"""Loss and per-style diagnostics for arithmetic-free V3 fine-tuning."""
+"""Loss and per-style diagnostics for V3 fine-tuning and its frozen-operator control."""
 import csv
 import json
 
@@ -12,13 +12,37 @@ def recognition_limits(baseline_accuracy):
     return max(0.0, float(baseline_accuracy) - 0.3), 1.0
 
 
+def plot_codebook_drift(metrics_path, output_path):
+    with metrics_path.open(newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows or "codebook_atom_mean_l2_drift" not in rows[0]:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+    steps = [int(row["step"]) for row in rows]
+    for key, label, style in (("codebook_atom_mean_l2_drift", "mean atom L2", "-"),
+                              ("codebook_atom_max_l2_drift", "max atom L2", "--")):
+        axes[0].plot(steps, [float(row[key]) for row in rows], style, label=label)
+    axes[0].set_title("Atom displacement from initial VQ")
+    axes[1].plot(steps, [float(row["codebook_max_abs_drift"]) for row in rows],
+                 label="max absolute state change")
+    axes[1].set_title("Entire VQ state (includes EMA statistics)")
+    for ax in axes:
+        ax.set_xlabel("Step")
+        ax.grid(alpha=.2)
+        ax.legend()
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=180)
+    plt.close(fig)
+
+
 def plot_finetune_losses(metrics_path, output_path):
     with metrics_path.open(newline="") as handle:
         rows = list(csv.DictReader(handle))
     steps = [int(row["step"]) for row in rows]
     input_name = "triplets" if rows[0].get("optim_input_fragments") == "3" else "pages"
     structure_weight = float(rows[0].get("optim_structure_weight") or 1.0)
-    fig, axes = plt.subplots(2, 3, figsize=(16, 9))
+    arithmetic = "optim_weighted_arithmetic_loss" in rows[0]
+    fig, axes = plt.subplots(3 if arithmetic else 2, 3, figsize=(16, 13 if arithmetic else 9))
 
     def plot(ax, key, label, index=0):
         data = [float(row[key]) if row.get(key) not in (None, "") else np.nan
@@ -38,7 +62,7 @@ def plot_finetune_losses(metrics_path, output_path):
         for i, name in enumerate(("total", "recon", "structure", "commit")):
             if name == "structure" and structure_weight == 0 and prefix != "source_val":
                 continue  # Raw inactive structure is shown in its own panel below.
-            plot(ax, f"{prefix}_v3_{name}_loss", name, i)
+            plot(ax, f"{prefix}_v3_{name}_loss", "V3 total" if arithmetic and name == "total" else name, i)
         ax.set_title(title)
     if input_name == "triplets":
         plot(axes[0, 1], "ood_full_page_v3_recon_loss", "full-page recon reference", 4)
@@ -52,6 +76,25 @@ def plot_finetune_losses(metrics_path, output_path):
     for i, name in enumerate(("recon", "content", "style", "sample", "fragment", "commit")):
         plot(axes[1, 2], f"optim_weighted_{name}_loss", name, i)
     axes[1, 2].set_title("Weighted optimizer components (sum = total)")
+    if arithmetic:
+        plot(axes[0, 0], "optim_loss", "full optimizer total", 4)
+        plot(axes[1, 2], "optim_weighted_arithmetic_loss", "arithmetic (both directions)", 6)
+        for i, (key, label) in enumerate((
+            ("optim_pred_mse_loss", "train prediction MSE"),
+            ("optim_target_mse_loss", "train target MSE"),
+            ("val_pred_mse_loss", "validation MSE"),
+        )):
+            plot(axes[2, 0], key, label, i)
+        axes[2, 0].set_title("Raw codeRecon losses (no L1 / prediction commit)")
+        for i, (key, label) in enumerate((
+            ("optim_ood_v3_total_loss", "V3 objective"),
+            ("optim_weighted_arithmetic_loss", "arithmetic"),
+            ("optim_loss", "total optimizer loss"),
+        )):
+            plot(axes[2, 1], key, label, i)
+        axes[2, 1].set_title("V3 + arithmetic = optimizer total")
+        plot(axes[2, 2], "optim_arithmetic_to_v3_grad_ratio", "weighted arithmetic / V3")
+        axes[2, 2].set_title("Encoder gradient-norm ratio (sampled train batch)")
     for ax in axes.flat:
         ax.set_xlabel("Step")
         ax.grid(alpha=.2)

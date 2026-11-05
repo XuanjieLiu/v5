@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="V5 research: V3 color fine-tuning, loss ablations, one-image datasets and frozen plus. October 21-25, 2026.">
+<title>From Reconstruction to Arithmetic | V5 Research</title>
+<link rel="stylesheet" href="assets/report.css">
+<script defer src="assets/visualizations.js"></script><script defer src="assets/report.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="wrap"><div class="brand">V5 / Research reports</div><div class="edition">October 25, 2026 &middot; Updated November 2</div></div></header>
+<main>
+<div class="hero wrap">
+ <p class="eyebrow">HEX DIGITS &nbsp; / &nbsp; COLOR FINE-TUNING &nbsp; / &nbsp; OCT 21&ndash;25</p>
+ <h1>From reconstruction<br>to arithmetic.</h1>
+ <p class="deck">V3 fine-tuning is a strong new-style baseline. Triplet reconstruction preserves that strength with very little data. Frozen plus adds a modest improvement in the one-image setting.</p>
+ <div class="abstract"><div><strong>99.884%</strong><span>Best OOD recognition<br>Page fine-tuning / mean style</span></div><div><strong>128 images</strong><span>One image per color &times; symbol<br>8 OOD colors &times; 16 HEX symbols</span></div><div><strong>+1.50 /<br class="mobile-break"> +4.34 pp</strong><span>Final OOD gain from arithmetic<br>Two matched subsets</span></div></div>
+</div>
+<nav class="contents" aria-label="Report sections"><div class="wrap"><a href="#framework">Framework</a><a href="#protocol">Protocol</a><a href="#pages">01 / Pages</a><a href="#same">02 / Same style</a><a href="#budget">03 / Less data</a><a href="#arithmetic">04 / Arithmetic</a><a href="#open-vq">05 / Open VQ</a><a href="#all-runs">All experiments</a><a href="#conclusions">Conclusions</a></div></nav>
+<div class="wrap">
+<section id="framework">
+ <h2>One framework. Four numbered loss terms.</h2>
+ <p class="lead">The diagram includes the full fine-tuning path. Sections 01&ndash;04 switch individual loss terms on or off; the numbered loss tables show exactly what changes.</p>
+ <figure class="diagram"><img src="assets/model_full_finetuning.svg" alt="Complete V3 fine-tuning graph with frozen VQ and frozen plus: L1 image reconstruction, L2 commitment, optional L3 V3 loss and L4 bidirectional arithmetic consistency."><figcaption>Both encoder and decoder train. The codebook is fixed in sections 01&ndash;04; section 05 opens its observed-image EMA path. Frozen plus passes gradients to its inputs without updating its own weights. Reconstruction always uses each observed image's own content, never the code predicted by frozen plus.</figcaption></figure>
+ <figure class="formula-sheet"><img src="assets/loss_dictionary.svg" alt="Loss dictionary with IDs, names, formulas and definitions: reconstruction, commitment, the four V3 sub-losses, bidirectional arithmetic consistency, V3 entire loss and total optimizer objective."><figcaption>L3 is the sum of the four V3 sub-losses. <strong>V3 entire loss</strong> means the weighted sum of L1, L2 and L3. L4 combines prediction- and target-direction MSEs with separate stop-gradients; &beta; weights the target direction and &alpha; weights the combined arithmetic loss. Historical config keys remain unchanged.</figcaption></figure>
+ <div class="downloads"><a href="assets/model_full_finetuning.svg" download>Framework SVG</a><a href="assets/model_full_finetuning.png" download>Framework PNG</a><a href="assets/loss_dictionary.png" download>Loss table PNG</a></div>
+</section>
+<section id="protocol">
+ <h2>What &ldquo;best&rdquo; actually means.</h2>
+ <p class="lead"><strong>Best OOD is not the maximum OOD accuracy observed during training.</strong> It is the OOD test accuracy of <code>best_1.pt</code>, selected by minimum validation V3 entire loss.</p>
+ <div class="equation">best step = argmin<sub>evaluated training steps</sub> validation V3 entire loss<br>final step = 10,000</div>
+ <p class="measure">The training code saves <code>best_1.pt</code> only when <code>val_objective</code> decreases. Even when arithmetic is enabled, the selector remains the same V3 entire loss, excluding arithmetic. Test recognition never selects a checkpoint.</p>
+ <div class="columns"><div><h3>Why can best OOD exceed final OOD?</h3><p>Later fine-tuning can overfit or change symbol assignments. R09 selects step 500 with OOD 99.081%, then ends at 95.016% with substantial 5/a confusion. Lower training loss does not guarantee better held-out recognition.</p></div><div><h3>Why can final OOD exceed best OOD?</h3><p>Reconstruction-based validation loss and recognition are different objectives. R05 has best OOD 99.988% but final OOD 99.997%. There is no rule requiring the selected checkpoint to maximize recognition.</p></div></div>
+ <dl class="protocol">
+ <div><dt>COMMON START</dt><dd>HEX RANK2 V3, epoch 59; content/style 512/512D, 16 atoms. RANK2 is a regularizer, not a 2D tensor. Every run starts fresh.</dd></div>
+ <div><dt>OLD = PRETRAINING STYLES</dt><dd>Old (previously &ldquo;seen&rdquo;): black, blue, green, red, teal, purple, orange, brown. OOD: cyan, gold, gray, lime, magenta, peru, pink, salmon.</dd></div>
+ <div><dt>IDENTICAL TEST SETS</dt><dd>OOD: 32,768 images, 256 per color &times; symbol. Old: 160,000 images. All recognition values use a current source mapping, recomputed from 512 balanced source pages.</dd></div>
+ <div><dt>NO TEST-LABEL OPTIMIZATION</dt><dd>Labels construct triplets and evaluation mappings; they are not loss targets. Training seed is 0; subset seeds vary only where marked.</dd></div>
+ </dl>
+ <div class="note">The pre-fine-tuning reference is <strong>85.065% OOD</strong> and <strong>99.999% old</strong> in every result table. Metric popups contain the matching checkpoint's saved validation visualizations; their code-match rate is not the full-test recognition reported in the table.</div>
+</section>
+<section id="pages">
+ <div class="section-head"><span class="section-no">01</span><div><h2>V3 page fine-tuning works well.</h2><p class="lead">Keep full, same-style pages. Update the encoder and decoder on OOD colors while fixing the codebook.</p></div></div>
+ <div class="data-examples"><figure><h3>One OOD page / cyan</h3><img src="assets/page_cyan.png" alt="Sixteen HEX fragments from one actual cyan OOD page, arranged as a four by four grid."><figcaption>16 fragments share one style. Original page order is retained; the 4 &times; 4 display is only for readability.</figcaption></figure><figure><h3>One OOD page / pink</h3><img src="assets/page_pink.png" alt="Sixteen HEX fragments from one actual pink OOD page, arranged as a four by four grid."><figcaption>A second real input page. These images come from the same OOD training pool used in the experiments.</figcaption></figure></div>
+ $page_losses
+ <div class="comparison-diagrams"><figure class="diagram"><h3>The original V3 substrate</h3><img src="assets/model_pretrain.svg" alt="Original V3 source training with EMA codebook, page-mean style, reconstruction, V3 loss, commitment and a RANK2 penalty."><figcaption>The source training includes a RANK2 regularizer. The code tensors are still 512-dimensional.</figcaption></figure><figure class="diagram"><h3>The page fine-tuning baseline</h3><img src="assets/model_finetune.svg" alt="OOD page fine-tuning with a fixed codebook, updating encoder and decoder, mean style and no rank or arithmetic objective."><figcaption>The codebook no longer updates, but straight-through quantization still passes gradients to the encoder.</figcaption></figure></div>
+ <h3 class="subhead">Changes from source pretraining</h3>
+ <div class="table-scroll"><table><thead><tr><th>Setting</th><th>Source pretraining</th><th>R01 / page fine-tuning</th></tr></thead><tbody>
+ <tr><td>Input</td><td>Old-style 16-fragment pages</td><td>2,048 OOD training pages, 16 fragments each</td></tr>
+ <tr><td>Encoder / style head / decoder / BN</td><td>Trainable / updating</td><td>Trainable / updating</td></tr>
+ <tr><td>Codebook</td><td>EMA updates</td><td><strong>Fixed</strong>, including EMA buffers</td></tr>
+ <tr><td>Decoder style</td><td>Page mean</td><td>Page mean, unchanged</td></tr>
+ <tr><td>Objectives</td><td>Recon + 0.1 commit + V3 loss + 0.01 rank</td><td>L1 + 0.1 L2 + L3; no rank, replay or arithmetic</td></tr>
+ <tr><td>AdamW</td><td>Initial LR 1e-3, scheduled; decay 0.1</td><td>Constant LR 1e-4; decay 0.01</td></tr>
+ <tr><td>Batch / budget</td><td>32 pages; source checkpoint at epoch 59</td><td>32 &times; 16 = 512 images/update; 10k steps</td></tr>
+ </tbody></table></div>
+ $page_table
+ <p class="table-note">R02 is the full-page, per-image-style bridge to the triplet settings. It also retains V3 loss. Before-fine-tuning final columns are blank because the reference has no fine-tuning run.</p>
+ <p class="result">R01 improves OOD recognition from <strong>85.065% to 99.884%</strong> at its loss-selected checkpoint, without arithmetic. Per-image decoding also works (R02: 99.976%).</p>
+ <div class="note caution">Old-style recognition and old-color rendering are different. R01 best old recognition is 98.118%, but old-color reconstruction still degrades. High recognition is not proof that the decoder preserves the original colors.</div>
+</section>
+<section id="same">
+ <div class="section-head"><span class="section-no">02</span><div><h2>V3 loss is incompatible with these same-style triplets.</h2><p class="lead">At the tested weight of 1, the V3 loss damages this 3-fragment setting. With V3 loss off, triplet fine-tuning succeeds.</p></div></div>
+ <div class="data-examples"><figure><h3>Same style / 2 + 5 = 7</h3><img src="assets/triplet_same_cyan.png" alt="Cyan images 2, 5 and 7 from a single page."><figcaption>All three images come from one page and share cyan.</figcaption></figure><figure><h3>Same style / 3 + 7 = a</h3><img src="assets/triplet_same_pink.png" alt="Pink images 3, 7 and a from a single page."><figcaption>HEX a means ten. The relation samples inputs; no addition loss is used.</figcaption></figure></div>
+ $same_losses
+ <p class="measure">Relative to R01: change 16-fragment pages to 3-fragment triplets, use each image's own style, and change batch 32 to 170. This preserves approximately the same image count per update (512 versus 510). The two arms below differ only in the V3 loss coefficient.</p>
+ $structure_table
+ <figure class="chart"><img src="assets/structure_comparison.svg" alt="With V3 loss weight 1 OOD accuracy is about 19 percent; with V3 loss off it reaches about 100 percent."><figcaption>The active code count falls to 3 in R03; R04 retains 16.</figcaption></figure>
+ <p class="result">With V3 loss off, best/final OOD is <strong>99.991% / 100.000%</strong>. With V3 loss on, final OOD is <strong>18.750%</strong>.</p>
+ <div class="note caution">This incompatibility is established for the current triplet sampler and V3 loss weight 1. It is not a universal statement about every triplet objective: these short arithmetic batches differ from full pages in content coverage, repetitions and sampling statistics.</div>
+</section>
+<section id="budget">
+ <div class="section-head"><span class="section-no">03</span><div><h2>Mixed colors. Much less data.<br>Still strong fine-tuning.</h2><p class="lead">Sample each triplet image independently from the OOD pool, with its own style. Then reduce the number of distinct training images.</p></div></div>
+ <div class="data-examples"><figure><h3>Different styles / 2 + 5 = 7</h3><img src="assets/triplet_mixed_1.png" alt="Cyan 2, gold 5 and pink 7 from independent OOD pages."><figcaption>Colors are independently sampled and may differ.</figcaption></figure><figure><h3>Different styles / 3 + 7 = a</h3><img src="assets/triplet_mixed_2.png" alt="Magenta 3, gray 7 and salmon a from independent OOD pages."><figcaption>Random styles may also coincide by chance.</figcaption></figure></div>
+ $budget_losses
+ <p class="measure">Only the sampler and distinct image budget change. Batch 170, LR 1e-4, 10k steps, validation and full test sets stay fixed. Smaller subsets are repeated more often; fewer images does not mean fewer optimizer updates.</p>
+ $budget_table
+ <figure class="chart"><img src="assets/data_budget.svg" alt="Best and final OOD recognition and test errors as images per color-symbol cell decrease from 256 to one."><figcaption>Same 32,768-image test set. The left panel is zoomed; the right shows absolute errors. The last two points have the same one-image budget but different subset seeds.</figcaption></figure>
+ <div class="columns"><div><h3>Supported</h3><p>Shared triplet color is unnecessary when V3 loss is off. Four images per cell yield 99.826% final OOD. Even one image per cell gives 95.016&ndash;97.934% at 10k.</p></div><div><h3>Limits</h3><p>The full-data control remains strongest. This is few-example <strong>color fine-tuning</strong> of known glyphs, not novel-class one-shot recognition. One-image results are sensitive to the selected subset.</p></div></div>
+</section>
+<section id="arithmetic">
+ <div class="section-head"><span class="section-no">04</span><div><h2>Frozen plus adds a modest stability gain.</h2><p class="lead">Use the same two one-image subsets. Add both arithmetic directions while retaining every other fine-tuning setting.</p></div></div>
+ <div class="data-examples"><figure><h3>Arithmetic input / independent colors</h3><img src="assets/triplet_mixed_1.png" alt="Random-style 2, 5 and 7 images used for reconstruction and arithmetic."><figcaption>The same encoder forward supplies reconstruction and arithmetic codes.</figcaption></figure><figure><h3>Observed target, not a label target</h3><img src="assets/triplet_mixed_2.png" alt="Random-style 3, 7 and a; the target is the code encoded from the a image."><figcaption>The target atom is encoded from the observed c image. Symbol labels do not define an optimization target.</figcaption></figure></div>
+ $arithmetic_losses
+ <p class="measure">Frozen plus is a 2048 &times; 3 codeRecon MLP. Both a/b and c encoder paths receive gradients. The shared coefficient 0.0049 comes from training-only calibration to about 10% of the initial V3 encoder gradient, not test tuning. It is not a per-step cap.</p>
+ $arithmetic_table
+ <figure class="chart"><img src="assets/arithmetic_gain.svg" alt="Arithmetic-minus-control changes in best and final OOD and old-style recognition for subset seeds zero and one."><figcaption>Final gains are positive in both domains, but best-checkpoint old recognition is worse.</figcaption></figure>
+ <div class="columns"><div><h3>Stronger late symbol stability</h3><p>Subset 1 final 5 &harr; a errors fall from <strong>1,601 to 40</strong>. Source code identities no longer swap; final LMCA rises from 74.26% to 100%. Both runs retain 16 codes with exactly zero teacher/codebook drift.</p></div><div><h3>Not an improvement at every checkpoint</h3><p>All four best checkpoints are step 500. Arithmetic best old recognition is 1.13 / 1.50 points below its control. Old-color reconstruction remains impaired. This is a positive matched pilot, not a complete solution.</p></div></div>
+ <h3 class="subhead">Final addition diagnostics</h3>
+ $addition_table
+ <p class="table-note">Image addition: the same 128 validation triplets, 86 unique ordered pairs. LMCA: all 136 ordered HEX pairs using current source label-majority atoms. These are not exhaustive OOD test-image addition scores. LMCA is not 100% at every intermediate step.</p>
+ <div class="note">Both runs pass the registered 10k gate: OOD gains at least 1 point, old recognition loses no more than 1 point, 16 active codes, stable source-majority identities and zero teacher/codebook drift. Two subset seeds share one training seed; independent optimization-seed replication is still needed.</div>
+</section>
+<section id="open-vq">
+ <div class="section-head"><span class="section-no">05</span><div><h2>Open the codebook. Recheck the trade-off.</h2><p class="lead">One image per color &times; symbol, subset 1. A matched 2 &times; 2 comparison: fixed versus image-EMA codebook, with versus without frozen plus.</p></div></div>
+ <div class="data-examples"><figure><h3>The same independent-color triplets</h3><img src="assets/triplet_mixed_1.png" alt="Three independently colored HEX fragments."><figcaption>128 distinct training images. Same subset, initialization, optimizer and 10k budget as R09/R11.</figcaption></figure><figure><h3>What changes</h3><img src="assets/open_codebook_flow.svg" alt="Observed OOD images train the encoder and decoder and update all 16 VQ atoms by EMA; the optional frozen plus does not update its own parameters."><figcaption>All 16 atoms can move via image EMA. Prediction-branch VQ stays frozen. EMA is an update rule, not an extra loss term.</figcaption></figure></div>
+ $open_losses
+ $open_table
+ <p class="table-note">All four best checkpoints are step 500, selected by the same label-free validation V3 entire loss. New arms R12/R13 were run on October 31. Metric buttons include their saved checkpoint figures.</p>
+ <div class="columns"><div><h3>No arithmetic: better OOD, weaker old retention</h3><p>Opening VQ raises final OOD from <strong>95.016% to 99.521%</strong> (+4.504 points), but old recognition falls from 92.726% to 91.356%. Recognition improves without preserving the original operator-compatible symbols.</p></div><div><h3>Frozen plus: operator compatibility survives</h3><p>With open VQ, frozen plus maintains nearly perfect addition and LMCA. Its final OOD (99.493%) is essentially tied with open-VQ reconstruction-only (99.521%); the difference is only nine test images. Its selected checkpoint is stronger, but there is no robust final OOD gain over that control.</p></div></div>
+ <h3 class="subhead">Symbol health and operator compatibility</h3>
+ $open_diagnostics
+ <p class="table-note">Addition uses the same 128 validation triplets. LMCA uses all 136 ordered pairs and current source label-majority atoms. Atom drift is mean L2 displacement from the initial dictionary. The frozen teacher has zero parameter drift.</p>
+ <div class="note caution">Open-VQ + frozen plus versus open-VQ alone: final OOD difference &minus;0.027 points, paired bootstrap 95% CI [&minus;0.085, +0.031]. Neither open arm passes all registered health gates. Old-color rendering remains impaired. The positive fixed-VQ result in section 04 should not be generalized to every codebook setting.</div>
+ <p><a href="data/open_codebook_comparison.csv" download>Download the four-arm audit</a></p>
+</section>
+<section id="all-runs">
+ <h2>All experiments, one comparison.</h2>
+ <p class="lead">Only best-checkpoint recognition is summarized here. Green marks the column maximum and red the minimum, including the pre-fine-tuning reference.</p>
+ <p class="small">Shared fine-tuning settings: trainable encoder/decoder/BN, AdamW LR 1e-4 / weight decay 0.01, L1 weight 1, L2 weight 0.1, 10k steps, no replay or rank penalty. Codebook fixed except R12/R13 (image EMA). Arithmetic uses frozen plus. Setting differences are shown below.</p>
+ $all_table
+ <p class="table-note">Best OOD / Best old are measured at the same loss-selected checkpoint for each run. Old is the previous &ldquo;seen&rdquo; metric. Raw config keys and historical run names are preserved in evidence files.</p>
+</section>
+<section id="conclusions">
+ <h2>What these experiments establish.</h2>
+ <ol class="takeaways">
+ <li><div><strong>V3 page fine-tuning is a strong baseline.</strong><span>It reaches near-perfect new-color recognition with a fixed dictionary and no arithmetic.</span></div></li>
+ <li><div><strong>V3 loss is incompatible with these same-style triplets at weight 1.</strong><span>Same-style arithmetic triplets work as reconstruction data; enabling the four V3 sub-losses at their original weight is destructive in this setting.</span></div></li>
+ <li><div><strong>Color fine-tuning is highly data-efficient here.</strong><span>Independent triplet colors work, even with very few images per color &times; symbol. The one-image regime exposes subset-sensitive confusion.</span></div></li>
+ <li><div><strong>Frozen plus provides a modest incremental benefit.</strong><span>It improves final recognition and symbol stability in two matched subsets. Early old-style retention costs, decoder forgetting and training-seed robustness remain unresolved.</span></div></li>
+ <li><div><strong>Open VQ changes the interpretation.</strong><span>Image EMA can rescue one-image OOD recognition by itself, at an old-style retention cost. Frozen plus protects operator compatibility, but does not add a clear final OOD gain over the open-VQ control.</span></div></li>
+ </ol>
+</section>
+<section id="evidence">
+ <h2>Evidence &amp; reproducibility.</h2><p class="lead">Tables are generated from saved summaries. Original visualizations are copied without re-training and matched to each run and checkpoint.</p>
+ <div class="downloads"><a href="data/results.csv" download>Results CSV</a><a href="data/results.json" download>Results JSON</a><a href="data/provenance.json" download>Artifact hashes</a><a href="data/arithmetic_acceptance.json" download>Matched audit</a></div>
+ <div class="source-list">$run_details</div>
+ <p class="small" style="margin-top:18px">Original checkpoint: <code>20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt</code>. SHA256: <code>0dd986ed363a266653de7e7e4e73c85d0730161d4039fd68d918f5e1c1a636a9</code>. Scientific interpretation follows RQ4 H14&ndash;H24. Report terminology changes do not rename historical config fields or change training.</p>
+</section>
+</div></main>
+<div id="model-preview" class="model-preview" hidden><img src="assets/model_full_finetuning.svg" alt="Preview of the complete fine-tuning framework and numbered losses."></div>
+<dialog id="visual-dialog" aria-labelledby="visual-title">
+ <div class="dialog-heading"><div><h2 id="visual-title"></h2><p id="visual-run" class="run-name"></p></div><button id="visual-close" type="button" aria-label="Close visualizations" title="Close">&times;</button></div>
+ <p id="visual-context"></p><div id="visual-tabs" role="tablist" aria-label="Checkpoint figures"></div>
+ <figure id="visual-panel" role="tabpanel"><img id="visual-image" alt=""><figcaption id="visual-caption"></figcaption></figure>
+ <a id="visual-original" target="_blank" rel="noopener">Full-resolution image</a>
+</dialog>
+<footer class="footer"><div class="wrap"><p>V5 Research &middot; October 25, 2026<br>Updated November 2 with October 31 open-codebook results.</p><p>Offline edition &middot; All assets are local.<br>Open <code>index.html</code> after downloading the whole folder.</p></div></footer>
+</body></html>

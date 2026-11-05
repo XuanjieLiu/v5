@@ -1,0 +1,810 @@
+{
+  "data_dir": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt",
+  "content_symbols": "0123456789abcdef",
+  "pages_per_style_limit": 16,
+  "subset_seed": 0,
+  "available_page_count": 2048,
+  "selected_page_count": 128,
+  "selected_fragment_count": 2048,
+  "triplet_draws_per_traversal": 2048,
+  "style_page_counts": {
+    "cyan": 16,
+    "gold": 16,
+    "gray": 16,
+    "lime": 16,
+    "magenta": 16,
+    "peru": 16,
+    "pink": 16,
+    "salmon": 16
+  },
+  "color_character_counts": {
+    "cyan": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "a": 16,
+      "b": 16,
+      "c": 16,
+      "d": 16,
+      "e": 16,
+      "f": 16
+    },
+    "gold": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "a": 16,
+      "b": 16,
+      "c": 16,
+      "d": 16,
+      "e": 16,
+      "f": 16
+    },
+    "gray": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "a": 16,
+      "b": 16,
+      "c": 16,
+      "d": 16,
+      "e": 16,
+      "f": 16
+    },
+    "lime": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "a": 16,
+      "b": 16,
+      "c": 16,
+      "d": 16,
+      "e": 16,
+      "f": 16
+    },
+    "magenta": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "a": 16,
+      "b": 16,
+      "c": 16,
+      "d": 16,
+      "e": 16,
+      "f": 16
+    },
+    "peru": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "a": 16,
+      "b": 16,
+      "c": 16,
+      "d": 16,
+      "e": 16,
+      "f": 16
+    },
+    "pink": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "a": 16,
+      "b": 16,
+      "c": 16,
+      "d": 16,
+      "e": 16,
+      "f": 16
+    },
+    "salmon": {
+      "0": 16,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "a": 16,
+      "b": 16,
+      "c": 16,
+      "d": 16,
+      "e": 16,
+      "f": 16
+    }
+  },
+  "pages": [
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/023cd81a6fe9574b_gray.png",
+      "style": "gray",
+      "symbols": "023cd81a6fe9574b"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/036ae8f1792c54db_cyan.png",
+      "style": "cyan",
+      "symbols": "036ae8f1792c54db"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/0459fe8b326c71ad_lime.png",
+      "style": "lime",
+      "symbols": "0459fe8b326c71ad"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/05a136e7c4f829bd_magenta.png",
+      "style": "magenta",
+      "symbols": "05a136e7c4f829bd"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/071c2b3ef5689a4d_magenta.png",
+      "style": "magenta",
+      "symbols": "071c2b3ef5689a4d"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/093fa68b51dc2e47_peru.png",
+      "style": "peru",
+      "symbols": "093fa68b51dc2e47"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/0bc7531a2f46e98d_salmon.png",
+      "style": "salmon",
+      "symbols": "0bc7531a2f46e98d"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/0f527ab3e8d9c164_salmon.png",
+      "style": "salmon",
+      "symbols": "0f527ab3e8d9c164"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/1053726fd4aceb98_pink.png",
+      "style": "pink",
+      "symbols": "1053726fd4aceb98"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/159b6fe3470d82ca_gold.png",
+      "style": "gold",
+      "symbols": "159b6fe3470d82ca"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/1723f5ae906bcd48_peru.png",
+      "style": "peru",
+      "symbols": "1723f5ae906bcd48"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/184d20c7a3596efb_gray.png",
+      "style": "gray",
+      "symbols": "184d20c7a3596efb"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/1a4b8d92e5036f7c_pink.png",
+      "style": "pink",
+      "symbols": "1a4b8d92e5036f7c"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/1ab2f6d57908ce43_magenta.png",
+      "style": "magenta",
+      "symbols": "1ab2f6d57908ce43"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/1daf845e3092c76b_salmon.png",
+      "style": "salmon",
+      "symbols": "1daf845e3092c76b"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/1ebdc708532af469_gold.png",
+      "style": "gold",
+      "symbols": "1ebdc708532af469"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/21a8cb05379f6de4_gold.png",
+      "style": "gold",
+      "symbols": "21a8cb05379f6de4"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/247d9586103bafce_pink.png",
+      "style": "pink",
+      "symbols": "247d9586103bafce"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/24abf17390ecd685_gray.png",
+      "style": "gray",
+      "symbols": "24abf17390ecd685"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/286f5b07ad3941ec_cyan.png",
+      "style": "cyan",
+      "symbols": "286f5b07ad3941ec"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/2ba59760ec8d34f1_gray.png",
+      "style": "gray",
+      "symbols": "2ba59760ec8d34f1"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/2bc7d83e06f9451a_magenta.png",
+      "style": "magenta",
+      "symbols": "2bc7d83e06f9451a"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/2d674ba0fce91385_gold.png",
+      "style": "gold",
+      "symbols": "2d674ba0fce91385"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/2f0e8364b5d1ca79_gold.png",
+      "style": "gold",
+      "symbols": "2f0e8364b5d1ca79"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/3140c6fb5e7d892a_pink.png",
+      "style": "pink",
+      "symbols": "3140c6fb5e7d892a"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/3184b627095cedaf_gray.png",
+      "style": "gray",
+      "symbols": "3184b627095cedaf"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/31fca047298eb65d_gray.png",
+      "style": "gray",
+      "symbols": "31fca047298eb65d"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/35b067ec4219d8fa_gold.png",
+      "style": "gold",
+      "symbols": "35b067ec4219d8fa"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/35bc02987f41ad6e_gold.png",
+      "style": "gold",
+      "symbols": "35bc02987f41ad6e"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/36c759a184df2be0_cyan.png",
+      "style": "cyan",
+      "symbols": "36c759a184df2be0"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/37dabe6f19428c50_gray.png",
+      "style": "gray",
+      "symbols": "37dabe6f19428c50"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/3c8fd2576e4910ab_magenta.png",
+      "style": "magenta",
+      "symbols": "3c8fd2576e4910ab"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/470198a65fd3bc2e_cyan.png",
+      "style": "cyan",
+      "symbols": "470198a65fd3bc2e"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/475613bac2e980df_gold.png",
+      "style": "gold",
+      "symbols": "475613bac2e980df"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/4853bed9721afc06_magenta.png",
+      "style": "magenta",
+      "symbols": "4853bed9721afc06"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/4ab8f7930c2ed516_gold.png",
+      "style": "gold",
+      "symbols": "4ab8f7930c2ed516"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/4c70bf2d635891ea_peru.png",
+      "style": "peru",
+      "symbols": "4c70bf2d635891ea"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/4d6a9503c87eb12f_gray.png",
+      "style": "gray",
+      "symbols": "4d6a9503c87eb12f"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/4e0c152fa79d6b83_pink.png",
+      "style": "pink",
+      "symbols": "4e0c152fa79d6b83"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/4f5e01b9c726d8a3_cyan.png",
+      "style": "cyan",
+      "symbols": "4f5e01b9c726d8a3"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/524a3ce96b78fd01_lime.png",
+      "style": "lime",
+      "symbols": "524a3ce96b78fd01"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/52a98f17e4dc0b36_salmon.png",
+      "style": "salmon",
+      "symbols": "52a98f17e4dc0b36"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/560fdbc82e9a3417_salmon.png",
+      "style": "salmon",
+      "symbols": "560fdbc82e9a3417"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/56db32798ac014fe_cyan.png",
+      "style": "cyan",
+      "symbols": "56db32798ac014fe"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/5a687ef4db01c923_pink.png",
+      "style": "pink",
+      "symbols": "5a687ef4db01c923"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/5a8431e67902cfdb_peru.png",
+      "style": "peru",
+      "symbols": "5a8431e67902cfdb"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/5a8f4730196bec2d_cyan.png",
+      "style": "cyan",
+      "symbols": "5a8f4730196bec2d"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/5c2d6497b8af13e0_salmon.png",
+      "style": "salmon",
+      "symbols": "5c2d6497b8af13e0"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/5d28cb6e47a109f3_salmon.png",
+      "style": "salmon",
+      "symbols": "5d28cb6e47a109f3"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/5de7814c326b9f0a_peru.png",
+      "style": "peru",
+      "symbols": "5de7814c326b9f0a"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/67813a4d50bcf92e_pink.png",
+      "style": "pink",
+      "symbols": "67813a4d50bcf92e"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/678f54320beacd19_magenta.png",
+      "style": "magenta",
+      "symbols": "678f54320beacd19"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/732ea6b019c85d4f_gray.png",
+      "style": "gray",
+      "symbols": "732ea6b019c85d4f"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/73db146e8ac5029f_lime.png",
+      "style": "lime",
+      "symbols": "73db146e8ac5029f"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/7428b3e1fd695c0a_pink.png",
+      "style": "pink",
+      "symbols": "7428b3e1fd695c0a"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/759b64caef20d318_magenta.png",
+      "style": "magenta",
+      "symbols": "759b64caef20d318"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/7a2e0d63958cbf14_peru.png",
+      "style": "peru",
+      "symbols": "7a2e0d63958cbf14"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/7acb65d8e0f31249_lime.png",
+      "style": "lime",
+      "symbols": "7acb65d8e0f31249"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/7d12b356ef8940ac_lime.png",
+      "style": "lime",
+      "symbols": "7d12b356ef8940ac"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/80bc172935e6adf4_lime.png",
+      "style": "lime",
+      "symbols": "80bc172935e6adf4"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/827b0c65a91e3d4f_pink.png",
+      "style": "pink",
+      "symbols": "827b0c65a91e3d4f"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/84d1a6302f5bc9e7_magenta.png",
+      "style": "magenta",
+      "symbols": "84d1a6302f5bc9e7"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/85fdb234ca0e1679_peru.png",
+      "style": "peru",
+      "symbols": "85fdb234ca0e1679"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8a917b634cd20fe5_salmon.png",
+      "style": "salmon",
+      "symbols": "8a917b634cd20fe5"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8ab95df610c4372e_cyan.png",
+      "style": "cyan",
+      "symbols": "8ab95df610c4372e"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8b4609d31cea2f75_peru.png",
+      "style": "peru",
+      "symbols": "8b4609d31cea2f75"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8ca6f109d3be5274_peru.png",
+      "style": "peru",
+      "symbols": "8ca6f109d3be5274"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8d31bc4f65a07e92_lime.png",
+      "style": "lime",
+      "symbols": "8d31bc4f65a07e92"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8d6379e4f5ba102c_peru.png",
+      "style": "peru",
+      "symbols": "8d6379e4f5ba102c"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8eaf46d9c20517b3_pink.png",
+      "style": "pink",
+      "symbols": "8eaf46d9c20517b3"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8f0d6b92e14c375a_pink.png",
+      "style": "pink",
+      "symbols": "8f0d6b92e14c375a"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/91548df26c3b70ae_lime.png",
+      "style": "lime",
+      "symbols": "91548df26c3b70ae"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/92abdc3e76f40581_peru.png",
+      "style": "peru",
+      "symbols": "92abdc3e76f40581"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/93bd408576f2a1ce_lime.png",
+      "style": "lime",
+      "symbols": "93bd408576f2a1ce"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/93d0425ceb81a67f_magenta.png",
+      "style": "magenta",
+      "symbols": "93d0425ceb81a67f"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/961bfa7c2d03e854_peru.png",
+      "style": "peru",
+      "symbols": "961bfa7c2d03e854"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/9a173b0856cef24d_gold.png",
+      "style": "gold",
+      "symbols": "9a173b0856cef24d"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/9a307bfc842ed651_cyan.png",
+      "style": "cyan",
+      "symbols": "9a307bfc842ed651"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/9abd5f6734180e2c_pink.png",
+      "style": "pink",
+      "symbols": "9abd5f6734180e2c"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/9c5be2634fd018a7_magenta.png",
+      "style": "magenta",
+      "symbols": "9c5be2634fd018a7"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/9e718c3f0bd4256a_magenta.png",
+      "style": "magenta",
+      "symbols": "9e718c3f0bd4256a"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/a3f4b895d1270c6e_peru.png",
+      "style": "peru",
+      "symbols": "a3f4b895d1270c6e"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/a7c6129f3840e5bd_peru.png",
+      "style": "peru",
+      "symbols": "a7c6129f3840e5bd"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/a850db326c71e49f_lime.png",
+      "style": "lime",
+      "symbols": "a850db326c71e49f"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/ab5d431e09728f6c_cyan.png",
+      "style": "cyan",
+      "symbols": "ab5d431e09728f6c"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/ad6c357048fe1b29_cyan.png",
+      "style": "cyan",
+      "symbols": "ad6c357048fe1b29"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/af7924b30e1d85c6_cyan.png",
+      "style": "cyan",
+      "symbols": "af7924b30e1d85c6"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/b2e5a97cf8d16430_gold.png",
+      "style": "gold",
+      "symbols": "b2e5a97cf8d16430"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/b39514a7028f6ecd_salmon.png",
+      "style": "salmon",
+      "symbols": "b39514a7028f6ecd"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/b45cef9632a701d8_lime.png",
+      "style": "lime",
+      "symbols": "b45cef9632a701d8"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/b5e610d4832f9ca7_gold.png",
+      "style": "gold",
+      "symbols": "b5e610d4832f9ca7"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/bac84d32e6f07159_cyan.png",
+      "style": "cyan",
+      "symbols": "bac84d32e6f07159"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/bc897ead5f106423_magenta.png",
+      "style": "magenta",
+      "symbols": "bc897ead5f106423"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c03865f2a41ed97b_salmon.png",
+      "style": "salmon",
+      "symbols": "c03865f2a41ed97b"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c6f5471032deb9a8_pink.png",
+      "style": "pink",
+      "symbols": "c6f5471032deb9a8"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c7be8f29a46153d0_lime.png",
+      "style": "lime",
+      "symbols": "c7be8f29a46153d0"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c80ba9e45f731d62_gold.png",
+      "style": "gold",
+      "symbols": "c80ba9e45f731d62"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c83d452b71ef6a09_gold.png",
+      "style": "gold",
+      "symbols": "c83d452b71ef6a09"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c89a3162d5e4fb70_salmon.png",
+      "style": "salmon",
+      "symbols": "c89a3162d5e4fb70"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c9a8ef174db65302_lime.png",
+      "style": "lime",
+      "symbols": "c9a8ef174db65302"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/cb4e67920d1a538f_gray.png",
+      "style": "gray",
+      "symbols": "cb4e67920d1a538f"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/cb918e26057a3df4_gray.png",
+      "style": "gray",
+      "symbols": "cb918e26057a3df4"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/d2f38c916b074e5a_magenta.png",
+      "style": "magenta",
+      "symbols": "d2f38c916b074e5a"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/d5670fe48a2b139c_gray.png",
+      "style": "gray",
+      "symbols": "d5670fe48a2b139c"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/d79b3cfa0218e564_salmon.png",
+      "style": "salmon",
+      "symbols": "d79b3cfa0218e564"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/d8e1b3629f0c54a7_gold.png",
+      "style": "gold",
+      "symbols": "d8e1b3629f0c54a7"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/daec59b632f07184_lime.png",
+      "style": "lime",
+      "symbols": "daec59b632f07184"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/dc7f2be9310486a5_pink.png",
+      "style": "pink",
+      "symbols": "dc7f2be9310486a5"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/de1b57809a364c2f_salmon.png",
+      "style": "salmon",
+      "symbols": "de1b57809a364c2f"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/df5b89a16702e4c3_salmon.png",
+      "style": "salmon",
+      "symbols": "df5b89a16702e4c3"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/e12bd70a5c839f46_pink.png",
+      "style": "pink",
+      "symbols": "e12bd70a5c839f46"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/e2d58b9a7641c0f3_peru.png",
+      "style": "peru",
+      "symbols": "e2d58b9a7641c0f3"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/e3217a8cb45fd960_peru.png",
+      "style": "peru",
+      "symbols": "e3217a8cb45fd960"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/e89ad23f46bc0571_cyan.png",
+      "style": "cyan",
+      "symbols": "e89ad23f46bc0571"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/ea5823b7d14cf096_salmon.png",
+      "style": "salmon",
+      "symbols": "ea5823b7d14cf096"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/eab94025c73681fd_cyan.png",
+      "style": "cyan",
+      "symbols": "eab94025c73681fd"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/eac81635f9b40d72_gray.png",
+      "style": "gray",
+      "symbols": "eac81635f9b40d72"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/eaf12056973b8c4d_cyan.png",
+      "style": "cyan",
+      "symbols": "eaf12056973b8c4d"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/eb97af5680c41d23_lime.png",
+      "style": "lime",
+      "symbols": "eb97af5680c41d23"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/ed942f53c17a680b_gray.png",
+      "style": "gray",
+      "symbols": "ed942f53c17a680b"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/ef7a9230b1d8c465_pink.png",
+      "style": "pink",
+      "symbols": "ef7a9230b1d8c465"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/f0836259147eabcd_salmon.png",
+      "style": "salmon",
+      "symbols": "f0836259147eabcd"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/f15a02ed67b493c8_gray.png",
+      "style": "gray",
+      "symbols": "f15a02ed67b493c8"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/f32d7ce6b415a908_lime.png",
+      "style": "lime",
+      "symbols": "f32d7ce6b415a908"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/f5c327de94b680a1_gray.png",
+      "style": "gray",
+      "symbols": "f5c327de94b680a1"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/f9567218acd034eb_magenta.png",
+      "style": "magenta",
+      "symbols": "f9567218acd034eb"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/fb2ca9658d01743e_magenta.png",
+      "style": "magenta",
+      "symbols": "fb2ca9658d01743e"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/fc1e346ab970d258_gold.png",
+      "style": "gold",
+      "symbols": "fc1e346ab970d258"
+    }
+  ],
+  "full_batches_per_traversal": 12,
+  "source_manifest_sha256": "05ab6b2fc5bad489f6ffba30ce942602427adbfd26e000058b791601c5eb2760"
+}

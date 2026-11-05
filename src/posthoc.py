@@ -58,7 +58,7 @@ class StateEvaluation:
     step: int
     checkpoint_path: str
     source_mapping: dict
-    hungarian: dict
+    hungarian: dict | None
     recognition_correct: np.ndarray
     recognition_total: np.ndarray
     recognition_accuracy: np.ndarray
@@ -75,6 +75,7 @@ class StateEvaluation:
             "checkpoint_path": self.checkpoint_path,
             "source_mapping": self.source_mapping,
             "source_hungarian_assignment": self.hungarian,
+            "reconstruction_mapping_method": "current_majority" if self.hungarian is None else "hungarian",
             "ood_recognition": {
                 "styles": list(OOD_STYLE_ORDER),
                 "labels": list(LETTERS),
@@ -351,6 +352,7 @@ def reconstruct_manifest(
     *,
     fragment_len: int,
     batch_size: int,
+    mapping_method: str = "hungarian",
 ) -> tuple[torch.Tensor, torch.Tensor, list[dict]]:
     originals = _load_manifest_images(manifest, fragment_len=fragment_len)
     reconstructed = []
@@ -372,10 +374,13 @@ def reconstruct_manifest(
             {
                 **manifest_row,
                 "code_index": int(code),
-                "hungarian_label": predicted_label,
-                "hungarian_letter": (
+                "mapping_method": mapping_method,
+                "mapped_label": predicted_label,
+                "mapped_letter": (
                     None if predicted_label is None else LETTERS[predicted_label]
                 ),
+                "hungarian_label": predicted_label if mapping_method == "hungarian" else None,
+                "hungarian_letter": LETTERS[predicted_label] if mapping_method == "hungarian" and predicted_label is not None else None,
             }
         )
     return originals, recon_tensor, rows
@@ -442,7 +447,7 @@ def plot_reconstruction_grid(
         recon = _tensor_to_pil(reconstructions[idx]).resize((cell_w, image_h))
         canvas.paste(original, (x, y + header_h))
         canvas.paste(recon, (x + cell_w, y + header_h))
-        predicted = row.get("hungarian_letter") or "?"
+        predicted = row.get("mapped_letter") or row.get("hungarian_letter") or "?"
         draw.text((x + cell_w + 10, y + 5), f"enc:{predicted}", fill="#2f4c55", font=cell_font)
         draw.rectangle(
             (x + cell_w, y + header_h, x + 2 * cell_w - 1, y + header_h + image_h - 1),
@@ -567,7 +572,8 @@ def evaluate_state(
 ) -> StateEvaluation:
     source_mapping = estimate_adaptation_source_mapping(v3, config)
     counts = source_count_matrix(source_mapping, n_codes=v3.model.vq.codebook.size(0))
-    hungarian = hungarian_code_assignment(counts)
+    overcomplete = counts.shape[0] > counts.shape[1]
+    hungarian = None if overcomplete else hungarian_code_assignment(counts, require_bijection=False)
     code_to_label = code_majority_labels_from_counts(source_mapping["counts"])
     label_to_code = label_majority_codes_from_counts(source_mapping["counts"])
     recognition_correct, recognition_total, recognition_accuracy = evaluate_ood_recognition(
@@ -585,7 +591,7 @@ def evaluate_state(
         label_to_code=label_to_code,
         code_to_label=code_to_label,
     )
-    hungarian_code_to_label = {
+    hungarian_code_to_label = code_to_label if overcomplete else {
         int(code): int(label)
         for code, label in hungarian["code_to_label"].items()
     }
@@ -595,6 +601,7 @@ def evaluate_state(
         hungarian_code_to_label,
         fragment_len=int(config["fragment_len"]),
         batch_size=int(config.get("eval_batch_size", 8)),
+        mapping_method="current_majority" if overcomplete else "hungarian",
     )
     return StateEvaluation(
         name=name,

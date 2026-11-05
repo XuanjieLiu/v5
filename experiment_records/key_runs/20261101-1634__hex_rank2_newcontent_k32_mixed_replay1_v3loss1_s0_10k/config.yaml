@@ -1,0 +1,40 @@
+run_name: 20261101-1634__hex_rank2_newcontent_k32_mixed_replay1_v3loss1_s0_10k
+adaptation_mode: v3_new_content
+source_replay_enabled: true
+finetune_structure_loss_weight: 1.0
+content_forward_mode: mixed
+content_codebook_size: 32
+output_root: runs
+device: cuda
+seed: 0
+v3_root: ../variance-versus-invariance
+v3_config: ../variance-versus-invariance/logs/20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/config.yaml
+v3_checkpoint: ../variance-versus-invariance/logs/20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt
+expanded_checkpoint: runs/shared/hex_rank2_k32_uppercase_AF_s0/expanded_initial.pt
+old_data_root: ../data/HexDigitsV2
+new_data_root: ../data/HexDigitsV2NewContent
+new_batch_size: 64
+old_batch_size: 24
+eval_batch_size: 16
+mapping_pages_per_style: 16
+val_pages_per_style: 16
+test_pages_per_style: 256
+num_workers: 4
+learning_rate: 0.0001
+weight_decay: 0.01
+replay_loss_weight: 1.0
+max_steps: 10000
+eval_interval: 250
+visual_interval: 1000
+resolved_loss_config:
+  relativity: 15
+  weights:
+    recon_loss: 1.0
+    content_loss: 1.0
+    style_loss: 1.0
+    sample_loss: 1.0
+    fragment_loss: 1.0
+    commit_loss: 0.1
+resolved_v3_checkpoint: /home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt
+expanded_checkpoint_sha256: 73b8f8c09b7ffef1ab2115b38b97dd7b4cbe757ac86b0b6c035828887a564f43
+checkpoint_selection: new validation reconstruction MSE; shared across all arms

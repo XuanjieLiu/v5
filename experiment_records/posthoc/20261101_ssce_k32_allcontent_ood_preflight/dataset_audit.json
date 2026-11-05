@@ -1,0 +1,98 @@
+{
+  "old": {
+    "dataset": "HexDigitsV2OldContentOOD",
+    "version": 1,
+    "alphabet": "0123456789abcdef",
+    "pages_per_style": {
+      "train": 256,
+      "val": 64,
+      "test": 256
+    },
+    "counts_per_content_style": {
+      "train": 256,
+      "val": 64,
+      "test": 256
+    },
+    "fragment_size": [
+      32,
+      48
+    ],
+    "page_size": [
+      512,
+      48
+    ],
+    "seed": 20261101,
+    "split_seed": 20261102,
+    "renderer_version": 2,
+    "styles": [
+      "pink",
+      "salmon",
+      "gold",
+      "lime",
+      "cyan",
+      "magenta",
+      "gray",
+      "peru"
+    ],
+    "seen_styles": [
+      "black",
+      "blue",
+      "green",
+      "red",
+      "teal",
+      "purple",
+      "orange",
+      "brown"
+    ],
+    "source_manifest": "/home/xuanjie.liu/Projects/data/HexDigitsV2/manifest.json",
+    "source_manifest_sha256": "120228b3129feddde5c9d64b0cff06a293bceb163d385ae5ce03bf2c8947254c",
+    "font_sha256": "a298c30e23beb222a016afa24d4d8f389f30ac3b8be6763f9f94199c3b11ff0a",
+    "renderer_sha256": "cfd9e2568803c3c4e4a6ca9ae781bc6d26ac51219aa825b31c0c823634f3b842",
+    "generator_sha256": "eb142076d2865d9a76f731979a20186f973851f369355954df0a170244acd589",
+    "manifest_sha256": "a9d9cce291928a6907417b9b8abe551be89076642a88e6be0576c24b2bdd0983",
+    "page_count": 4608
+  },
+  "new": {
+    "dataset": "HexDigitsV2NewContent",
+    "version": 1,
+    "renderer_version": 2,
+    "alphabet": "ABCDEF",
+    "old_alphabet": "0123456789abcdef",
+    "styles": [
+      "pink",
+      "salmon",
+      "gold",
+      "lime",
+      "cyan",
+      "magenta",
+      "gray",
+      "peru"
+    ],
+    "seed": 20261103,
+    "pages_per_style": {
+      "train": 256,
+      "val": 64,
+      "test": 256
+    },
+    "fragment_size": [
+      32,
+      48
+    ],
+    "page_size": [
+      192,
+      48
+    ],
+    "source_manifest": "/home/xuanjie.liu/Projects/data/HexDigitsV2/manifest.json",
+    "source_manifest_sha256": "120228b3129feddde5c9d64b0cff06a293bceb163d385ae5ce03bf2c8947254c",
+    "generator_sha256": "1358b252fb6d3ec7eb8fa8ef08f079fe8631f2d65a3d67373f4c3f51ee984d1d",
+    "font_sha256": "a298c30e23beb222a016afa24d4d8f389f30ac3b8be6763f9f94199c3b11ff0a",
+    "renderer_sha256": "cfd9e2568803c3c4e4a6ca9ae781bc6d26ac51219aa825b31c0c823634f3b842",
+    "counts_per_content_style": {
+      "train": 256,
+      "val": 64,
+      "test": 256
+    },
+    "manifest_sha256": "afa39b5c70708d87bd6a3fead80de89120020e2e4066523f56fc582836739e56",
+    "page_count": 4608
+  }
+}

@@ -1,5 +1,5 @@
 # V5 research dashboard
-Last updated: 2026-10-22
+Last updated: 2026-11-01
 This file is the canonical cross-project decision ledger for V5 addition,
 joint V3 training, and arithmetic-guided adaptation. Detailed V3 training
 evidence remains in the VVI research ledger and is linked rather than copied.
@@ -23,7 +23,8 @@ evidence remains in the VVI research ledger and is linked rather than copied.
 | [RQ1](research/directions/RQ1_V3_REPRESENTATION.md) | What V3 representation is a viable symbolic substrate? | partial | C128/K26 passes seed-0 semantic gates; C64/K26 and C64/K52 fail; K104-D4/D8 preserves semantics but not addition | Recompute the oracle ceiling on C128; test C96/K26 and later additional seeds |
 | [RQ2](research/directions/RQ2_ADDITION_OPERATOR.md) | Which label-free addition operator and target geometry learn useful dynamics? | partial | Matched C128 Teacher A passes while nearest-VQ Teacher B fails; native D4/D8 observed-alias probes also fail | Design an alias-invariant latent target instead of scaling the same regression |
 | [RQ3](research/directions/RQ3_JOINT_TRAINING.md) | Can source-domain joint training improve both V3 symbols and addition? | not supported across tested AOST doses | CE `.1` briefly peaks at `.8855` but misses the gate and ends `.5770`; CE `1.0` collapses to 4 codes; `.001/.01` show no delayed gain | Stop dose escalation; investigate gradient-balanced or structurally constrained objectives |
-| [RQ4](research/directions/RQ4_AGUSA.md) | Can arithmetic dynamics adapt V3 to unseen styles? | strong V3-only HEX baseline; arithmetic attribution pending | [H16](research/directions/RQ4_AGUSA.md#h16-acceptance-2026-10-22): mixed-color triplets selected/final OOD `.999878/.999969`, matching same-style structure0; old colors still forgotten | Isolate BN and LR before attributing cross-recipe gains to arithmetic removal; source-page mixing remains a retention proposal |
+| [RQ4](research/directions/RQ4_AGUSA.md) | Can arithmetic dynamics adapt V3 to unseen styles? | positive frozen-VQ pilot; not general across codebook policy | H21 improves final OOD1.50/4.34 points; [H24](research/directions/RQ4_AGUSA.md#h24-acceptance-2026-10-31) open-VQ no-plus reaches99.521%, but loses old retention; adding plus under open VQ gives no final OOD gain | Replicate paired codebook/arithmetic controls across training seeds; BN-by-HP interaction remains pending |
+| [RQ5](research/directions/RQ5_NEW_CONTENT.md) | Can reconstruction learn new glyph classes without V3 loss? | supported K32 replay seed0, including all-new-style H5 | [H3](research/directions/RQ5_NEW_CONTENT.md#h3-acceptance-2026-11-01): new/old100%; [H5](research/directions/RQ5_NEW_CONTENT.md#h5-acceptance-2026-11-01): no-V3-loss final new99.984%/old99.783%, joint purity99.838% versus98.273% with V3 loss; both gates pass. H4 replay0 fails | Keep H5 weight0 reference; replicate seeds and evaluate original-color retention separately. Aliases/remapping persist; H4 EMA-count control pending |
 
 ## Trusted Findings
 
@@ -119,12 +120,12 @@ evidence remains in the VVI research ledger and is linked rather than copied.
 
 ## Active Formal Runs
 
-No active formal runs. Job241768 is accepted in [H16](research/directions/RQ4_AGUSA.md#h16-acceptance-2026-10-22). [Recipe comparison](research/directions/RQ4_AGUSA.md#why-fine-tuning-beats-the-earlier-recipe-2026-10-22) audits9 matched-substrate runs and accepts H13's negative no-replay result; the BN/LR controls below are proposals, not submitted jobs.
+None. H5 jobs259544/259545 completed10000 steps and are [archived](research/ARCHIVE.md); no extension or new formal training submitted.
 
 ## Decision Queue
 
-1. From successful H15 structure0, isolate frozen BN and low LR in separate matched controls; then test arithmetic on/off. Retain source-color monitoring and proposed modest source-page mixing; no automatic extension.
-2. Replicate the corrected HEX treatment only after its arithmetic contribution is isolated.
+1. RQ5 H5 passes with/without V3 loss; weight0 is the stronger seed0 reference. Next replicate seeds and separately evaluate original colors; current old recognition means old CONTENT in new colors. H4 EMA-count control and fresh mixed K22 remain proposed, not launched.
+2. Test constraint specificity and the BN-fixed + old-scale HP interaction. H22.0005 does not improve final stability; none of these pilots establishes source-color preservation. Proposed, not submitted.
 3. Recompute oracle exact-code and number accuracy for C128/K26 epoch 165.
 
 ## Document Map

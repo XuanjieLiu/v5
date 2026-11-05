@@ -283,14 +283,28 @@ flowchart LR
     Q --> L
 ```
 
-`L = recon + w_structure * (content + style + sample + fragment) + 0.1 * commit`.
+`L = w_recon * recon + w_structure * (content + style + sample + fragment) + 0.1 * commit`.
+`w_recon = finetune_recon_loss_weight` defaults to1; it also weights the active
+validation selector. Complete-page health retains the original weight1.
 `w_structure` defaults to1. Setting it to0 retains raw structure diagnostics
 but removes their gradients from the optimized objective.
+`finetune_update_bn_stats` defaults totrue. False freezes encoder/decoder BN
+running statistics and uses them during training, without freezing affine
+parameters or removing BN. This is reapplied before every train forward;
+validation always uses eval/no-grad. Loss graph and image sampler are unchanged.
 No rank loss, replay, arithmetic, or supervised targets. Page-mean pooling
 applies only to decoder inputs; structure measures unpooled style.
 Source pages only supply refreshed mappings and held-out semantic/identity
 diagnostics under eval/no-grad. See the config reference for schedules and
 the RQ4 ledger for the matched mean/fragment experiment.
+
+The diagrams show the default frozen-codebook recipe. Opting into
+`ood_update_codebook:true` changes ONLY the image-training VQ node to native
+EMA updates. VQ parameters/projections remain optimizer-frozen; images, not
+predictions, update EMA once per batch. Source decay/dead-code settings are
+inherited, including possible atom replacement. Validation/mapping/visualization
+are always read-only; inspect atom displacement separately from accumulator
+drift in `vis/codebook_drift.png`.
 
 For `finetune_input_mode: same_style_triplet`, replace the page input above with:
 
@@ -328,6 +342,149 @@ require structure weight0 and fragment style. No arithmetic is evaluated or
 optimized. Batch170/drop-last preserves510 image slots; seeded validation is
 fixed and its per-image paths/crop positions are saved. Recognition/mappings
 and source/OOD visualization still use the unchanged full-page evaluation.
+
+For a reduced-data run, `finetune_train_pages_per_style` selects a fixed balanced
+training pool before any triplet draw. At16, only128 pages /2048 HEX images are
+eligible; at4, only32 pages /512 images, nested within16 at the same subset seed.
+At1, the nested pool is8 pages /128 images, one image per color/symbol.
+Sampling still makes independent draws with replacement and retains
+the original2048-draw traversal length, so batch170/drop-last remains usable.
+The selected pages/counts are in `training_data_manifest.json`; validation and
+test are never subsetted by this training-only option.
+
+## Fine-tuning With Frozen codeRecon
+
+Entry: `src.finetune_v3`, `adaptation_mode: v3_frozen_operator_ood`.
+Arithmetic helper: `src/pipelines/frozen_operator.py`. It extends the successful
+random-style recipe above; it does not use AGUSA's frozen-BN adaptation loop.
+
+```mermaid
+flowchart LR
+    X[(Same random-style observed triplet)] --> E[Trainable encoder and BN]
+    E --> Q[Frozen content VQ with STE]
+    E --> S[Each image's own style]
+    Q --> D[Trainable decoder and BN]
+    S --> D
+    D --> R{{Input self-reconstruction}}
+    X --> R
+    Q --> AB[a and b content]
+    Q --> C[c content]
+    AB --> F[Frozen pretrained codeRecon]
+    F --> P[Frozen nearest VQ with STE]
+    P --> LP{{Prediction MSE: c detached}}
+    C --> LP
+    P --> LC{{Target MSE: prediction detached}}
+    C --> LC
+```
+
+There is one encoder forward per train batch; all three codes also serve the
+existing reconstruction path. Arithmetic never reads labels, changes teacher
+weights, directly updates VQ/EMA, or decodes predicted content for training. Target weight1
+gives both a/b and c encoder gradients. Gradient diagnostics isolate the weighted
+arithmetic/V3 encoder norm ratio without additional forwards or BN updates.
+No L1, prediction commitment, replay or mixed-style structure is added.
+
+`L_total = w_recon L_recon + 0.1 L_image_commit + w_add [MSE(pred,sg(c)) + w_target MSE(sg(pred),c)]`
+
+The H21 arms use the same training-only calibrated `w_add=.0049`, `w_target=1`.
+Each matches its subset0/1 V3-only control in initialization, RNG, batches, BN,
+LR and evaluation. **Best remains selected by the unchanged V3 validation loss**;
+combined validation loss and addition accuracy/LMCA are diagnostics only. All
+source majority mappings are recomputed at each eval. Source images remain
+eval-only. See the config reference for guards and output fields.
+
+H24 enables image-only EMA on the subset1 recipe, with/without frozen plus.
+Both use the moving CURRENT atoms for encoding, decoding, prediction snapping
+and LMCA. There is no second teacher-specific frozen codebook. Arithmetic can
+indirectly change future image EMA updates through encoder gradients, but its
+own prediction VQ call remains frozen. A moving/replaced atom can cease to match
+the frozen plus's learned geometry; this is part of the hypothesis being tested.
+
+## New-content expansion: `finetune_content`
+
+Entry: `python -m src.finetune_content --config configs/hex_rank2_newcontent_k22_replay0_v3loss0_s0_10k.yaml`.
+Unlike `finetune_v3`, this path has distinct old/new vocabularies and optional
+old-content replay. It never computes arithmetic.
+
+```mermaid
+flowchart LR
+    N[New A-F pages: one style per page] --> E[V3 encoder, trainable]
+    O[Optional old 0-9/a-f pages] --> E
+    E --> C[Raw content]
+    E --> S[Fragment style]
+    C --> Q[Shared K-code VQ + STE]
+    Q --> D[Trainable decoder]
+    S --> D
+    D --> R{{Reconstruction loss per domain}}
+    C --> K{{Commitment loss}}
+    C --> V{{Optional V3 loss: four terms}}
+    Q --> V
+    S --> V
+    C -. detached after backward .-> M[One image EMA update per step]
+    M -. updates all K atoms .-> Q
+```
+
+New/old forwards keep their own intact6/16-fragment page axes. For each domain,
+`L = L_recon + .1 L_commit + w_v3(L_content+L_style+L_sample+L_fragment)`.
+The optimizer receives `L_new + replay_enabled * replay_loss_weight * L_old`.
+Both domains use the same V3 switch. No labels enter either objective or the
+K-minus-16 centroid initialization. The common codebook is held fixed during the
+loss forwards/backward, then one EMA call uses the pooled detached image
+features before the optimizer step. BN updates in the training page forwards;
+all eval/mapping/visualization forwards are read-only.
+
+There is ONE encoder (including both heads), ONE decoder, ONE K-atom codebook
+and ONE optimizer. Replay does not introduce separate parameters. However,
+the legacy `content_forward_mode: separate` calls the shared model twice: new pages first,
+old pages second. It sums the two mean objectives and updates shared parameters
+once. This is not numerically identical to a single mixed-image forward:
+BatchNorm sees two separate batches and updates its shared running statistics
+twice; the nonlinear V3 terms are computed separately on intact6/16-fragment
+pages. An acceptance probe found a large train/eval BN discrepancy in replay
+arms; see [RQ5 acceptance](../research/directions/RQ5_NEW_CONTENT.md#h1-acceptance-2026-11-01).
+
+Evaluation ALWAYS loads both old and new pages, even when replay is disabled.
+Each checkpoint recalibrates one balanced22-label mapping. In addition to
+per-domain figures, `vis/joint_code_match_*`, `joint_code_usage_*`,
+`joint_reconstruction_*` and `codebook_reconstruction_*` cover the complete
+inventory. The last family decodes all physical atoms, including unused ones,
+with a fixed source-page choice per color; it is not observed-image reconstruction.
+
+The2026-11-01 continuation explicitly selects `content_forward_mode: mixed`:
+
+```text
+New [64,6,3,48,32] + old [24,16,3,48,32]
+    -> flatten + concatenate [1,768,3,48,32]
+    -> ONE encoder -> ONE frozen-for-forward VQ -> ONE decoder
+    -> split/reshape into original [64,6,...] and [24,16,...]
+    -> native V3 loss per domain -> L_new + L_old -> ONE backward
+    -> ONE image EMA update on pooled raw content -> ONE AdamW step
+```
+
+Only the image forward is mixed. No V3 loss or page-mean style pooling is
+computed over the artificial768-fragment container. Per-domain commitment
+is `MSE(raw_content, stopgrad(quantized_content))`, identical to this native
+unprojected VQ's commitment objective. The sum of domain losses retains its
+original scaling; it is not replaced by a half-sized pooled mean. Active BN
+layers update once on all768 images. Upstream `encoder.bn_c/bn_s` are defined
+but unused in its native forward; they are not newly enabled by this change.
+
+Continuation restores the parent's latest model/optimizer/EMA/BN into a NEW
+directory, preserving the initial baseline and global best candidate. Existing
+checkpoints lack RNG/sampler cursors, so seeded shuffle restarts are explicit
+in `continuation.json`. This is a forward-mode intervention plus longer training,
+not a duration-only control or a fresh matched-initialization comparison.
+
+The new-content dataset, balanced22-class metrics and four-arm decision gates
+are documented in [RQ5](../research/directions/RQ5_NEW_CONTENT.md).
+
+H5 uses this SAME mixed768-image path at K32, but both data roots contain ONLY
+the eight unseen colors. "Old" means old CONTENT0-9/a-f, not old style; "new"
+means A-F. The page still shares a single color, so native V3 page assumptions
+are retained. Both domains have256 train images/color/character. See
+[H5 protocol](../research/directions/RQ5_NEW_CONTENT.md#h5-all-new-style-old16--new6-2026-11-01).
+This is fresh original-source initialization plus unlabeled OOD-new-train
+expansion, not a continuation from H3's successfully learned A-F model.
 
 ## Change rule
 

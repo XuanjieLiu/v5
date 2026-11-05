@@ -1546,3 +1546,145 @@ full-page OOD/source metrics remain the common cross-mode comparison.
 Mixed-style raw structure values are logged for schema continuity, but are
 not valid shared-style health objectives and have weight0. Full-page structure
 diagnostics still have their original V3 interpretation.
+
+### Matched Frozen-Operator Fine-tuning
+
+`v3_frozen_operator_ood` keeps the same V3 fine-tuning optimizer/BN/data path
+and adds frozen codeRecon using the same encoded image triple. Its controls
+are the corresponding `v3_only_ood` subset runs, not old AGUSA recipes.
+
+- `optim_ood_v3_total_loss` is still only reconstruction + native image commitment
+  (plus configured structure, zero in the mixed-style runs).
+- `optim_pred_mse_loss` / `optim_target_mse_loss` are numerically equal raw MSEs
+  with different detached sides. `optim_pred_direction_loss` and
+  `optim_target_direction_loss` include their weights. Their sum is
+  `optim_weighted_arithmetic_loss`; adding it to V3 total gives `optim_loss`.
+  No prediction commitment is added; `optim_pred_commit_loss` is diagnostic.
+- `val_objective` deliberately retains the unchanged V3-only loss selector.
+  `val_combined_objective` also includes weighted arithmetic and is plotted as
+  diagnostic only. Accuracy, LMCA, and test labels never select best.
+- `val_addition_*` uses the fixed image-triplet validation manifest (128 draws
+  in the H21 configs), not the same-style visualization grid. Current number
+  accuracy uses the source mapping refreshed for this state; exact-code compares
+  against the currently encoded observed c. `val_label_majority_code_accuracy`
+  is current LMCA on all136 HEX ordered pairs, including missing mappings as
+  errors. It helps detect loss of compatibility with a frozen operator after
+  semantic code remapping. Counts/unique pairs are recorded explicitly.
+- `optim_arithmetic_to_v3_grad_ratio` divides the encoder gradient norm from
+  weighted arithmetic by that from the V3 objective on the same logged batch,
+  before optimizer step. It is a diagnostic, not a gradient cap. It uses retained
+  graphs without a second image forward/BN update. Teacher gradients and full
+  teacher/VQ state drift must be exactly zero; violations abort the run.
+
+The original source/OOD recognition, reconstruction and mapping health remain.
+Loss plots separate V3 totals, arithmetic directions, weighted components and
+gradient ratios. Baseline/best/final and periodic image bundles also include
+same-style illustrative addition; these examples do not define the mixed-style
+metric sampling protocol.
+## New-content SSCE Metrics
+
+`src.finetune_content` evaluates old `0-9/a-f` and new `A-F` as22 distinct
+visual classes. This is not OOD-color accuracy and has no addition metrics.
+Before every evaluation, it recomputes a **joint label x code contingency table**
+on balanced TRAIN calibration pages: every label has the same image count and
+eight-style composition. Labels never enter model optimization or KMeans init.
+
+- `new_accuracy`, `old_accuracy`: held-out recognition using the CURRENT joint
+  calibration code-majority label. Wrong-domain predictions count as errors.
+- `new_hungarian_accuracy`, `old_hungarian_accuracy`: use one shared22-class
+  Hungarian assignment fitted on that calibration table, not two separate maps.
+- `joint_oracle_one_to_one`: Hungarian rematching on the balanced held-out
+ 22-class table; permits permutation but never one atom serving two labels.
+- `new_oracle_one_to_one`, `old_oracle_one_to_one`: domain-only rematching.
+  Auxiliary only: both can be high even when new and old share the same atoms.
+- `mlccr_new/old/all`: calibration label-majority-code -> code-majority-label
+  round-trip consistency for6/16/22 labels, respectively.
+- `old_fixed_old_accuracy`: old recognition under the expanded initialization's
+  joint code-majority mapping. This is explicitly an identity-retention probe,
+  not the primary current-map recognition metric.
+- `new_atom_fraction`: fraction of domain images assigned to appended indices
+ 16-21. These indices are not reserved for new labels; usage alone is not success.
+- `old_atom_l2`, `new_atom_l2`: mean displacement of original16/appended6 atoms
+  relative to the shared expanded initialization. EMA counters are not included.
+
+`vis/content_curves.png` separates new recognition, old retention, joint health,
+validation reconstruction, code usage and atom drift. `vis/loss_curves.png`
+shows each raw V3 term even when zero, reconstruction/commitment, weighted
+new/replay components and optimizer total. `val_objective` is ONLY new-domain
+validation reconstruction MSE, a common label-free checkpoint selector across
+all four arms; it is not the full training loss. `baseline` is after common
+K16->K22 initialization but before any optimizer update.
+
+Full-test SSCE results use256 pages per style in EACH domain:32768 old and12288
+new fragments,2048 per label. Do not compare this old subset's accuracy directly
+to older160000-image full-source test results without reevaluating the same pool.
+Research gates and protocol: [RQ5](research/directions/RQ5_NEW_CONTENT.md).
+
+### Joint Old/New Visuals and Unused Codes
+
+Old/new evaluation is unconditional: `source_replay_enabled` controls training
+only, not which domains are measured. Baseline, periodic, selected-best and
+final bundles include:
+
+- `joint_code_match_<tag>.png`:22 true glyphs x22 **physical code IDs**,
+  row-normalized on balanced validation data. Separators mark old/new glyphs
+  and the original/appended slots. Slots are NOT reserved for those glyphs.
+- `joint_code_usage_<tag>.png`: stacked old/new image assignment counts for
+  all22 slots. An unused code means zero assignments in this specified pool;
+  this does not prove it is unused in training or a larger test pool.
+- `joint_reconstruction_<tag>.png`: all22 glyphs x8 colors, with original and
+  own-content/own-style reconstruction side by side. It is produced even
+  without replay. Labels show actual code ID and current calibration majority.
+- `codebook_reconstruction_<tag>.png`: decode EVERY atom directly, including
+  unused ones. Each color's style is the mean raw style encoding of one fixed
+  old-validation page, shared across all atoms within this checkpoint. Page
+  choices remain fixed; style vectors can change with the encoder. This is a
+  decoder/codebook probe, not a recognition score or observed-image recon MSE.
+
+Per-domain `*_confusion_*` axes are predicted SYMBOLS, not code IDs. The old
+extra `?` column was an unmapped-label bucket, never a23rd VQ atom. It is now
+hidden when empty, and explicitly called `unmapped` otherwise. A blank symbol
+column can instead mean that no code has that majority label. This differs
+from an unused physical code: several atoms can share a majority label.
+
+JSON payloads additionally report `joint.unused_code_indices/count`,
+`old_slot_active_codes`, `new_slot_active_codes`; new-run metrics prefix these
+scalar fields with `joint_`. Figures use the validation pool; acceptance tables
+explicitly label full-test quantities. Historical metrics/checkpoints are not
+rewritten. The2026-11-01 post-hoc audit refreshed mappings and backfilled
+baseline/best/final figures for the four SSCE runs, without optimization.
+# Overcomplete Codebooks: K Greater Than Content Count
+
+Effective from 2026-11-01 for newly evaluated states. Historical recorded
+Hungarian results are preserved, not rewritten into purity numbers.
+
+For K physical atoms and L configured content classes, if K>L, evaluation uses
+**code purity** and **current-majority recognition** as primary semantic
+metrics. A single class may legitimately occupy multiple pure atoms. The
+rectangular Hungarian algorithm is mathematically valid, but selecting one
+atom per class penalizes these aliases and is NOT the success criterion here.
+
+With held-out count table N[y,k], code purity is `sum_k max_y N[y,k] / N`.
+It chooses each atom's dominant class on that same held-out set. Recognition
+instead uses a mapping freshly estimated on independent balanced TRAIN
+calibration pages, then evaluates `sum_k N[m_cal(k),k] / N` on validation/test.
+An absent calibration atom is unmapped and its test images are incorrect.
+Test labels never select checkpoints or optimize the model. Purity is an
+oracle-like diagnostic, not a replacement for out-of-sample recognition.
+
+For SSCE, calibration and joint evaluation retain all22 true classes even with
+K32; new6/old16 are reporting subsets of that shared inventory. Report their
+recognition and purity separately AND jointly. High per-domain purity can hide
+an atom shared between an old and a new glyph; joint purity reveals that.
+MLCCR, active atoms, usage perplexity and original identity retention remain
+auxiliary. A change of code ID alone is not semantic failure, while loss of
+old current-majority recognition or joint purity is meaningful.
+
+When K>L, `hungarian_accuracy`, `oracle_one_to_one[_accuracy]` and canonical
+Hungarian mappings are `null`/blank (not0). Plots omit these curves and use
+purity/recognition instead; post-hoc reconstruction labels use current-majority
+mapping, explicitly marked as such. General V3 diagnostics no longer require
+a square table; the AOST supervised canonical-bijection protocol still requires
+K=L and must not silently switch objectives. K<=L keeps its previous scores.
+The inventory size is the declared label axis, not the number of active atoms
+or the number of labels present in a particular minibatch.

@@ -1,0 +1,2999 @@
+{
+  "job_id": "246929",
+  "protocol": "saved artifacts only; no model execution",
+  "source_checkpoint_sha256": "0dd986ed363a266653de7e7e4e73c85d0730161d4039fd68d918f5e1c1a636a9",
+  "identical_evaluation_pools": true,
+  "balanced_one_image_per_color_symbol": true,
+  "runs": [
+    {
+      "run": "20261024-2136__hex_rank2_v3only_ood_randomtriplet_struct0_1ppstyle_bs170_s0_10k",
+      "subset_seed": 0,
+      "training_seed": 0,
+      "metric_rows": 42,
+      "selected_step": 500,
+      "training_pages": [
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/036ae8f1792c54db_cyan.png",
+          "style": "cyan",
+          "symbols": "036ae8f1792c54db"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/0f527ab3e8d9c164_salmon.png",
+          "style": "salmon",
+          "symbols": "0f527ab3e8d9c164"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/21a8cb05379f6de4_gold.png",
+          "style": "gold",
+          "symbols": "21a8cb05379f6de4"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/31fca047298eb65d_gray.png",
+          "style": "gray",
+          "symbols": "31fca047298eb65d"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8f0d6b92e14c375a_pink.png",
+          "style": "pink",
+          "symbols": "8f0d6b92e14c375a"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/a7c6129f3840e5bd_peru.png",
+          "style": "peru",
+          "symbols": "a7c6129f3840e5bd"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/bc897ead5f106423_magenta.png",
+          "style": "magenta",
+          "symbols": "bc897ead5f106423"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c9a8ef174db65302_lime.png",
+          "style": "lime",
+          "symbols": "c9a8ef174db65302"
+        }
+      ],
+      "identical_file_hashes": {
+        "validation_triplets.json": "5ae8f11ba7c9af58f556b14a95ba3a50022909e74c2c89c9995ae967e946da40",
+        "v3_effective_config.yaml": "4bea5a688c391bf2520a7490def3a019a6700814ce90b1050c3d072a12e189b3"
+      },
+      "mapping_changes": [],
+      "states": {
+        "initial": {
+          "ood_test": {
+            "all_accuracy": 0.85064697265625,
+            "fixed_all_accuracy": 0.85064697265625,
+            "all_correct": 27874,
+            "all_total": 32768,
+            "active_codes": 16,
+            "usage_perplexity": 15.75634479522705,
+            "oracle_one_to_one_accuracy": 0.85064697265625
+          },
+          "seen_test": {
+            "all_accuracy": 0.9999875,
+            "fixed_all_accuracy": 0.9999875,
+            "all_correct": 159998,
+            "all_total": 160000,
+            "active_codes": 16,
+            "usage_perplexity": 16.0,
+            "oracle_one_to_one_accuracy": 0.9999875
+          },
+          "step": 0,
+          "ood_per_style": {
+            "cyan": {
+              "operation_correct": 2049,
+              "operation_total": 4096,
+              "all_correct": 2049,
+              "all_total": 4096,
+              "operation_accuracy": 0.500244140625,
+              "all_accuracy": 0.500244140625,
+              "au_accuracy": 0.500244140625,
+              "az_accuracy": 0.500244140625
+            },
+            "gold": {
+              "operation_correct": 4093,
+              "operation_total": 4096,
+              "all_correct": 4093,
+              "all_total": 4096,
+              "operation_accuracy": 0.999267578125,
+              "all_accuracy": 0.999267578125,
+              "au_accuracy": 0.999267578125,
+              "az_accuracy": 0.999267578125
+            },
+            "gray": {
+              "operation_correct": 4088,
+              "operation_total": 4096,
+              "all_correct": 4088,
+              "all_total": 4096,
+              "operation_accuracy": 0.998046875,
+              "all_accuracy": 0.998046875,
+              "au_accuracy": 0.998046875,
+              "az_accuracy": 0.998046875
+            },
+            "lime": {
+              "operation_correct": 4096,
+              "operation_total": 4096,
+              "all_correct": 4096,
+              "all_total": 4096,
+              "operation_accuracy": 1.0,
+              "all_accuracy": 1.0,
+              "au_accuracy": 1.0,
+              "az_accuracy": 1.0
+            },
+            "magenta": {
+              "operation_correct": 4042,
+              "operation_total": 4096,
+              "all_correct": 4042,
+              "all_total": 4096,
+              "operation_accuracy": 0.98681640625,
+              "all_accuracy": 0.98681640625,
+              "au_accuracy": 0.98681640625,
+              "az_accuracy": 0.98681640625
+            },
+            "peru": {
+              "operation_correct": 4094,
+              "operation_total": 4096,
+              "all_correct": 4094,
+              "all_total": 4096,
+              "operation_accuracy": 0.99951171875,
+              "all_accuracy": 0.99951171875,
+              "au_accuracy": 0.99951171875,
+              "az_accuracy": 0.99951171875
+            },
+            "pink": {
+              "operation_correct": 1343,
+              "operation_total": 4096,
+              "all_correct": 1343,
+              "all_total": 4096,
+              "operation_accuracy": 0.327880859375,
+              "all_accuracy": 0.327880859375,
+              "au_accuracy": 0.327880859375,
+              "az_accuracy": 0.327880859375
+            },
+            "salmon": {
+              "operation_correct": 4069,
+              "operation_total": 4096,
+              "all_correct": 4069,
+              "all_total": 4096,
+              "operation_accuracy": 0.993408203125,
+              "all_accuracy": 0.993408203125,
+              "au_accuracy": 0.993408203125,
+              "az_accuracy": 0.993408203125
+            }
+          },
+          "ood_confusion": [
+            [
+              1624,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              412,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              1603,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              445
+            ],
+            [
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1808,
+              0,
+              240,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              488,
+              0,
+              1560,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1593,
+              0,
+              0,
+              0,
+              0,
+              455,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1873,
+              0,
+              0,
+              0,
+              175,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              139,
+              0,
+              0,
+              1535,
+              0,
+              374,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              119,
+              0,
+              305,
+              0,
+              0,
+              0,
+              0,
+              1624,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              115,
+              0,
+              0,
+              0,
+              1933,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              330,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1540,
+              178,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1543,
+              483,
+              22,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1894,
+              154,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              448,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1600,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048
+            ]
+          ],
+          "ood_val_recon": 0.13132289936766028,
+          "source_val_recon": 0.051198546309024096,
+          "source_assignment_agreement": 1.0,
+          "source_mapping_agreement": {
+            "agreement": 1.0,
+            "matching_code_count": 16,
+            "compared_code_count": 16
+          }
+        },
+        "best": {
+          "ood_test": {
+            "all_accuracy": 0.971588134765625,
+            "fixed_all_accuracy": 0.971588134765625,
+            "all_correct": 31837,
+            "all_total": 32768,
+            "active_codes": 16,
+            "usage_perplexity": 15.979291915893555,
+            "oracle_one_to_one_accuracy": 0.971588134765625
+          },
+          "seen_test": {
+            "all_accuracy": 0.98696875,
+            "fixed_all_accuracy": 0.98696875,
+            "all_correct": 157915,
+            "all_total": 160000,
+            "active_codes": 16,
+            "usage_perplexity": 15.991922378540039,
+            "oracle_one_to_one_accuracy": 0.98696875
+          },
+          "step": 500,
+          "ood_per_style": {
+            "cyan": {
+              "operation_correct": 4009,
+              "operation_total": 4096,
+              "all_correct": 4009,
+              "all_total": 4096,
+              "operation_accuracy": 0.978759765625,
+              "all_accuracy": 0.978759765625,
+              "au_accuracy": 0.978759765625,
+              "az_accuracy": 0.978759765625
+            },
+            "gold": {
+              "operation_correct": 4072,
+              "operation_total": 4096,
+              "all_correct": 4072,
+              "all_total": 4096,
+              "operation_accuracy": 0.994140625,
+              "all_accuracy": 0.994140625,
+              "au_accuracy": 0.994140625,
+              "az_accuracy": 0.994140625
+            },
+            "gray": {
+              "operation_correct": 4093,
+              "operation_total": 4096,
+              "all_correct": 4093,
+              "all_total": 4096,
+              "operation_accuracy": 0.999267578125,
+              "all_accuracy": 0.999267578125,
+              "au_accuracy": 0.999267578125,
+              "az_accuracy": 0.999267578125
+            },
+            "lime": {
+              "operation_correct": 4093,
+              "operation_total": 4096,
+              "all_correct": 4093,
+              "all_total": 4096,
+              "operation_accuracy": 0.999267578125,
+              "all_accuracy": 0.999267578125,
+              "au_accuracy": 0.999267578125,
+              "az_accuracy": 0.999267578125
+            },
+            "magenta": {
+              "operation_correct": 4090,
+              "operation_total": 4096,
+              "all_correct": 4090,
+              "all_total": 4096,
+              "operation_accuracy": 0.99853515625,
+              "all_accuracy": 0.99853515625,
+              "au_accuracy": 0.99853515625,
+              "az_accuracy": 0.99853515625
+            },
+            "peru": {
+              "operation_correct": 4088,
+              "operation_total": 4096,
+              "all_correct": 4088,
+              "all_total": 4096,
+              "operation_accuracy": 0.998046875,
+              "all_accuracy": 0.998046875,
+              "au_accuracy": 0.998046875,
+              "az_accuracy": 0.998046875
+            },
+            "pink": {
+              "operation_correct": 3320,
+              "operation_total": 4096,
+              "all_correct": 3320,
+              "all_total": 4096,
+              "operation_accuracy": 0.810546875,
+              "all_accuracy": 0.810546875,
+              "au_accuracy": 0.810546875,
+              "az_accuracy": 0.810546875
+            },
+            "salmon": {
+              "operation_correct": 4072,
+              "operation_total": 4096,
+              "all_correct": 4072,
+              "all_total": 4096,
+              "operation_accuracy": 0.994140625,
+              "all_accuracy": 0.994140625,
+              "au_accuracy": 0.994140625,
+              "az_accuracy": 0.994140625
+            }
+          },
+          "ood_confusion": [
+            [
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2013,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              35
+            ],
+            [
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1941,
+              0,
+              107,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              211,
+              0,
+              1837,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1736,
+              6,
+              0,
+              0,
+              0,
+              306,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2047,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2046,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2035,
+              0,
+              0,
+              0,
+              0,
+              0,
+              13,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              44,
+              0,
+              0,
+              0,
+              0,
+              2004,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              4,
+              146,
+              0,
+              0,
+              0,
+              1898,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2047,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2041,
+              7,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3,
+              2045,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0
+            ],
+            [
+              0,
+              45,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2003
+            ]
+          ],
+          "ood_val_recon": 0.01563614298356697,
+          "source_val_recon": 0.10997341200709343,
+          "source_assignment_agreement": 0.9912109375,
+          "source_mapping_agreement": {
+            "agreement": 1.0,
+            "matching_code_count": 16,
+            "compared_code_count": 16
+          },
+          "checkpoint_audit": {
+            "step": 500,
+            "vq_tensor_count": 4,
+            "vq_exactly_initial": true,
+            "encoder_bn": {
+              "buffer_count": 96,
+              "changed_buffers": 90,
+              "forward_count_delta_min": 0,
+              "forward_count_delta_max": 500,
+              "moment_max_abs_drift": 0.47099411487579346
+            },
+            "decoder_bn": {
+              "buffer_count": 84,
+              "changed_buffers": 84,
+              "forward_count_delta_min": 500,
+              "forward_count_delta_max": 500,
+              "moment_max_abs_drift": 147776.7109375
+            }
+          }
+        },
+        "final": {
+          "ood_test": {
+            "all_accuracy": 0.979339599609375,
+            "fixed_all_accuracy": 0.979339599609375,
+            "all_correct": 32091,
+            "all_total": 32768,
+            "active_codes": 16,
+            "usage_perplexity": 15.990118980407715,
+            "oracle_one_to_one_accuracy": 0.979339599609375
+          },
+          "seen_test": {
+            "all_accuracy": 0.972375,
+            "fixed_all_accuracy": 0.972375,
+            "all_correct": 155580,
+            "all_total": 160000,
+            "active_codes": 16,
+            "usage_perplexity": 15.959748268127441,
+            "oracle_one_to_one_accuracy": 0.972375
+          },
+          "step": 10000,
+          "ood_per_style": {
+            "cyan": {
+              "operation_correct": 4057,
+              "operation_total": 4096,
+              "all_correct": 4057,
+              "all_total": 4096,
+              "operation_accuracy": 0.990478515625,
+              "all_accuracy": 0.990478515625,
+              "au_accuracy": 0.990478515625,
+              "az_accuracy": 0.990478515625
+            },
+            "gold": {
+              "operation_correct": 4091,
+              "operation_total": 4096,
+              "all_correct": 4091,
+              "all_total": 4096,
+              "operation_accuracy": 0.998779296875,
+              "all_accuracy": 0.998779296875,
+              "au_accuracy": 0.998779296875,
+              "az_accuracy": 0.998779296875
+            },
+            "gray": {
+              "operation_correct": 4096,
+              "operation_total": 4096,
+              "all_correct": 4096,
+              "all_total": 4096,
+              "operation_accuracy": 1.0,
+              "all_accuracy": 1.0,
+              "au_accuracy": 1.0,
+              "az_accuracy": 1.0
+            },
+            "lime": {
+              "operation_correct": 4096,
+              "operation_total": 4096,
+              "all_correct": 4096,
+              "all_total": 4096,
+              "operation_accuracy": 1.0,
+              "all_accuracy": 1.0,
+              "au_accuracy": 1.0,
+              "az_accuracy": 1.0
+            },
+            "magenta": {
+              "operation_correct": 4096,
+              "operation_total": 4096,
+              "all_correct": 4096,
+              "all_total": 4096,
+              "operation_accuracy": 1.0,
+              "all_accuracy": 1.0,
+              "au_accuracy": 1.0,
+              "az_accuracy": 1.0
+            },
+            "peru": {
+              "operation_correct": 4095,
+              "operation_total": 4096,
+              "all_correct": 4095,
+              "all_total": 4096,
+              "operation_accuracy": 0.999755859375,
+              "all_accuracy": 0.999755859375,
+              "au_accuracy": 0.999755859375,
+              "az_accuracy": 0.999755859375
+            },
+            "pink": {
+              "operation_correct": 3464,
+              "operation_total": 4096,
+              "all_correct": 3464,
+              "all_total": 4096,
+              "operation_accuracy": 0.845703125,
+              "all_accuracy": 0.845703125,
+              "au_accuracy": 0.845703125,
+              "az_accuracy": 0.845703125
+            },
+            "salmon": {
+              "operation_correct": 4096,
+              "operation_total": 4096,
+              "all_correct": 4096,
+              "all_total": 4096,
+              "operation_accuracy": 1.0,
+              "all_accuracy": 1.0,
+              "au_accuracy": 1.0,
+              "az_accuracy": 1.0
+            }
+          },
+          "ood_confusion": [
+            [
+              2047,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2028,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              20
+            ],
+            [
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1934,
+              0,
+              114,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              192,
+              0,
+              1856,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1908,
+              0,
+              0,
+              0,
+              0,
+              140,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2038,
+              0,
+              0,
+              0,
+              10,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2046,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2034,
+              0,
+              0,
+              0,
+              0,
+              0,
+              14,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              57,
+              0,
+              0,
+              0,
+              0,
+              1991,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              71,
+              0,
+              0,
+              0,
+              1977,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              26,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2022,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2038,
+              10,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              2046,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              4,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2044,
+              0
+            ],
+            [
+              0,
+              14,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2034
+            ]
+          ],
+          "ood_val_recon": 0.021220507798716426,
+          "source_val_recon": 0.13313184631988406,
+          "source_assignment_agreement": 0.96923828125,
+          "source_mapping_agreement": {
+            "agreement": 1.0,
+            "matching_code_count": 16,
+            "compared_code_count": 16
+          },
+          "checkpoint_audit": {
+            "step": 10000,
+            "vq_tensor_count": 4,
+            "vq_exactly_initial": true,
+            "encoder_bn": {
+              "buffer_count": 96,
+              "changed_buffers": 90,
+              "forward_count_delta_min": 0,
+              "forward_count_delta_max": 10000,
+              "moment_max_abs_drift": 0.8276042938232422
+            },
+            "decoder_bn": {
+              "buffer_count": 84,
+              "changed_buffers": 84,
+              "forward_count_delta_min": 10000,
+              "forward_count_delta_max": 10000,
+              "moment_max_abs_drift": 60589.4453125
+            }
+          }
+        }
+      }
+    },
+    {
+      "run": "20261025-1000__hex_rank2_v3only_ood_randomtriplet_struct0_1ppstyle_sub1_bs170_s0_10k",
+      "subset_seed": 1,
+      "training_seed": 0,
+      "metric_rows": 42,
+      "selected_step": 500,
+      "training_pages": [
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/0c5bad837961e2f4_salmon.png",
+          "style": "salmon",
+          "symbols": "0c5bad837961e2f4"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/87c43f265a1be09d_lime.png",
+          "style": "lime",
+          "symbols": "87c43f265a1be09d"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8fc671d350a942be_peru.png",
+          "style": "peru",
+          "symbols": "8fc671d350a942be"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/938c1a6e0b7542fd_magenta.png",
+          "style": "magenta",
+          "symbols": "938c1a6e0b7542fd"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/94cbf5e063a1d782_gold.png",
+          "style": "gold",
+          "symbols": "94cbf5e063a1d782"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/b4f03927d1ae5c68_pink.png",
+          "style": "pink",
+          "symbols": "b4f03927d1ae5c68"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/e89ad23f46bc0571_cyan.png",
+          "style": "cyan",
+          "symbols": "e89ad23f46bc0571"
+        },
+        {
+          "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/ed45a132f9cb6870_gray.png",
+          "style": "gray",
+          "symbols": "ed45a132f9cb6870"
+        }
+      ],
+      "identical_file_hashes": {
+        "validation_triplets.json": "5ae8f11ba7c9af58f556b14a95ba3a50022909e74c2c89c9995ae967e946da40",
+        "v3_effective_config.yaml": "4bea5a688c391bf2520a7490def3a019a6700814ce90b1050c3d072a12e189b3"
+      },
+      "mapping_changes": [
+        {
+          "step": 2500,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 2750,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 3000,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            }
+          }
+        },
+        {
+          "step": 3250,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 3500,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            }
+          }
+        },
+        {
+          "step": 3750,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 4000,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 4250,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 4500,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 4750,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 5000,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 5250,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 5500,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 5750,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 6000,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 6250,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 6500,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 6750,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 7000,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 7250,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 7500,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 7750,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 8000,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 8250,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 8500,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 8750,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 9000,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 9250,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 9500,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 9750,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        },
+        {
+          "step": 10000,
+          "changed_codes": {
+            "13": {
+              "initial": "5",
+              "current": "a"
+            },
+            "14": {
+              "initial": "a",
+              "current": "5"
+            }
+          }
+        }
+      ],
+      "states": {
+        "initial": {
+          "ood_test": {
+            "all_accuracy": 0.85064697265625,
+            "fixed_all_accuracy": 0.85064697265625,
+            "all_correct": 27874,
+            "all_total": 32768,
+            "active_codes": 16,
+            "usage_perplexity": 15.75634479522705,
+            "oracle_one_to_one_accuracy": 0.85064697265625
+          },
+          "seen_test": {
+            "all_accuracy": 0.9999875,
+            "fixed_all_accuracy": 0.9999875,
+            "all_correct": 159998,
+            "all_total": 160000,
+            "active_codes": 16,
+            "usage_perplexity": 16.0,
+            "oracle_one_to_one_accuracy": 0.9999875
+          },
+          "step": 0,
+          "ood_per_style": {
+            "cyan": {
+              "operation_correct": 2049,
+              "operation_total": 4096,
+              "all_correct": 2049,
+              "all_total": 4096,
+              "operation_accuracy": 0.500244140625,
+              "all_accuracy": 0.500244140625,
+              "au_accuracy": 0.500244140625,
+              "az_accuracy": 0.500244140625
+            },
+            "gold": {
+              "operation_correct": 4093,
+              "operation_total": 4096,
+              "all_correct": 4093,
+              "all_total": 4096,
+              "operation_accuracy": 0.999267578125,
+              "all_accuracy": 0.999267578125,
+              "au_accuracy": 0.999267578125,
+              "az_accuracy": 0.999267578125
+            },
+            "gray": {
+              "operation_correct": 4088,
+              "operation_total": 4096,
+              "all_correct": 4088,
+              "all_total": 4096,
+              "operation_accuracy": 0.998046875,
+              "all_accuracy": 0.998046875,
+              "au_accuracy": 0.998046875,
+              "az_accuracy": 0.998046875
+            },
+            "lime": {
+              "operation_correct": 4096,
+              "operation_total": 4096,
+              "all_correct": 4096,
+              "all_total": 4096,
+              "operation_accuracy": 1.0,
+              "all_accuracy": 1.0,
+              "au_accuracy": 1.0,
+              "az_accuracy": 1.0
+            },
+            "magenta": {
+              "operation_correct": 4042,
+              "operation_total": 4096,
+              "all_correct": 4042,
+              "all_total": 4096,
+              "operation_accuracy": 0.98681640625,
+              "all_accuracy": 0.98681640625,
+              "au_accuracy": 0.98681640625,
+              "az_accuracy": 0.98681640625
+            },
+            "peru": {
+              "operation_correct": 4094,
+              "operation_total": 4096,
+              "all_correct": 4094,
+              "all_total": 4096,
+              "operation_accuracy": 0.99951171875,
+              "all_accuracy": 0.99951171875,
+              "au_accuracy": 0.99951171875,
+              "az_accuracy": 0.99951171875
+            },
+            "pink": {
+              "operation_correct": 1343,
+              "operation_total": 4096,
+              "all_correct": 1343,
+              "all_total": 4096,
+              "operation_accuracy": 0.327880859375,
+              "all_accuracy": 0.327880859375,
+              "au_accuracy": 0.327880859375,
+              "az_accuracy": 0.327880859375
+            },
+            "salmon": {
+              "operation_correct": 4069,
+              "operation_total": 4096,
+              "all_correct": 4069,
+              "all_total": 4096,
+              "operation_accuracy": 0.993408203125,
+              "all_accuracy": 0.993408203125,
+              "au_accuracy": 0.993408203125,
+              "az_accuracy": 0.993408203125
+            }
+          },
+          "ood_confusion": [
+            [
+              1624,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              412,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              1603,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              445
+            ],
+            [
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1808,
+              0,
+              240,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              488,
+              0,
+              1560,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1593,
+              0,
+              0,
+              0,
+              0,
+              455,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1873,
+              0,
+              0,
+              0,
+              175,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              139,
+              0,
+              0,
+              1535,
+              0,
+              374,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              119,
+              0,
+              305,
+              0,
+              0,
+              0,
+              0,
+              1624,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              115,
+              0,
+              0,
+              0,
+              1933,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              330,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1540,
+              178,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1543,
+              483,
+              22,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1894,
+              154,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              448,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1600,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048
+            ]
+          ],
+          "ood_val_recon": 0.13132289936766028,
+          "source_val_recon": 0.051198546309024096,
+          "source_assignment_agreement": 1.0,
+          "source_mapping_agreement": {
+            "agreement": 1.0,
+            "matching_code_count": 16,
+            "compared_code_count": 16
+          }
+        },
+        "best": {
+          "ood_test": {
+            "all_accuracy": 0.990814208984375,
+            "fixed_all_accuracy": 0.990814208984375,
+            "all_correct": 32467,
+            "all_total": 32768,
+            "active_codes": 16,
+            "usage_perplexity": 15.995064735412598,
+            "oracle_one_to_one_accuracy": 0.990814208984375
+          },
+          "seen_test": {
+            "all_accuracy": 0.9372375,
+            "fixed_all_accuracy": 0.9372375,
+            "all_correct": 149958,
+            "all_total": 160000,
+            "active_codes": 16,
+            "usage_perplexity": 15.802875518798828,
+            "oracle_one_to_one_accuracy": 0.9372375
+          },
+          "step": 500,
+          "ood_per_style": {
+            "cyan": {
+              "operation_correct": 4037,
+              "operation_total": 4096,
+              "all_correct": 4037,
+              "all_total": 4096,
+              "operation_accuracy": 0.985595703125,
+              "all_accuracy": 0.985595703125,
+              "au_accuracy": 0.985595703125,
+              "az_accuracy": 0.985595703125
+            },
+            "gold": {
+              "operation_correct": 4086,
+              "operation_total": 4096,
+              "all_correct": 4086,
+              "all_total": 4096,
+              "operation_accuracy": 0.99755859375,
+              "all_accuracy": 0.99755859375,
+              "au_accuracy": 0.99755859375,
+              "az_accuracy": 0.99755859375
+            },
+            "gray": {
+              "operation_correct": 4095,
+              "operation_total": 4096,
+              "all_correct": 4095,
+              "all_total": 4096,
+              "operation_accuracy": 0.999755859375,
+              "all_accuracy": 0.999755859375,
+              "au_accuracy": 0.999755859375,
+              "az_accuracy": 0.999755859375
+            },
+            "lime": {
+              "operation_correct": 4093,
+              "operation_total": 4096,
+              "all_correct": 4093,
+              "all_total": 4096,
+              "operation_accuracy": 0.999267578125,
+              "all_accuracy": 0.999267578125,
+              "au_accuracy": 0.999267578125,
+              "az_accuracy": 0.999267578125
+            },
+            "magenta": {
+              "operation_correct": 4091,
+              "operation_total": 4096,
+              "all_correct": 4091,
+              "all_total": 4096,
+              "operation_accuracy": 0.998779296875,
+              "all_accuracy": 0.998779296875,
+              "au_accuracy": 0.998779296875,
+              "az_accuracy": 0.998779296875
+            },
+            "peru": {
+              "operation_correct": 4086,
+              "operation_total": 4096,
+              "all_correct": 4086,
+              "all_total": 4096,
+              "operation_accuracy": 0.99755859375,
+              "all_accuracy": 0.99755859375,
+              "au_accuracy": 0.99755859375,
+              "az_accuracy": 0.99755859375
+            },
+            "pink": {
+              "operation_correct": 3886,
+              "operation_total": 4096,
+              "all_correct": 3886,
+              "all_total": 4096,
+              "operation_accuracy": 0.94873046875,
+              "all_accuracy": 0.94873046875,
+              "au_accuracy": 0.94873046875,
+              "az_accuracy": 0.94873046875
+            },
+            "salmon": {
+              "operation_correct": 4093,
+              "operation_total": 4096,
+              "all_correct": 4093,
+              "all_total": 4096,
+              "operation_accuracy": 0.999267578125,
+              "all_accuracy": 0.999267578125,
+              "au_accuracy": 0.999267578125,
+              "az_accuracy": 0.999267578125
+            }
+          },
+          "ood_confusion": [
+            [
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2032,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              16
+            ],
+            [
+              0,
+              0,
+              2046,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1941,
+              0,
+              0,
+              0,
+              0,
+              107,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2047,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              44,
+              0,
+              0,
+              0,
+              2003,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2045,
+              3,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2047,
+              0
+            ],
+            [
+              0,
+              126,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1922
+            ]
+          ],
+          "ood_val_recon": 0.01615309453336522,
+          "source_val_recon": 0.12116341106593609,
+          "source_assignment_agreement": 0.9462890625,
+          "source_mapping_agreement": {
+            "agreement": 1.0,
+            "matching_code_count": 16,
+            "compared_code_count": 16
+          },
+          "checkpoint_audit": {
+            "step": 500,
+            "vq_tensor_count": 4,
+            "vq_exactly_initial": true,
+            "encoder_bn": {
+              "buffer_count": 96,
+              "changed_buffers": 90,
+              "forward_count_delta_min": 0,
+              "forward_count_delta_max": 500,
+              "moment_max_abs_drift": 0.478040874004364
+            },
+            "decoder_bn": {
+              "buffer_count": 84,
+              "changed_buffers": 84,
+              "forward_count_delta_min": 500,
+              "forward_count_delta_max": 500,
+              "moment_max_abs_drift": 129678.078125
+            }
+          }
+        },
+        "final": {
+          "ood_test": {
+            "all_accuracy": 0.950164794921875,
+            "fixed_all_accuracy": 0.923004150390625,
+            "all_correct": 31135,
+            "all_total": 32768,
+            "active_codes": 16,
+            "usage_perplexity": 15.899343490600586,
+            "oracle_one_to_one_accuracy": 0.950164794921875
+          },
+          "seen_test": {
+            "all_accuracy": 0.92725625,
+            "fixed_all_accuracy": 0.89023125,
+            "all_correct": 148361,
+            "all_total": 160000,
+            "active_codes": 16,
+            "usage_perplexity": 15.909300804138184,
+            "oracle_one_to_one_accuracy": 0.92725625
+          },
+          "step": 10000,
+          "ood_per_style": {
+            "cyan": {
+              "operation_correct": 3902,
+              "operation_total": 4096,
+              "all_correct": 3902,
+              "all_total": 4096,
+              "operation_accuracy": 0.95263671875,
+              "all_accuracy": 0.95263671875,
+              "au_accuracy": 0.95263671875,
+              "az_accuracy": 0.95263671875
+            },
+            "gold": {
+              "operation_correct": 4007,
+              "operation_total": 4096,
+              "all_correct": 4007,
+              "all_total": 4096,
+              "operation_accuracy": 0.978271484375,
+              "all_accuracy": 0.978271484375,
+              "au_accuracy": 0.978271484375,
+              "az_accuracy": 0.978271484375
+            },
+            "gray": {
+              "operation_correct": 3884,
+              "operation_total": 4096,
+              "all_correct": 3884,
+              "all_total": 4096,
+              "operation_accuracy": 0.9482421875,
+              "all_accuracy": 0.9482421875,
+              "au_accuracy": 0.9482421875,
+              "az_accuracy": 0.9482421875
+            },
+            "lime": {
+              "operation_correct": 3924,
+              "operation_total": 4096,
+              "all_correct": 3924,
+              "all_total": 4096,
+              "operation_accuracy": 0.9580078125,
+              "all_accuracy": 0.9580078125,
+              "au_accuracy": 0.9580078125,
+              "az_accuracy": 0.9580078125
+            },
+            "magenta": {
+              "operation_correct": 3750,
+              "operation_total": 4096,
+              "all_correct": 3750,
+              "all_total": 4096,
+              "operation_accuracy": 0.91552734375,
+              "all_accuracy": 0.91552734375,
+              "au_accuracy": 0.91552734375,
+              "az_accuracy": 0.91552734375
+            },
+            "peru": {
+              "operation_correct": 3932,
+              "operation_total": 4096,
+              "all_correct": 3932,
+              "all_total": 4096,
+              "operation_accuracy": 0.9599609375,
+              "all_accuracy": 0.9599609375,
+              "au_accuracy": 0.9599609375,
+              "az_accuracy": 0.9599609375
+            },
+            "pink": {
+              "operation_correct": 3809,
+              "operation_total": 4096,
+              "all_correct": 3809,
+              "all_total": 4096,
+              "operation_accuracy": 0.929931640625,
+              "all_accuracy": 0.929931640625,
+              "au_accuracy": 0.929931640625,
+              "az_accuracy": 0.929931640625
+            },
+            "salmon": {
+              "operation_correct": 3927,
+              "operation_total": 4096,
+              "all_correct": 3927,
+              "all_total": 4096,
+              "operation_accuracy": 0.958740234375,
+              "all_accuracy": 0.958740234375,
+              "au_accuracy": 0.958740234375,
+              "az_accuracy": 0.958740234375
+            }
+          },
+          "ood_confusion": [
+            [
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2046,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              2047,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              922,
+              3,
+              0,
+              0,
+              0,
+              1123,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              2046,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2047,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              478,
+              1,
+              0,
+              0,
+              0,
+              1569,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2044,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2039,
+              9,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2048,
+              0
+            ],
+            [
+              0,
+              9,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2039
+            ]
+          ],
+          "ood_val_recon": 0.023912092787213624,
+          "source_val_recon": 0.14455270394682884,
+          "source_assignment_agreement": 0.896484375,
+          "source_mapping_agreement": {
+            "agreement": 0.875,
+            "matching_code_count": 14,
+            "compared_code_count": 16
+          },
+          "checkpoint_audit": {
+            "step": 10000,
+            "vq_tensor_count": 4,
+            "vq_exactly_initial": true,
+            "encoder_bn": {
+              "buffer_count": 96,
+              "changed_buffers": 90,
+              "forward_count_delta_min": 0,
+              "forward_count_delta_max": 10000,
+              "moment_max_abs_drift": 0.7297878265380859
+            },
+            "decoder_bn": {
+              "buffer_count": 84,
+              "changed_buffers": 84,
+              "forward_count_delta_min": 10000,
+              "forward_count_delta_max": 10000,
+              "moment_max_abs_drift": 45612.4765625
+            }
+          }
+        }
+      }
+    }
+  ]
+}

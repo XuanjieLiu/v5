@@ -8,8 +8,9 @@ update this file in the same change.
 
 Use `python -m src.finetune_v3 --config ...`, not `src.adapt`, for
 `adaptation_mode: v3_only_ood`. This entry point instantiates no addition model,
-uses OOD pages or same/mixed-style triplets, updates encoder/style/decoder and BN statistics,
-and freezes all VQ parameters and EMA state. Replay and arithmetic settings
+uses OOD pages or same/mixed-style triplets, updates encoder/style/decoder and (by default) BN statistics,
+and by default freezes all VQ parameters and EMA state. Image-only EMA updates
+can be enabled explicitly below. Replay and arithmetic settings
 are rejected rather than silently ignored. Resume is currently unsupported;
 an existing metrics file is never overwritten.
 
@@ -31,9 +32,38 @@ an existing metrics file is never overwritten.
   are resampled by seeded DataLoader workers, not a static image-triplet cache.
 - `finetune_structure_loss_weight`: default1, finite and nonnegative. Applied
   to each of content/style/sample/fragment, equivalently their unweighted sum.
-  Zero removes their optimization gradients but keeps raw diagnostics. Recon
-  stays1 and native commitment stays0.1; relativity stays15. Complete-page
-  source/OOD health losses always use the original structure weight1.
+  Zero removes their optimization gradients but keeps raw diagnostics. Native
+  commitment stays0.1; relativity stays15. Complete-page source/OOD health
+  losses always use the original reconstruction/structure weights1.
+- `finetune_recon_loss_weight`: default1, finite and nonnegative. Multiplies
+  observed-input reconstruction MSE in both training and active validation
+  loss/checkpoint selection. Does not multiply commitment or arithmetic.
+  Source/full-page health retains reconstruction weight1 for comparison across
+  arms. The old-hyperparameter control uses3; no new reconstruction branch is added.
+- `finetune_update_bn_stats`: defaulttrue, strictly boolean. False sets every
+  encoder/decoder BatchNorm module to eval mode immediately before each training
+  forward: normalize using source running mean/variance without updating buffers.
+  BN affine parameters remain trainable, as do the other encoder/decoder weights;
+  this neither removes BN nor disables autograd. Eval always uses eval/no-grad
+  regardless of this switch. A runtime guard requires exactly zero BN buffer
+  drift in the false arm. Logged fields: `optim_bn_update_stats`,
+  `optim_recon_weight`, and the existing `bn_max_abs_drift`.
+- `ood_update_codebook`: defaultfalse, strictly boolean. In this entry point,
+  true enables the native EMA VQ update on the ONE observed-image training
+  forward per batch. This is not an AdamW/codebook-gradient update: VQ parameters
+  and project-in/out weights stay outside the optimizer. Only the `ema` backend
+  is supported when enabled. Inherit the source model's EMA decay/dead-code
+  replacement threshold unchanged (RANK2: .98 /16), so rarely used atoms may
+  be replaced, not just smoothly moved. All mapping, validation, test and visual
+  calls keep VQ frozen under eval/no-grad. The default wrapper stays frozen;
+  the train forward explicitly overrides it. In frozen-operator mode the plus
+  prediction reads the CURRENT VQ without updating EMA. Do not confuse this
+  with `pred_freeze_codebook:false`, which remains rejected.
+  Record `optim_ood_update_codebook`, `codebook_atom_mean_l2_drift`,
+  `codebook_atom_max_l2_drift` and `codebook_max_abs_drift`. The last includes
+  EMA accumulators/counts and is not an atom-displacement metric. These are
+  plotted separately in `vis/codebook_drift.png`; nonzero drift is expected
+  only in the opt-in arm. VQ optimizer gradients remain zero in both arms.
 - `finetune_triplet_eval_seed`: default7701. Resets a private CPU RNG on every
   validation pass; the same one-triplet-per-page sample is reused. Exact
   page paths, positions and numbers are saved in `validation_triplets.json`.
@@ -45,10 +75,27 @@ an existing metrics file is never overwritten.
 - `finetune_drop_last`: defaultfalse; true drops an incomplete training page
   or random-triplet batch, guaranteeing constant triplet/image counts.
   This never drops validation/test examples. The matched triplet configs use true.
+- `finetune_train_pages_per_style`: default0 (all training pages); a positive
+  integer selects exactly this many pages per observed style in `ood_adapt_dir`.
+  Supported only for `random_style_triplet`. Each complete page has every symbol
+  once, so16 means16 images per color/symbol,128 pages and2048 HEX fragments;
+  4 means32 pages and512 fragments;1 means8 pages and128 fragments. With the same
+  subset seed,1 is nested in4, which is nested in16. The one-image budget is per
+  color/symbol, not per symbol overall (eight colors yield eight images/symbol).
+  Insufficient pages in any style is an error. Only the eligible training image
+  pool shrinks: draws remain with replacement and traversal length remains the
+  original page count (2048 here), preserving12 full170-triplet batches even
+  when the selected page pool is smaller than the batch. Validation, test, source
+  mappings and BN policy do not change. Saved `training_data_manifest.json`
+  records exact paths, color/symbol counts and source manifest checksum.
+- `finetune_subset_seed`: default0, nonnegative integer. A private RNG shuffles
+  each style's sorted pages, then takes the requested prefix. The subset is
+  fixed for the entire run, reproducible, nested across budgets with the same
+  seed, and does not consume the training sampler's RNG. It affects no eval data.
 - `v3_config`, `v3_checkpoint`, `v3_root`: source model provenance. A strict
   state-dict load verifies compatibility. The effective architecture and
-  original objective are saved in `v3_effective_config.yaml`: reconstruction
-  has weight1, each structure term uses `finetune_structure_loss_weight`, and native commitment
+  original-style objective are saved in `v3_effective_config.yaml`: reconstruction
+  uses `finetune_recon_loss_weight`, each structure term uses `finetune_structure_loss_weight`, and native commitment
   weight0.1, relativity15, no rank regularization. Frozen-VQ commitment can be
   zero depending on the quantizer; it is still logged and plotted.
 - `v3_adaptation_learning_rate`: default1e-4 for all unfrozen parameters.
@@ -68,8 +115,9 @@ an existing metrics file is never overwritten.
   source mapping is re-estimated before each evaluation, with balanced labels.
   `source_replay_val_dir`, `source_replay_val_max_pages` enable source health
   diagnostics only, even though these reuse the historical replay field names.
-  `source_replay_enabled`, `source_update_codebook`, `ood_update_codebook`
-  must all be false. No source training directory is needed.
+  `source_replay_enabled` and `source_update_codebook` must be false.
+  `ood_update_codebook` independently controls image-only EMA as above.
+  No source training directory is needed.
 - `eval_page_batch_size`, `val_max_pages`, `ood_test_max_pages`,
   `seen_test_max_pages`: unchanged evaluation caps; test cap0 means complete.
   Triplet validation uses one selected triplet from each capped page, with
@@ -96,6 +144,59 @@ an existing metrics file is never overwritten.
 The OOD recognition plot uses `[max(0, baseline_val_accuracy - 0.3), 1]`.
 Below-range current-map values get red boundary markers rather than disappearing
 silently. This axis rule is also applied by the shared adaptation plotter.
+
+## Frozen-Operator Fine-tuning
+
+Use the same `src.finetune_v3` entry with `adaptation_mode: v3_frozen_operator_ood`.
+This is an explicit extension of the above recipe, not `src.adapt`'s frozen-BN
+recipe. Only same/random-style triplet inputs are supported. Source remains
+evaluation-only; encoder/style/decoder and BN follow the same switches as V3-only mode.
+The entire teacher/projector and VQ optimizer parameters remain frozen; VQ
+EMA state is frozen by default and can follow observed images with
+`ood_update_codebook:true`, exactly as in V3-only mode.
+
+- `source_plus_checkpoint`: required in this mode. A pretrained identity-space
+  MLP codeRecon (`prediction_mode: content`) checkpoint. Its original V3 checkpoint
+  hash and symbol order must match the fine-tuning source. A strict teacher state
+  load checks architecture; teacher creation preserves torch CPU/CUDA RNG state.
+  Still rejected in `v3_only_ood`; no implicit switch between modes.
+- `plus_loss_weight`: default0, finite/nonnegative. Multiplies both arithmetic
+  directions; the H21 configs use0.0049 from training-only initial gradient
+  calibration. Uses the same-forward quantized a/b/c content, not labels or a
+  second training encoder call. A zero weight leaves the V3 gradient unchanged.
+- `target_grad_weight`: default1 in this mode, finite/nonnegative. Relative
+  multiplier for the c-side direction.0 means pred-only,1 enables both directions
+  equally. It is constant: nonzero `target_grad_start_step` or
+  `target_grad_warmup_steps` is rejected. Loss is:
+  `L_v3 + plus_loss_weight * [MSE(pred_vq, sg(c_vq)) + target_grad_weight * MSE(sg(pred_vq), c_vq)]`.
+  `pred_vq = STE_nearest_VQ(frozen_plus(a_vq,b_vq))`; only image targets are used.
+  With target weight1 the two scalar MSEs are equal, so their reported sum is
+  twice a single MSE, but their disjoint gradients equal those of one MSE with
+  neither side detached. No L1 or prediction commitment enters optimization.
+- `train_plus_during_adaptation` must be false; `pred_freeze_codebook`, if
+  provided, must be true. Nonzero L1, prediction commitment, target-VQ CE,
+  AGUSA reconstruction weights or replay remain rejected. Reconstruction is
+  each input's own code/style, never a decoded arithmetic prediction.
+- Best selection deliberately keeps the baseline's **V3-only validation
+  objective**. `val_combined_objective` additionally reports V3+arithmetic, but
+  neither it nor accuracy selects a checkpoint. Validation arithmetic uses the
+  same fixed random-style triplets (128 with the formal configs), with current
+  source mapping refreshed every eval. LMCA evaluates the full136 HEX pairs.
+- `resolved_teacher` saves teacher path/hash/step/mode/dimensions and original
+  teacher eval scores. Checkpoints additionally store its frozen `addition_model`.
+  Drift/grad guards enforce zero teacher changes and zero VQ changes when
+  `ood_update_codebook:false`. With image EMA enabled, a formerly perfect teacher
+  need not remain perfect on shifted/replaced atoms; track LMCA and recognition.
+  Encoder gradient norms
+  for V3 and weighted arithmetic are sampled at logged training steps; calibration
+  fixes the initial scale only, not a per-step cap or adaptive schedule.
+
+All previous visualization intervals and source/OOD health remain. Addition
+accuracy/LMCA are plotted in `adaptation_curves.png`, raw/weighted arithmetic
+and gradient ratios in `loss_curves.png`. The visual bundle also shows arithmetic
+on fixed same-style example pages; these illustration triples are distinct from
+the random-style training/validation metric inputs. No arithmetic updates the
+decoder directly; the existing self-reconstruction continues to train it.
 
 ## Maintenance Rule
 
@@ -1342,6 +1443,78 @@ These are usually passed as CLI overrides rather than written in static configs.
 - `resume_v3`
   - If true and the checkpoint contains `v3_model`, restore V3 weights from the checkpoint.
   - Defaults to `train_v3`.
+
+## Seen-Style New-Content Fine-tuning
+
+Entry point: `python -m src.finetune_content`. This is a separate mode from
+`src.finetune_v3` and `src.adapt`: new A-F pages have six fragments, old HEX
+pages have sixteen, and the shared codebook expands from16 to configurable K.
+No plus-net is used. K22 is the legacy default; fresh K32 configs add16 atoms.
+
+| Field | Formal setting | Meaning |
+|---|---|---|
+|`adaptation_mode`|`v3_new_content`|Select this entrypoint's validated contract.|
+|`run_name`, `output_root`|dated name, `runs`|Artifact directory; refuse an existing metrics file.|
+|`device`|`cuda`|Compute device; CLI requires a SLURM allocation.|
+|`seed`|0|Training RNG and unlabeled KMeans initialization seed.|
+|`v3_root`|VVI repository|Native model and V3 loss implementation.|
+|`v3_config`|RANK2 source config|Architecture, native EMA settings, source provenance; loss is replaced by the explicit objective below.|
+|`v3_checkpoint`|macro-best epoch59|Original K16 source, not an adapted checkpoint.|
+|`content_codebook_size`|22 default;32 in H3|Integer >16. Total K after expansion, NOT the number of new characters. Append K-16 unlabeled new-train KMeans centroids; labels stay22. Cannot change during resume. K>22 disables Hungarian evaluation and prioritizes purity/current-majority recognition.|
+|`expanded_checkpoint`|shared `expanded_initial.pt` per K|Prepare once with `--prepare`: old tensors/prefix exact, K-16 new-train KMeans centers appended; strict size loading and provenance hashes checked. Never reuse a K22 expansion for K32.|
+|`old_data_root`|`HexDigitsV2`; H5 `HexDigitsV2AllContentOODColors/old`|Old16 CONTENT `train/val/test` pages. Palette comes from this dataset, not the word old; H5 uses only new colors. Only replay arms optimize these train images.|
+|`new_data_root`|`HexDigitsV2NewContent`; H5 `HexDigitsV2AllContentOODColors/new`|New A-F `train/val/test`. H1-H4 use old colors; H5 uses new colors. A changed dataset requires a separately prepared expansion with a matching manifest hash.|
+|`source_replay_enabled`|false/true|Add old-content training images; no relation to an OOD-style mixture. K32 H4 disables it:384 new images per step instead of H3's384+384, old training losses zero, old calibration/validation/test unchanged. All K atoms still image-EMA update; native threshold is not rescaled.|
+|`content_forward_mode`|`separate` (legacy), `mixed` (new continuation)|`separate` forwards new then old pages through shared weights. `mixed` concatenates images for ONE encoder/VQ/decoder forward, then restores new6/old16-fragment page axes for losses; each active BN updates once. No-replay has one forward in either mode. Requires native unprojected EMA VQ, fragment-style decoder and no rank loss.|
+|`resume_checkpoint`|unset, or parent `latest.pt`|Restore V3 weights, BN, VQ/EMA and AdamW state into a NEW run directory. Parent `best_1.pt` remains a candidate under the same selector. Enforces source/data/loss/LR/batch/eval-pool compatibility; `content_forward_mode` may intentionally change. RNG and shuffled loaders restart at `seed` because legacy checkpoints lack cursors; not bitwise uninterrupted training. CLI override supported.|
+|`replay_loss_weight`|1|Outer multiplier for the complete old-domain objective; unused when replay is off.|
+|`finetune_structure_loss_weight`|0/1|Weight of each of the four V3 losses, in BOTH new and replay domains.|
+|`new_batch_size`|64|New pages per step:384 images. Full batches only.|
+|`old_batch_size`|24|Additional old pages per replay step:384 images. Equal image count is validated. Retained but unused for optimization when replay is disabled.|
+|`eval_batch_size`|16|Page minibatch for calibration/evaluation; no tail dropping.|
+|`mapping_pages_per_style`|16|Train-only calibration pages per style per domain; gives128 examples for each of22 labels. Also controls the new-train initialization feature pool during `--prepare`.|
+|`val_pages_per_style`|16|Balanced held-out validation pages per style/domain.|
+|`test_pages_per_style`|256|Balanced held-out test pages per style/domain, initial/best/final only. Old test is a subset, not the historical full160k-image test.|
+|`num_workers`|4|Training DataLoader workers per stream, persistent with prefetch2; eval uses0.|
+|`learning_rate`|1e-4|AdamW LR for encoder and decoder, including BN affine parameters.|
+|`weight_decay`|.01|AdamW parameter decay; VQ has no optimizer parameters.|
+|`max_steps`|10000 fresh;40000 continuation|CUMULATIVE optimizer-step target. Resuming10000 with40000 adds30000 steps; must exceed the checkpoint step.|
+|`eval_interval`|250|Evaluate fresh0/1, or resume-step/resume+1, then every interval and final. Continuation metrics start at resume-step; original step0 baseline is retained separately.|
+|`visual_interval`|1000|Joint22-label x K-code confusion/usage, joint old+new and all-K-atom reconstruction, plus per-domain figures. Baseline, resume point, final and global selected best also rendered.|
+
+Fixed first-protocol choices: fragment-style decoding; BN statistics update;
+reconstruction weight1; native image commitment weight.1; relativity15;
+no rank/arithmetic loss. All K atoms update via a single image-only EMA call
+after backward, with inherited decay.98/dead-code threshold16. Eval never
+changes EMA. The V3-loss-off arm still reconstructs and commits to atoms.
+The optimizer objective is `L_new + replay_enabled * replay_loss_weight * L_old`.
+Checkpoint selection is always **new validation reconstruction MSE**, independent
+of the V3 loss/replay switch, and never recognition.
+
+Resolved fields: `resolved_loss_config`, `resolved_v3_checkpoint`,
+`expanded_checkpoint_sha256`, `checkpoint_selection`. The shared expansion
+metadata records source/dataset hashes, initialization page paths and method.
+H5 all-content-OOD configs change only data roots, expansion path and run name
+relative to H3; optimization settings are unchanged. All22 labels have256 train,
+64 val and256 test images per style, unlike H3's10000 old-content train pages/
+style. In H5 `old_*` means old CONTENT in new colors, NOT original-style retention.
+Generate with `scripts/generate_hex_allcontent_ood.py` (SLURM only); paired
+preflight is `scripts/check_content_k32.py --allcontent-ood`. Both arms share
+the new TRAIN-only KMeans expansion, never a previously fine-tuned checkpoint.
+The emitted `pipeline.md/json` specifies streams, losses and gradient targets.
+`continuation.json` records parent paths/hashes, previous/current forward modes,
+start/target/additional steps, inherited best and RNG policy. The original run
+is never overwritten. `resume_evaluation.json` captures current-map validation
+before new updates; `baseline.json` remains the original expanded initialization.
+The global best can predate the intervention; use its recorded step rather than
+calling it a mixed-forward checkpoint automatically.
+
+Actual native EMA replacement events are recorded in `ema_replacements.jsonl`
+(created only when a reset occurs). `ema_replacements_since_start` and
+`ema_old_slot_replacements_since_start` count events over the current training
+segment, not inferred vector drift and not inherited historical resets.
+K does not create K semantic labels: all physical slots remain available to
+both domains. `overcomplete`, `n_codes`, `n_labels` identify the metric policy.
 
 ## Runtime-Resolved Fields
 

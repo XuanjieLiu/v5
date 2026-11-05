@@ -12,6 +12,9 @@ Train/adapt data flow and loss composition are documented in
 [PIPELINES.md](PIPELINES.md). Use `python -m src.pipelines.catalog` to expand a
 specific config; every new run also records `pipeline.md` and `pipeline.json`.
 
+Offline report generation, ZIP delivery, and backup policy are documented in
+[REPORTS.md](REPORTS.md). Generated `reports/` contents are excluded from Git.
+
 ## Resource rule
 
 Do not run project Python commands on the login node. This includes training,
@@ -549,3 +552,122 @@ It reuses the existing eight OOD colors, sampling a/b/c independently; no data
 files need regeneration. The only config changes versus same-style structure0
 are input mode and run name. Structure must stay0 and decoder style must remain
 fragment. Each validation triple records three image paths/crop positions.
+
+For matched data-budget controls, use the same config name with
+`structure0_16ppstyle_10k.yaml`, `structure0_4ppstyle_10k.yaml` or
+`structure0_1ppstyle_10k.yaml`.
+They select16/4/1 fixed adapt pages per color (2048/512/128 eligible HEX images),
+using nested seed0 subsets while retaining the same full batches and validation/test.
+Inspect `training_data_manifest.json` to audit the exact selected page list.
+Run the parameterized CUDA smoke inside a SLURM allocation:
+
+```bash
+PYTHONPATH=. python scripts/smoke_v3_finetuning.py \
+  --stamp UNIQUE_STAMP --fewshot --pages-per-style 4
+```
+
+For the matched frozen-arithmetic control, use the same wrapper with
+`configs/hex_rank2_finetune_codeRecon_1ppstyle_sub0_addw0049_10k.yaml` or its
+`sub1` counterpart. Both use `adaptation_mode: v3_frozen_operator_ood`, retain
+the baseline's trainable BN and V3-only checkpoint-selection objective, and
+add frozen codeRecon on the same image triplets. Do not send these configs to
+`src.adapt`. Run `scripts/check_frozen_operator_finetuning.py` with `PYTHONPATH=.`
+inside a SLURM GPU allocation for training-only gradient calibration or
+`--smoke-config CONFIG` for a10-step smoke. These are engineering diagnostics,
+not formal evidence. Details: [pipeline](PIPELINES.md#fine-tuning-with-frozen-coderecon)
+and [config fields](CONFIG_REFERENCE.md#frozen-operator-fine-tuning).
+
+The October25 follow-ups use the same entry point and wrapper:
+
+- `hex_rank2_finetune_codeRecon_1ppstyle_sub{0,1}_addw0005_10k.yaml`:
+  matched lower arithmetic weight0.0005, target weight1; no re-calibration.
+- `hex_rank2_v3only_ood_randomtriplet_structure0_bnfixed_10k.yaml`:
+  source BN running statistics fixed; affine parameters remain trainable.
+- `hex_rank2_v3only_ood_randomtriplet_structure0_oldhp_10k.yaml`:
+  LR3e-6, weight decay0, observed-input reconstruction weight3; BN still updates.
+
+All start fresh, run10k steps, and retain batch170 and the original evaluation
+pools. The last two retain all256 images per color/symbol and have no plus-net.
+An explicit V3-only config can be smoke-tested on an allocated GPU with
+`PYTHONPATH=. python scripts/smoke_v3_finetuning.py --stamp UNIQUE --config CONFIG`.
+
+The October31 H24 image-codebook controls use the same fine-tuning wrapper:
+
+- `hex_rank2_v3only_ood_randomtriplet_structure0_1ppstyle_subset1_opencb_10k.yaml`
+- `hex_rank2_finetune_codeRecon_1ppstyle_sub1_addw0049_opencb_10k.yaml`
+
+Only `ood_update_codebook:true` differs from the corresponding frozen-codebook
+subset1 recipes. Native image EMA is enabled; plus stays frozen and prediction
+VQ never updates EMA. Both start fresh for10k. Use
+`PYTHONPATH=. python scripts/check_open_codebook_finetuning.py` inside a SLURM
+GPU allocation for the two10-step smoke cases. It checks actual image-EMA
+changes, unchanged prediction/eval VQ state, exact teacher freeze and matched
+training subsets. The historical smoke scripts above assert frozen VQ and are
+not the correct checker for these opt-in open-codebook configs.
+## Seen-style New-content Fine-tuning
+
+The new `src.finetune_content` entrypoint learns uppercase A-F, optionally
+replaying old0-9/a-f. It does not use addition. Run all commands below ONLY
+inside an allocated compute node after activating `xuanjie`.
+
+```bash
+python scripts/generate_hex_new_content.py
+python -m src.finetune_content --config configs/hex_rank2_newcontent_k22_replay0_v3loss0_s0_10k.yaml --prepare
+```
+
+Generation and preparation are one-time, refuse overwrite, and create
+`../data/HexDigitsV2NewContent` plus
+`runs/shared/hex_rank2_k22_uppercase_AF_s0/expanded_initial.pt`.
+The other three configs reuse that exact initialization. Four CUDA preflight
+arms are available through `python scripts/check_content_expansion.py`.
+
+Submit a formal arm from the login node using the existing SLURM allocation
+pattern (Python runs only inside the batch job):
+
+```bash
+RUN_NAME="$(date +%Y%m%d-%H%M)__hex_rank2_newcontent_k22_replay0_v3loss0_s0_10k"
+sbatch --partition=ws-ia --nodes=1 --ntasks=1 --cpus-per-task=4 \
+  --gres=gpu:nvidia-rtx-5000-ada-generation:1 --mem=32G --time=24:00:00 \
+  --chdir=/home/xuanjie.liu/Projects/v5 --output="runs/${RUN_NAME}.slurm.log" \
+  --wrap="bash scripts/run_finetune_content_slurm.sh configs/hex_rank2_newcontent_k22_replay0_v3loss0_s0_10k.yaml ${RUN_NAME}"
+```
+
+See [RQ5](../research/directions/RQ5_NEW_CONTENT.md),
+[pipeline](PIPELINES.md#new-content-expansion-finetune_content) and
+[config reference](CONFIG_REFERENCE.md#seen-style-new-content-fine-tuning).
+
+To continue a completed SSCE run with the single mixed-image forward, use
+`configs/hex_rank2_newcontent_k22_mixed_replay1_v3loss0_cont40k.yaml` (or the
+`v3loss1` variant) through the same wrapper and a NEW dated run name. These
+configs restore the respective10k `latest.pt` plus AdamW state and target
+cumulative40000 steps, i.e.30000 additional updates. Do not use `--prepare`.
+`--max_steps` always denotes the cumulative target, not an increment.
+
+GPU preflight: `python scripts/check_content_mixed_resume.py`, inside an
+allocation. It checks exact optimizer/model restoration, full768-image batches,
+one encoder/decoder call and one update per active BN, intact page losses,
+image-only EMA and read-only22-code evaluation/visuals. Parent artifacts are
+never overwritten. Joint confusion/usage and reconstruction are rendered every
+1000 steps, plus initial/resume/final/best; scalar/current-map evaluation remains
+every250 steps. See [RQ5 continuation](../research/directions/RQ5_NEW_CONTENT.md#h2-mixed-forward-continuation-2026-11-01).
+
+### All-new-style old16 + new6 (H5)
+
+Use the same K32 mixed replay1 path with BOTH vocabularies in new colors.
+Inside a CUDA compute allocation, with `xuanjie` activated:
+
+```bash
+python scripts/generate_hex_allcontent_ood.py --workers 4
+python scripts/check_content_k32.py --allcontent-ood
+```
+
+Generation refuses overwrite. It creates
+`../data/HexDigitsV2AllContentOODColors/{old,new}/{train,val,test}`, with256/64/256
+pages per color, each page containing all16 or6 glyphs of its domain. The
+preflight prepares the shared expansion if missing, audits manifests/page
+loaders, and smoke-tests both full768-image arms. It does not submit training.
+Submit `configs/hex_rank2_allcontent_ood_k32_mixed_replay1_v3loss{0,1}_s0_10k.yaml`
+through the same `run_finetune_content_slurm.sh` wrapper above with distinct
+dated run names. Do not point these configs at an old-data expansion or resume
+a trained replay1 model. `old_*` metrics now mean old CONTENT in new colors.
+Original old-color retention is not measured by those fields.

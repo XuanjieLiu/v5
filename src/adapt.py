@@ -551,14 +551,9 @@ def evaluate_content_recognition(
             -(probabilities[nonzero] * probabilities[nonzero].log()).sum()
         ).item()
     )
-    try:
-        from scipy.optimize import linear_sum_assignment
-
-        rows, cols = linear_sum_assignment(-code_label_counts.numpy())
-        oracle_correct = int(code_label_counts.numpy()[rows, cols].sum())
-        oracle_accuracy = oracle_correct / max(total, 1)
-    except ImportError:
-        oracle_accuracy = None
+    from .code_metrics import code_semantics
+    semantics = code_semantics(code_label_counts.numpy())
+    oracle_accuracy = semantics["oracle_one_to_one_accuracy"]
     per_style_metrics = {
         style: {
             **counts,
@@ -615,6 +610,9 @@ def evaluate_content_recognition(
         "active_codes": int((code_counts > 0).sum().item()),
         "usage_perplexity": perplexity,
         "oracle_one_to_one_accuracy": oracle_accuracy,
+        "code_purity": semantics["code_purity"],
+        "overcomplete": semantics["overcomplete"],
+        "metric_policy": semantics["metric_policy"],
         "local_majority_vs_current_source_agreement": local_vs_current["agreement"],
         "local_majority_vs_fixed_source_agreement": local_vs_fixed["agreement"],
         "local_majority_compared_code_count": local_vs_current[
@@ -974,7 +972,11 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
 
     combined = values("val_objective")
     prediction = values("val_pred_direction_objective")
-    axes[0].plot(steps, combined, label="combined objective")
+    fine_tune_combined = values("val_combined_objective")
+    axes[0].plot(steps, combined, label=("selection: V3 objective"
+                                       if has_finite(fine_tune_combined) else "combined objective"))
+    if has_finite(fine_tune_combined):
+        axes[0].plot(steps, fine_tune_combined, label="V3 + arithmetic (diagnostic)", linestyle="--")
     if has_finite(prediction) and not same_finite_values(combined, prediction):
         axes[0].plot(steps, prediction, label="prediction direction")
     plot_if_active(axes[0], "val_ood_self_recon_loss", "OOD self recon")
@@ -1074,6 +1076,7 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
         steps,
         values("val_addition_exact_code_accuracy"),
         label="observed-target exact code",
+        linestyle="-.",
     )
     lmca = values("val_label_majority_code_accuracy")
     if has_finite(lmca):
@@ -1082,6 +1085,7 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
             lmca,
             linewidth=2.0,
             label="LMCA (ideal encoder)",
+            linestyle=":",
         )
     axes[3].set_title("OOD addition accuracy")
     axes[3].set_ylim(0.0, 1.02)
@@ -1150,11 +1154,10 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
         axes[4].set_visible(False)
         schedule_axis.set_visible(False)
 
-    axes[5].plot(
-        steps,
-        values("val_oracle_one_to_one_accuracy"),
-        label="OOD Hungarian accuracy (fragments)",
-    )
+    for key, label in (("val_code_purity", "OOD code purity"),
+                       ("val_oracle_one_to_one_accuracy", "OOD Hungarian accuracy (fragments)")):
+        if has_finite(values(key)):
+            axes[5].plot(steps, values(key), label=label)
     axes[5].set_title("OOD semantic separability")
     axes[5].set_ylim(0.0, 1.02)
     axes[5].legend(fontsize=8)
@@ -1197,6 +1200,7 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
         axes[7].set_visible(False)
 
     source_semantic_series = [
+        ("source_val_code_purity", "Code purity"),
         ("source_val_oracle_one_to_one_accuracy", "Hungarian accuracy (fragments)"),
         ("mlccr_operation", "MLCCR operation domain"),
         ("mlccr_all", "MLCCR all symbols"),
@@ -1206,7 +1210,7 @@ def write_adaptation_curves(metrics_csv: Path, output_path: Path) -> None:
         series = values(key)
         if not has_finite(series):
             continue
-        axes[8].plot(steps, series, label=label, linestyle=("-", "--", ":")[index])
+        axes[8].plot(steps, series, label=label, linestyle=("-", "--", ":", "-.")[index % 4])
         source_semantic_plotted = True
     if source_semantic_plotted:
         axes[8].set_title("Source semantic health")
@@ -1239,6 +1243,7 @@ def _flatten_content(prefix: str, payload: dict) -> dict:
         f"{prefix}_active_codes": payload["active_codes"],
         f"{prefix}_usage_perplexity": payload["usage_perplexity"],
         f"{prefix}_oracle_one_to_one_accuracy": payload["oracle_one_to_one_accuracy"],
+        f"{prefix}_code_purity": payload.get("code_purity"),
         f"{prefix}_local_majority_vs_current_source_agreement": payload[
             "local_majority_vs_current_source_agreement"
         ],

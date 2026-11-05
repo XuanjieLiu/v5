@@ -18,6 +18,218 @@ from src.pipelines.catalog import describe_pipeline
 
 
 class V3FineTuneTest(unittest.TestCase):
+    def test_bn_and_reconstruction_controls_preserve_default_recipe(self):
+        base = load_yaml("configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml")
+        resolved = resolve_finetune_config(base)
+        self.assertTrue(resolved["finetune_update_bn_stats"])
+        self.assertEqual(resolved["finetune_recon_loss_weight"], 1.)
+        for key, invalid in (("finetune_update_bn_stats", "false"),
+                             ("finetune_update_bn_stats", 0),
+                             ("finetune_recon_loss_weight", -1),
+                             ("finetune_recon_loss_weight", float("nan")),
+                             ("finetune_recon_loss_weight", float("inf"))):
+            with self.subTest(key=key, value=invalid), self.assertRaises(ValueError):
+                resolve_finetune_config({**base, key: invalid})
+        bn = load_yaml("configs/hex_rank2_v3only_ood_randomtriplet_structure0_bnfixed_10k.yaml")
+        slow = load_yaml("configs/hex_rank2_v3only_ood_randomtriplet_structure0_oldhp_10k.yaml")
+        self.assertEqual({k for k in base.keys() | bn.keys() if base.get(k) != bn.get(k)},
+                         {"run_name", "finetune_update_bn_stats"})
+        self.assertEqual({k for k in base.keys() | slow.keys() if base.get(k) != slow.get(k)},
+                         {"run_name", "finetune_recon_loss_weight", "v3_adaptation_learning_rate",
+                          "v3_adaptation_weight_decay"})
+        pipeline = describe_pipeline(bn, "finetune_v3")
+        self.assertEqual(sum("frozen source running statistics" in stage.parameter_state
+                             for stage in pipeline.stages), 2)
+        self.assertEqual(describe_pipeline(slow, "finetune_v3").losses[0].weight, "3.0")
+        for subset in (0, 1):
+            old = load_yaml(f"configs/hex_rank2_finetune_codeRecon_1ppstyle_sub{subset}_addw0049_10k.yaml")
+            new = load_yaml(f"configs/hex_rank2_finetune_codeRecon_1ppstyle_sub{subset}_addw0005_10k.yaml")
+            self.assertEqual({k for k in old.keys() | new.keys() if old.get(k) != new.get(k)},
+                             {"run_name", "plus_loss_weight"})
+            self.assertEqual(new["plus_loss_weight"], .0005)
+
+    def test_frozen_bn_uses_running_statistics_but_affine_and_encoder_train(self):
+        model = torch.nn.Module()
+        model.encoder = torch.nn.Sequential(torch.nn.Linear(4, 4), torch.nn.BatchNorm1d(4))
+        model.decoder = torch.nn.Sequential(torch.nn.Linear(4, 4), torch.nn.BatchNorm1d(4))
+        model.vq = torch.nn.Linear(4, 4)
+        v3 = SimpleNamespace(model=model, device=torch.device("cpu"),
+                             set_trainable=lambda flag: model.requires_grad_(flag))
+        params = configure_finetune_parameters(v3)
+        optimizer = torch.optim.SGD(params, lr=.01)
+        bn_modules = (model.encoder[1], model.decoder[1])
+        before = {key: value.clone() for key, value in model.named_buffers()}
+        initial_affine = [module.weight.detach().clone() for module in bn_modules]
+
+        def forward(wrapper, images, loss_fn, *, freeze_codebook):
+            self.assertTrue(wrapper.model.training)
+            self.assertTrue(freeze_codebook)
+            self.assertTrue(all(not module.training for module in bn_modules))
+            return model.decoder(model.encoder(images)).square().mean()
+
+        for _ in range(3):
+            model.eval()  # Like the validation call between training batches.
+            optimizer.zero_grad(set_to_none=True)
+            with patch("src.pipelines.v3_finetuning.forward_v3_page", side_effect=forward):
+                loss = forward_finetune_page(v3, None, {"images": torch.randn(8, 4) + 5},
+                                             update_bn_stats=False)
+            loss.backward()
+            self.assertTrue(all(module.weight.grad.norm() > 0 for module in bn_modules))
+            self.assertGreater(model.encoder[0].weight.grad.norm().item(), 0)
+            optimizer.step()
+        for key, value in model.named_buffers():
+            torch.testing.assert_close(value, before[key], rtol=0, atol=0)
+        self.assertTrue(all(not torch.equal(module.weight, old)
+                            for module, old in zip(bn_modules, initial_affine)))
+
+    def test_reconstruction_weight_scales_only_pixel_loss_and_gradient(self):
+        root = Path(__file__).resolve().parents[2] / "variance-versus-invariance"
+        with prepend_sys_path(root):
+            from model.v3_loss import V3Loss
+        raw = torch.randn(4, 3, 8, requires_grad=True)
+        style = torch.randn(4, 3, 8, requires_grad=True)
+        recon = torch.randn(4, 3, 2, requires_grad=True)
+        commit = torch.tensor(.3, requires_grad=True)
+        outputs = []
+        for weight in (1, 3):
+            cfg = original_finetune_v3_config({"model_config": {}}, "fragment", 0,
+                                              recon_weight=weight)
+            outputs.append(V3Loss(cfg["loss_config"]).compute_loss(
+                recon, raw, raw.detach(), commit, style, torch.zeros_like(recon)))
+        baseline, scaled = outputs
+        torch.testing.assert_close(scaled["total_loss"] - baseline["total_loss"],
+                                   2 * baseline["recon_loss"])
+        first = torch.autograd.grad(baseline["total_loss"], (recon, commit), retain_graph=True)
+        second = torch.autograd.grad(scaled["total_loss"], (recon, commit))
+        torch.testing.assert_close(second[0], 3 * first[0])
+        torch.testing.assert_close(second[1], first[1])
+
+    def test_fewshot_config_only_changes_training_pool(self):
+        base = load_yaml("configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml")
+        for pages_per_style in (16, 4, 1):
+            with self.subTest(pages_per_style=pages_per_style):
+                fewshot = load_yaml(
+                    f"configs/hex_rank2_v3only_ood_randomtriplet_structure0_{pages_per_style}ppstyle_10k.yaml")
+                self.assertEqual({k for k in base.keys() | fewshot.keys() if base.get(k) != fewshot.get(k)},
+                                 {"run_name", "finetune_train_pages_per_style", "finetune_subset_seed"})
+                self.assertEqual(resolve_finetune_config(fewshot)["finetune_train_pages_per_style"], pages_per_style)
+                self.assertIn(f"{pages_per_style} pages per style",
+                              " ".join(describe_pipeline(fewshot, "finetune_v3").notes))
+        for key in ("finetune_train_pages_per_style", "finetune_subset_seed"):
+            for invalid in (-1, 1.5, True):
+                with self.assertRaises(ValueError):
+                    resolve_finetune_config({**base, key: invalid})
+        with self.assertRaises(ValueError):
+            resolve_finetune_config({**fewshot, "finetune_input_mode": "page"})
+
+    def test_recognition_eval_is_read_only_and_uses_supplied_mapping(self):
+        from src.adapt import evaluate_content_recognition
+
+        class Rows(list):
+            style_to_idx = {"pink": 0}
+
+        rows = Rows([{"images": torch.tensor([[2., -2.], [-2., 2.]]),
+                      "content_labels": torch.tensor([0, 1]),
+                      "style_labels": torch.zeros(2, dtype=torch.long),
+                      "page_path": "01_pink.png", "style_name": "pink"}])
+        loader = torch.utils.data.DataLoader(rows, batch_size=1)
+        model = torch.nn.Module()
+        model.encoder = torch.nn.BatchNorm1d(2)
+        model.vq = torch.nn.Module()
+        model.vq.register_buffer("codebook", torch.eye(2))
+        model.train()
+        model.encoder.weight.grad = torch.ones_like(model.encoder.weight)
+        before = {key: value.clone() for key, value in model.state_dict().items()}
+
+        def encode(images, *, freeze_codebook):
+            self.assertFalse(torch.is_grad_enabled())
+            self.assertFalse(model.training)
+            self.assertFalse(model.encoder.training)
+            self.assertTrue(freeze_codebook)
+            content = model.encoder(images.reshape(-1, 2)).reshape_as(images)
+            return content, content, content, content.argmax(-1), torch.tensor(0.)
+
+        v3 = SimpleNamespace(model=model, device=torch.device("cpu"), encode_and_quantize=encode)
+        with patch("src.adapt.make_limited_page_loader", return_value=loader):
+            for mapping, expected in (({0: 0, 1: 1}, 1.), ({0: 1, 1: 0}, 0.)):
+                result = evaluate_content_recognition(
+                    v3, "unused", mapping, batch_size=1, fragment_len=1,
+                    content_symbols="01", operation_label_count=2)
+                self.assertEqual(result["all_accuracy"], expected)
+                self.assertEqual(result["oracle_one_to_one_accuracy"], 1.)
+                self.assertTrue(model.training)
+        for key, value in model.state_dict().items():
+            torch.testing.assert_close(value, before[key], rtol=0, atol=0)
+        torch.testing.assert_close(model.encoder.weight.grad, torch.ones(2), rtol=0, atol=0)
+        self.assertIsNone(model.encoder.bias.grad)
+
+    def test_validation_loss_disables_gradients_and_bn_updates(self):
+        from src.train import evaluate_v3_page_loss
+
+        model = torch.nn.BatchNorm1d(2)
+        model.train()
+        before = {key: value.clone() for key, value in model.state_dict().items()}
+        v3 = SimpleNamespace(model=model, device=torch.device("cpu"),
+                             eval=model.eval, train=model.train)
+
+        def forward(wrapper, images, loss_fn, *, freeze_codebook):
+            self.assertFalse(torch.is_grad_enabled())
+            self.assertFalse(wrapper.model.training)
+            self.assertTrue(freeze_codebook)
+            value = model(images).square().mean()
+            self.assertFalse(value.requires_grad)
+            return SimpleNamespace(losses={"total_loss": value, "recon_loss": value})
+
+        with patch("src.train.forward_v3_page", side_effect=forward):
+            result = evaluate_v3_page_loss(v3, None, [{"images": torch.ones(2, 2)}])
+        self.assertEqual(result["count"], 2)
+        self.assertTrue(model.training)
+        self.assertTrue(all(param.grad is None for param in model.parameters()))
+        for key, value in model.state_dict().items():
+            torch.testing.assert_close(value, before[key], rtol=0, atol=0)
+
+    def test_balanced_subset_keeps_full_batches_and_never_changes_validation(self):
+        from PIL import Image
+        from src.data import RandomStyleV3TripletDataset
+        with TemporaryDirectory() as directory:
+            for symbols in ("012", "120", "201", "021", "102", "210"):
+                for style in ("pink", "cyan", "gold"):
+                    Image.new("RGB", (12, 4)).save(Path(directory) / f"{symbols}_{style}.png")
+            kwargs = dict(content_symbols="012", fragment_len=4, deterministic=True, subset_seed=0)
+            rng_before = random.getstate()
+            data = RandomStyleV3TripletDataset(directory, pages_per_style=1, **kwargs)
+            same = RandomStyleV3TripletDataset(directory, pages_per_style=1, **kwargs)
+            larger = RandomStyleV3TripletDataset(directory, pages_per_style=2, **kwargs)
+            self.assertEqual(random.getstate(), rng_before)
+            self.assertEqual(data.records, same.records)
+            self.assertTrue({r.path for r in data.records} <= {r.path for r in larger.records})
+            self.assertEqual(len(data.records), 3)
+            self.assertEqual(len(data), 18)
+            manifest = data.sampling_manifest()
+            self.assertEqual(manifest["selected_fragment_count"], 9)
+            self.assertEqual(set(manifest["style_page_counts"].values()), {1})
+            self.assertEqual({count for values in manifest["color_character_counts"].values()
+                              for count in values.values()}, {1})
+            selected = {str(r.path) for r in data.records}
+            for idx in range(len(data)):
+                self.assertTrue(set(data[idx]["page_paths"]) <= selected)
+            with self.assertRaises(ValueError):
+                RandomStyleV3TripletDataset(directory, pages_per_style=7, **kwargs)
+            config = {"content_symbols": "012", "fragment_len": 4, "num_workers": 0,
+                      "finetune_triplet_eval_seed": 7701, "seed": 0, "val_max_pages": 5,
+                      "batch_size": 8, "eval_page_batch_size": 2, "pin_memory": False,
+                      "finetune_drop_last": True, "finetune_input_mode": "random_style_triplet",
+                      "finetune_train_pages_per_style": 1, "finetune_subset_seed": 0}
+            train = make_random_style_finetune_loader(config, directory, training=True)
+            self.assertEqual([len(batch["images"]) for batch in train], [8, 8])
+            val = make_random_style_finetune_loader(config, directory, training=False)
+            baseline = make_random_style_finetune_loader(
+                {**config, "finetune_train_pages_per_style": 0}, directory, training=False)
+            self.assertEqual(len(val.dataset.records), 5)
+            for left, right in zip(val, baseline):
+                self.assertEqual(left["page_paths"], right["page_paths"])
+                torch.testing.assert_close(left["images"], right["images"])
+
     def test_random_style_config_and_safety_guards(self):
         a = load_yaml("configs/hex_rank2_v3only_ood_triplet_structure0_10k.yaml")
         b = load_yaml("configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml")
@@ -165,13 +377,43 @@ class V3FineTuneTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             original_finetune_v3_config(source, "bad")
 
-    def test_rejects_teacher_replay_and_codebook_updates(self):
+    def test_rejects_teacher_replay_and_source_codebook_updates(self):
         base = load_yaml("configs/hex_rank2_v3only_ood_mean_10k.yaml")
         for key, value in (("source_replay_enabled", True), ("source_plus_checkpoint", "x.pt"),
-                           ("ood_update_codebook", True), ("plus_loss_weight", .01),
+                           ("source_update_codebook", True), ("plus_loss_weight", .01),
                            ("target_grad_weight", 1), ("resume_checkpoint", "x.pt")):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 resolve_finetune_config({**base, key: value})
+
+    def test_open_codebook_configs_change_only_image_ema(self):
+        for name in ("hex_rank2_v3only_ood_randomtriplet_structure0_1ppstyle_subset1",
+                     "hex_rank2_finetune_codeRecon_1ppstyle_sub1_addw0049"):
+            base = load_yaml(f"configs/{name}_10k.yaml")
+            opened = load_yaml(f"configs/{name}_opencb_10k.yaml")
+            self.assertEqual({k for k in base.keys() | opened.keys() if base.get(k) != opened.get(k)},
+                             {"run_name", "ood_update_codebook"})
+            self.assertFalse(resolve_finetune_config(base)["ood_update_codebook"])
+            config = resolve_finetune_config(opened)
+            self.assertTrue(config["ood_update_codebook"])
+            self.assertFalse(config["source_update_codebook"])
+            pipeline = describe_pipeline(config, "finetune_v3")
+            self.assertIn("image-path EMA updates", next(s.parameter_state for s in pipeline.stages if s.name == "V3 VQ"))
+            for invalid in ("true", 1, None):
+                with self.assertRaises(ValueError):
+                    resolve_finetune_config({**base, "ood_update_codebook": invalid})
+
+    def test_image_ema_switch_is_independent_of_bn_switch(self):
+        model = torch.nn.Sequential(torch.nn.Linear(4, 4), torch.nn.BatchNorm1d(4))
+        v3 = SimpleNamespace(model=model, device=torch.device("cpu"))
+        for update_ema in (False, True):
+            for update_bn in (False, True):
+                model.eval()
+                with patch("src.pipelines.v3_finetuning.forward_v3_page") as forward:
+                    forward_finetune_page(v3, None, {"images": torch.ones(2, 4)},
+                                          update_bn_stats=update_bn, update_codebook=update_ema)
+                self.assertTrue(model.training)
+                self.assertEqual(model[1].training, update_bn)
+                self.assertEqual(forward.call_args.kwargs["freeze_codebook"], not update_ema)
 
     def test_encoder_decoder_train_vq_frozen_and_bn_updates(self):
         model = torch.nn.Module()

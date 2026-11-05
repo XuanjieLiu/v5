@@ -10,6 +10,7 @@ import torch
 from scipy.optimize import linear_sum_assignment
 
 from .data import UppercasePageIndex
+from .code_metrics import code_semantics
 
 
 NestedCounter = Dict[int, Counter]
@@ -34,14 +35,14 @@ def _majority_micro_purity(counter: NestedCounter) -> float:
     return correct / max(total, 1)
 
 
-def hungarian_code_assignment(counts: np.ndarray) -> dict:
+def hungarian_code_assignment(counts: np.ndarray, *, require_bijection=True) -> dict:
     """Return the globally optimal label/code bijection for a count matrix.
 
     ``counts`` is indexed as ``[code, label]``. AOST requires a square table so
     every source label receives exactly one canonical VQ atom.
     """
     counts = np.asarray(counts, dtype=np.int64)
-    if counts.ndim != 2 or counts.shape[0] != counts.shape[1]:
+    if counts.ndim != 2 or (require_bijection and counts.shape[0] != counts.shape[1]):
         raise ValueError(
             "Hungarian canonical assignment requires a square [code, label] "
             f"matrix, got {tuple(counts.shape)}."
@@ -66,11 +67,12 @@ def hungarian_code_assignment(counts: np.ndarray) -> dict:
 
 def _assignment_metrics(counts: np.ndarray) -> dict:
     counts = np.asarray(counts, dtype=np.float64)
+    semantics = code_semantics(counts)
     usage = counts.sum(axis=1)
     total = float(usage.sum())
     if total <= 0:
         return {
-            "oracle_one_to_one_accuracy": 0.0,
+            "oracle_one_to_one_accuracy": semantics["oracle_one_to_one_accuracy"],
             "macro_atom_purity": 0.0,
             "codebook_purity": 0.0,
             "active_codes": 0,
@@ -81,10 +83,9 @@ def _assignment_metrics(counts: np.ndarray) -> dict:
     usage_prob = usage[active] / total
     normalized = counts / (counts.sum(axis=1, keepdims=True) + 1e-7)
     normalized_total = float(normalized.sum())
-    assignment = hungarian_code_assignment(counts)
     dominant_labels = np.argmax(counts[active], axis=1)
     return {
-        "oracle_one_to_one_accuracy": float(assignment["accuracy"]),
+        "oracle_one_to_one_accuracy": semantics["oracle_one_to_one_accuracy"],
         "macro_atom_purity": (
             float(normalized.max(axis=1).sum() / normalized_total)
             if normalized_total > 0
@@ -341,11 +342,14 @@ def compute_v3_content_diagnostics(
             if 0 <= int(code) < n_codes and 0 <= int(label) < n_labels:
                 confusion[int(code), int(label)] = int(count)
     assignment_summary = _assignment_metrics(confusion)
-    hungarian_assignment = hungarian_code_assignment(confusion)
+    overcomplete = n_codes > n_labels
+    hungarian_assignment = None if overcomplete else hungarian_code_assignment(confusion, require_bijection=False)
     style_summary = _summarize_style_leakage(code_to_style_counts, style_metadata)
     codebook_summary = _codebook_summary(v3_wrapper, initial_codebook)
     summary = {
         "ran": True,
+        "overcomplete": overcomplete,
+        "metric_policy": "majority_and_purity" if overcomplete else "majority_purity_and_one_to_one",
         "step": step,
         "max_pages": int(max_pages),
         "fragment_count": int(style_metadata["fragment_count"]),
@@ -357,7 +361,7 @@ def compute_v3_content_diagnostics(
         "unique_majority_codes": label_summary["unique_majority_codes"],
         "unique_majority_code_fraction": label_summary["unique_majority_code_fraction"],
         "one_to_one_label_fraction": label_summary["one_to_one_label_fraction"],
-        "one_to_one_score": label_summary["one_to_one_score"],
+        "one_to_one_score": None if overcomplete else label_summary["one_to_one_score"],
         "oracle_one_to_one_accuracy": assignment_summary["oracle_one_to_one_accuracy"],
         "macro_atom_purity": assignment_summary["macro_atom_purity"],
         "codebook_purity": assignment_summary["codebook_purity"],

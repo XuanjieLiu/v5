@@ -1,0 +1,1453 @@
+{
+  "job_id": "259588",
+  "replay_enabled": true,
+  "allcontent_ood": true,
+  "runs": {
+    "V0": {
+      "run": "20261101-2151__hex_rank2_allcontent_ood_k32_mixed_replay1_v3loss0_s0_10k",
+      "metric_rows": 42,
+      "states": {
+        "baseline": {
+          "v3_weight": 0,
+          "state": "baseline",
+          "step": 0,
+          "new_recognition": 0.8036295572916666,
+          "old_recognition": 0.830108642578125,
+          "new_purity": 0.8675130208333334,
+          "old_purity": 0.88427734375,
+          "joint_purity": 0.8228870738636364,
+          "joint_recognition": 0.8228870738636364,
+          "active_codes": 32,
+          "new_recon": 0.37080220505595207,
+          "old_recon": 0.1375296050682664,
+          "old_fixed_accuracy": 0.830108642578125,
+          "old_assignment_agreement": 1.0,
+          "preserved_old_slot_labels": 16,
+          "codes_per_glyph": {
+            "0": [
+              0,
+              8,
+              9,
+              18,
+              27
+            ],
+            "1": [
+              1,
+              4,
+              7
+            ],
+            "2": [
+              15,
+              17,
+              24
+            ],
+            "3": [
+              7,
+              13
+            ],
+            "4": [
+              10,
+              15,
+              24
+            ],
+            "5": [
+              13,
+              14
+            ],
+            "6": [
+              11,
+              14
+            ],
+            "7": [
+              2,
+              6,
+              10
+            ],
+            "8": [
+              3,
+              16,
+              28
+            ],
+            "9": [
+              6,
+              10,
+              15,
+              21
+            ],
+            "a": [
+              11,
+              14
+            ],
+            "b": [
+              12,
+              18,
+              20,
+              27
+            ],
+            "c": [
+              0,
+              8,
+              18,
+              22
+            ],
+            "d": [
+              5,
+              8,
+              22
+            ],
+            "e": [
+              3,
+              5,
+              16,
+              26,
+              28
+            ],
+            "f": [
+              1
+            ],
+            "A": [
+              3,
+              5,
+              8,
+              16,
+              22,
+              28
+            ],
+            "B": [
+              18,
+              20,
+              27
+            ],
+            "C": [
+              19,
+              21,
+              23,
+              29,
+              30
+            ],
+            "D": [
+              0,
+              8,
+              16,
+              18,
+              22,
+              26,
+              28,
+              31
+            ],
+            "E": [
+              18,
+              22,
+              26,
+              31
+            ],
+            "F": [
+              15,
+              17,
+              24,
+              25
+            ]
+          },
+          "per_style_new_accuracy": {
+            "salmon": 0.8951822916666666,
+            "gray": 0.8717447916666666,
+            "peru": 0.8307291666666666,
+            "pink": 0.5319010416666666,
+            "cyan": 0.841796875,
+            "gold": 0.794921875,
+            "lime": 0.76171875,
+            "magenta": 0.9010416666666666
+          },
+          "per_style_old_accuracy": {
+            "lime": 1.0,
+            "cyan": 0.446533203125,
+            "salmon": 0.988037109375,
+            "pink": 0.249755859375,
+            "gold": 0.997802734375,
+            "peru": 0.99853515625,
+            "magenta": 0.963134765625,
+            "gray": 0.9970703125
+          },
+          "per_label_errors": {
+            "0": 446,
+            "1": 420,
+            "2": 489,
+            "3": 231,
+            "4": 482,
+            "5": 447,
+            "6": 182,
+            "7": 514,
+            "8": 2,
+            "9": 409,
+            "a": 122,
+            "b": 510,
+            "c": 501,
+            "d": 190,
+            "e": 622,
+            "f": 0,
+            "A": 557,
+            "B": 232,
+            "C": 0,
+            "D": 1496,
+            "E": 127,
+            "F": 1
+          },
+          "per_style_errors": {
+            "old": {
+              "lime": 0,
+              "cyan": 2267,
+              "salmon": 49,
+              "pink": 3073,
+              "gold": 9,
+              "peru": 6,
+              "magenta": 151,
+              "gray": 12
+            },
+            "new": {
+              "salmon": 161,
+              "gray": 197,
+              "peru": 260,
+              "pink": 719,
+              "cyan": 243,
+              "gold": 315,
+              "lime": 366,
+              "magenta": 152
+            }
+          },
+          "mlccr_all": 0.9545454545454546,
+          "eval_model_state_drift": 0,
+          "new_only_calibration_recognition": 0.867431640625,
+          "new_errors_mapped_to_old": 906,
+          "new_errors_unmapped": 0,
+          "new_errors_mapped_to_other_new": 1507,
+          "old_errors_mapped_to_new": 2150,
+          "old_errors_between_old": 3417,
+          "new_error_targets": {
+            "2": 1,
+            "8": 455,
+            "c": 227,
+            "d": 44,
+            "e": 179
+          },
+          "cross_domain_shared_codes": [
+            0,
+            3,
+            5,
+            8,
+            15,
+            16,
+            17,
+            18,
+            20,
+            21,
+            22,
+            24,
+            26,
+            27,
+            28
+          ],
+          "cross_domain_shared_code_counts": {
+            "0": {
+              "0": 229,
+              "c": 1547,
+              "D": 227
+            },
+            "3": {
+              "8": 1677,
+              "e": 11,
+              "A": 95
+            },
+            "5": {
+              "d": 139,
+              "e": 1426,
+              "A": 179
+            },
+            "8": {
+              "0": 1,
+              "c": 373,
+              "d": 1858,
+              "A": 39,
+              "D": 5
+            },
+            "15": {
+              "2": 1559,
+              "4": 285,
+              "9": 12,
+              "F": 1
+            },
+            "16": {
+              "8": 2,
+              "e": 461,
+              "A": 754,
+              "D": 8
+            },
+            "17": {
+              "2": 60,
+              "F": 855
+            },
+            "18": {
+              "0": 98,
+              "b": 4,
+              "c": 3,
+              "B": 232,
+              "D": 740,
+              "E": 866
+            },
+            "20": {
+              "b": 255,
+              "B": 1065
+            },
+            "21": {
+              "9": 92,
+              "C": 363
+            },
+            "22": {
+              "c": 125,
+              "d": 51,
+              "A": 737,
+              "D": 388,
+              "E": 7
+            },
+            "24": {
+              "2": 429,
+              "4": 197,
+              "F": 501
+            },
+            "26": {
+              "e": 4,
+              "D": 552,
+              "E": 120
+            },
+            "27": {
+              "0": 118,
+              "b": 251,
+              "B": 751
+            },
+            "28": {
+              "8": 369,
+              "e": 146,
+              "A": 244,
+              "D": 116
+            }
+          }
+        },
+        "best": {
+          "v3_weight": 0,
+          "state": "best",
+          "step": 8500,
+          "new_recognition": 0.9999186197916666,
+          "old_recognition": 0.996673583984375,
+          "new_purity": 0.9999186197916666,
+          "old_purity": 0.9974365234375,
+          "joint_purity": 0.99755859375,
+          "joint_recognition": 0.99755859375,
+          "active_codes": 32,
+          "new_recon": 0.006377897458150983,
+          "old_recon": 0.011894821305759251,
+          "old_fixed_accuracy": 0.782196044921875,
+          "old_assignment_agreement": 0.641754150390625,
+          "preserved_old_slot_labels": 13,
+          "codes_per_glyph": {
+            "0": [
+              0,
+              5
+            ],
+            "1": [
+              4
+            ],
+            "2": [
+              10,
+              15
+            ],
+            "3": [
+              7
+            ],
+            "4": [
+              10
+            ],
+            "5": [
+              13,
+              14,
+              20
+            ],
+            "6": [
+              3,
+              11
+            ],
+            "7": [
+              2
+            ],
+            "8": [
+              3,
+              28
+            ],
+            "9": [
+              6
+            ],
+            "a": [
+              13,
+              14
+            ],
+            "b": [
+              12
+            ],
+            "c": [
+              0,
+              26
+            ],
+            "d": [
+              0,
+              21
+            ],
+            "e": [
+              19,
+              24,
+              28
+            ],
+            "f": [
+              1,
+              4
+            ],
+            "A": [
+              18,
+              24
+            ],
+            "B": [
+              9,
+              27
+            ],
+            "C": [
+              17,
+              29,
+              30
+            ],
+            "D": [
+              8,
+              23,
+              26
+            ],
+            "E": [
+              17,
+              22,
+              31
+            ],
+            "F": [
+              16,
+              25
+            ]
+          },
+          "per_style_new_accuracy": {
+            "salmon": 1.0,
+            "gray": 1.0,
+            "peru": 1.0,
+            "pink": 0.9993489583333334,
+            "cyan": 1.0,
+            "gold": 1.0,
+            "lime": 1.0,
+            "magenta": 1.0
+          },
+          "per_style_old_accuracy": {
+            "lime": 0.977783203125,
+            "cyan": 0.999267578125,
+            "salmon": 0.999755859375,
+            "pink": 0.996826171875,
+            "gold": 1.0,
+            "peru": 1.0,
+            "magenta": 1.0,
+            "gray": 0.999755859375
+          },
+          "per_label_errors": {
+            "0": 20,
+            "1": 0,
+            "2": 2,
+            "3": 0,
+            "4": 0,
+            "5": 3,
+            "6": 2,
+            "7": 0,
+            "8": 1,
+            "9": 0,
+            "a": 2,
+            "b": 0,
+            "c": 19,
+            "d": 1,
+            "e": 6,
+            "f": 53,
+            "A": 0,
+            "B": 0,
+            "C": 1,
+            "D": 0,
+            "E": 0,
+            "F": 0
+          },
+          "per_style_errors": {
+            "old": {
+              "lime": 91,
+              "cyan": 3,
+              "salmon": 1,
+              "pink": 13,
+              "gold": 0,
+              "peru": 0,
+              "magenta": 0,
+              "gray": 1
+            },
+            "new": {
+              "salmon": 0,
+              "gray": 0,
+              "peru": 0,
+              "pink": 1,
+              "cyan": 0,
+              "gold": 0,
+              "lime": 0,
+              "magenta": 0
+            }
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0,
+          "new_only_calibration_recognition": 0.9999186197916666,
+          "new_errors_mapped_to_old": 0,
+          "new_errors_unmapped": 0,
+          "new_errors_mapped_to_other_new": 1,
+          "old_errors_mapped_to_new": 25,
+          "old_errors_between_old": 84,
+          "new_error_targets": {},
+          "cross_domain_shared_codes": [
+            24,
+            26
+          ],
+          "cross_domain_shared_code_counts": {
+            "24": {
+              "e": 6,
+              "A": 1001
+            },
+            "26": {
+              "c": 19,
+              "D": 547
+            }
+          }
+        },
+        "final": {
+          "v3_weight": 0,
+          "state": "final",
+          "step": 10000,
+          "new_recognition": 0.9998372395833334,
+          "old_recognition": 0.997833251953125,
+          "new_purity": 0.9998372395833334,
+          "old_purity": 0.99786376953125,
+          "joint_purity": 0.9983797940340909,
+          "joint_recognition": 0.9983797940340909,
+          "active_codes": 32,
+          "new_recon": 0.007266325585078448,
+          "old_recon": 0.009922827826812863,
+          "old_fixed_accuracy": 0.810394287109375,
+          "old_assignment_agreement": 0.6685791015625,
+          "preserved_old_slot_labels": 13,
+          "codes_per_glyph": {
+            "0": [
+              5
+            ],
+            "1": [
+              4,
+              7
+            ],
+            "2": [
+              10,
+              15
+            ],
+            "3": [
+              7
+            ],
+            "4": [
+              10,
+              15
+            ],
+            "5": [
+              13,
+              14
+            ],
+            "6": [
+              11
+            ],
+            "7": [
+              2
+            ],
+            "8": [
+              3,
+              19
+            ],
+            "9": [
+              6
+            ],
+            "a": [
+              11,
+              14
+            ],
+            "b": [
+              12
+            ],
+            "c": [
+              0
+            ],
+            "d": [
+              0,
+              21
+            ],
+            "e": [
+              19,
+              24
+            ],
+            "f": [
+              1,
+              4
+            ],
+            "A": [
+              18,
+              24
+            ],
+            "B": [
+              9,
+              20,
+              27
+            ],
+            "C": [
+              22,
+              29,
+              30
+            ],
+            "D": [
+              8,
+              17,
+              23,
+              28
+            ],
+            "E": [
+              22,
+              26,
+              31
+            ],
+            "F": [
+              16,
+              25
+            ]
+          },
+          "per_style_new_accuracy": {
+            "salmon": 1.0,
+            "gray": 0.9993489583333334,
+            "peru": 1.0,
+            "pink": 0.9993489583333334,
+            "cyan": 1.0,
+            "gold": 1.0,
+            "lime": 1.0,
+            "magenta": 1.0
+          },
+          "per_style_old_accuracy": {
+            "lime": 0.991943359375,
+            "cyan": 0.997802734375,
+            "salmon": 0.999755859375,
+            "pink": 0.99560546875,
+            "gold": 0.999755859375,
+            "peru": 0.998046875,
+            "magenta": 1.0,
+            "gray": 0.999755859375
+          },
+          "per_label_errors": {
+            "0": 0,
+            "1": 22,
+            "2": 8,
+            "3": 0,
+            "4": 1,
+            "5": 5,
+            "6": 0,
+            "7": 0,
+            "8": 1,
+            "9": 0,
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "d": 1,
+            "e": 1,
+            "f": 31,
+            "A": 0,
+            "B": 0,
+            "C": 2,
+            "D": 0,
+            "E": 0,
+            "F": 0
+          },
+          "per_style_errors": {
+            "old": {
+              "lime": 33,
+              "cyan": 9,
+              "salmon": 1,
+              "pink": 18,
+              "gold": 1,
+              "peru": 8,
+              "magenta": 0,
+              "gray": 1
+            },
+            "new": {
+              "salmon": 0,
+              "gray": 1,
+              "peru": 0,
+              "pink": 1,
+              "cyan": 0,
+              "gold": 0,
+              "lime": 0,
+              "magenta": 0
+            }
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0,
+          "new_only_calibration_recognition": 0.9998372395833334,
+          "new_errors_mapped_to_old": 0,
+          "new_errors_unmapped": 0,
+          "new_errors_mapped_to_other_new": 2,
+          "old_errors_mapped_to_new": 1,
+          "old_errors_between_old": 70,
+          "new_error_targets": {},
+          "cross_domain_shared_codes": [
+            24
+          ],
+          "cross_domain_shared_code_counts": {
+            "24": {
+              "e": 1,
+              "A": 1132
+            }
+          }
+        }
+      },
+      "ema_replacements": 21455,
+      "old_slot_replacements": 6815,
+      "last_nonzero_logged_v3_loss": {
+        "new": 10000,
+        "old": 9750
+      }
+    },
+    "V1": {
+      "run": "20261101-2151__hex_rank2_allcontent_ood_k32_mixed_replay1_v3loss1_s0_10k",
+      "metric_rows": 42,
+      "states": {
+        "baseline": {
+          "v3_weight": 1,
+          "state": "baseline",
+          "step": 0,
+          "new_recognition": 0.8036295572916666,
+          "old_recognition": 0.830108642578125,
+          "new_purity": 0.8675130208333334,
+          "old_purity": 0.88427734375,
+          "joint_purity": 0.8228870738636364,
+          "joint_recognition": 0.8228870738636364,
+          "active_codes": 32,
+          "new_recon": 0.37080220505595207,
+          "old_recon": 0.1375296050682664,
+          "old_fixed_accuracy": 0.830108642578125,
+          "old_assignment_agreement": 1.0,
+          "preserved_old_slot_labels": 16,
+          "codes_per_glyph": {
+            "0": [
+              0,
+              8,
+              9,
+              18,
+              27
+            ],
+            "1": [
+              1,
+              4,
+              7
+            ],
+            "2": [
+              15,
+              17,
+              24
+            ],
+            "3": [
+              7,
+              13
+            ],
+            "4": [
+              10,
+              15,
+              24
+            ],
+            "5": [
+              13,
+              14
+            ],
+            "6": [
+              11,
+              14
+            ],
+            "7": [
+              2,
+              6,
+              10
+            ],
+            "8": [
+              3,
+              16,
+              28
+            ],
+            "9": [
+              6,
+              10,
+              15,
+              21
+            ],
+            "a": [
+              11,
+              14
+            ],
+            "b": [
+              12,
+              18,
+              20,
+              27
+            ],
+            "c": [
+              0,
+              8,
+              18,
+              22
+            ],
+            "d": [
+              5,
+              8,
+              22
+            ],
+            "e": [
+              3,
+              5,
+              16,
+              26,
+              28
+            ],
+            "f": [
+              1
+            ],
+            "A": [
+              3,
+              5,
+              8,
+              16,
+              22,
+              28
+            ],
+            "B": [
+              18,
+              20,
+              27
+            ],
+            "C": [
+              19,
+              21,
+              23,
+              29,
+              30
+            ],
+            "D": [
+              0,
+              8,
+              16,
+              18,
+              22,
+              26,
+              28,
+              31
+            ],
+            "E": [
+              18,
+              22,
+              26,
+              31
+            ],
+            "F": [
+              15,
+              17,
+              24,
+              25
+            ]
+          },
+          "per_style_new_accuracy": {
+            "salmon": 0.8951822916666666,
+            "gray": 0.8717447916666666,
+            "peru": 0.8307291666666666,
+            "pink": 0.5319010416666666,
+            "cyan": 0.841796875,
+            "gold": 0.794921875,
+            "lime": 0.76171875,
+            "magenta": 0.9010416666666666
+          },
+          "per_style_old_accuracy": {
+            "lime": 1.0,
+            "cyan": 0.446533203125,
+            "salmon": 0.988037109375,
+            "pink": 0.249755859375,
+            "gold": 0.997802734375,
+            "peru": 0.99853515625,
+            "magenta": 0.963134765625,
+            "gray": 0.9970703125
+          },
+          "per_label_errors": {
+            "0": 446,
+            "1": 420,
+            "2": 489,
+            "3": 231,
+            "4": 482,
+            "5": 447,
+            "6": 182,
+            "7": 514,
+            "8": 2,
+            "9": 409,
+            "a": 122,
+            "b": 510,
+            "c": 501,
+            "d": 190,
+            "e": 622,
+            "f": 0,
+            "A": 557,
+            "B": 232,
+            "C": 0,
+            "D": 1496,
+            "E": 127,
+            "F": 1
+          },
+          "per_style_errors": {
+            "old": {
+              "lime": 0,
+              "cyan": 2267,
+              "salmon": 49,
+              "pink": 3073,
+              "gold": 9,
+              "peru": 6,
+              "magenta": 151,
+              "gray": 12
+            },
+            "new": {
+              "salmon": 161,
+              "gray": 197,
+              "peru": 260,
+              "pink": 719,
+              "cyan": 243,
+              "gold": 315,
+              "lime": 366,
+              "magenta": 152
+            }
+          },
+          "mlccr_all": 0.9545454545454546,
+          "eval_model_state_drift": 0,
+          "new_only_calibration_recognition": 0.867431640625,
+          "new_errors_mapped_to_old": 906,
+          "new_errors_unmapped": 0,
+          "new_errors_mapped_to_other_new": 1507,
+          "old_errors_mapped_to_new": 2150,
+          "old_errors_between_old": 3417,
+          "new_error_targets": {
+            "2": 1,
+            "8": 455,
+            "c": 227,
+            "d": 44,
+            "e": 179
+          },
+          "cross_domain_shared_codes": [
+            0,
+            3,
+            5,
+            8,
+            15,
+            16,
+            17,
+            18,
+            20,
+            21,
+            22,
+            24,
+            26,
+            27,
+            28
+          ],
+          "cross_domain_shared_code_counts": {
+            "0": {
+              "0": 229,
+              "c": 1547,
+              "D": 227
+            },
+            "3": {
+              "8": 1677,
+              "e": 11,
+              "A": 95
+            },
+            "5": {
+              "d": 139,
+              "e": 1426,
+              "A": 179
+            },
+            "8": {
+              "0": 1,
+              "c": 373,
+              "d": 1858,
+              "A": 39,
+              "D": 5
+            },
+            "15": {
+              "2": 1559,
+              "4": 285,
+              "9": 12,
+              "F": 1
+            },
+            "16": {
+              "8": 2,
+              "e": 461,
+              "A": 754,
+              "D": 8
+            },
+            "17": {
+              "2": 60,
+              "F": 855
+            },
+            "18": {
+              "0": 98,
+              "b": 4,
+              "c": 3,
+              "B": 232,
+              "D": 740,
+              "E": 866
+            },
+            "20": {
+              "b": 255,
+              "B": 1065
+            },
+            "21": {
+              "9": 92,
+              "C": 363
+            },
+            "22": {
+              "c": 125,
+              "d": 51,
+              "A": 737,
+              "D": 388,
+              "E": 7
+            },
+            "24": {
+              "2": 429,
+              "4": 197,
+              "F": 501
+            },
+            "26": {
+              "e": 4,
+              "D": 552,
+              "E": 120
+            },
+            "27": {
+              "0": 118,
+              "b": 251,
+              "B": 751
+            },
+            "28": {
+              "8": 369,
+              "e": 146,
+              "A": 244,
+              "D": 116
+            }
+          }
+        },
+        "best": {
+          "v3_weight": 1,
+          "state": "best",
+          "step": 10000,
+          "new_recognition": 0.991943359375,
+          "old_recognition": 0.979278564453125,
+          "new_purity": 0.991943359375,
+          "old_purity": 0.979339599609375,
+          "joint_purity": 0.9827325994318182,
+          "joint_recognition": 0.9827325994318182,
+          "active_codes": 32,
+          "new_recon": 0.00728768965927884,
+          "old_recon": 0.0116236632457003,
+          "old_fixed_accuracy": 0.117889404296875,
+          "old_assignment_agreement": 0.115692138671875,
+          "preserved_old_slot_labels": 2,
+          "codes_per_glyph": {
+            "0": [
+              9,
+              25,
+              29
+            ],
+            "1": [
+              27
+            ],
+            "2": [
+              3,
+              18,
+              28
+            ],
+            "3": [
+              13
+            ],
+            "4": [
+              18,
+              28
+            ],
+            "5": [
+              16,
+              24,
+              30
+            ],
+            "6": [
+              16,
+              26
+            ],
+            "7": [
+              12
+            ],
+            "8": [
+              4,
+              14
+            ],
+            "9": [
+              3,
+              18
+            ],
+            "a": [
+              16,
+              24,
+              30
+            ],
+            "b": [
+              9,
+              23
+            ],
+            "c": [
+              0,
+              25,
+              29
+            ],
+            "d": [
+              0,
+              29
+            ],
+            "e": [
+              4,
+              5,
+              6
+            ],
+            "f": [
+              1
+            ],
+            "A": [
+              5,
+              10
+            ],
+            "B": [
+              17,
+              20,
+              21
+            ],
+            "C": [
+              8,
+              15
+            ],
+            "D": [
+              2,
+              7,
+              19
+            ],
+            "E": [
+              19,
+              31
+            ],
+            "F": [
+              11,
+              22
+            ]
+          },
+          "per_style_new_accuracy": {
+            "salmon": 1.0,
+            "gray": 1.0,
+            "peru": 1.0,
+            "pink": 0.935546875,
+            "cyan": 1.0,
+            "gold": 1.0,
+            "lime": 1.0,
+            "magenta": 1.0
+          },
+          "per_style_old_accuracy": {
+            "lime": 0.99267578125,
+            "cyan": 0.99560546875,
+            "salmon": 0.99462890625,
+            "pink": 0.878662109375,
+            "gold": 0.99853515625,
+            "peru": 0.991455078125,
+            "magenta": 0.996826171875,
+            "gray": 0.98583984375
+          },
+          "per_label_errors": {
+            "0": 4,
+            "1": 0,
+            "2": 6,
+            "3": 0,
+            "4": 4,
+            "5": 150,
+            "6": 119,
+            "7": 0,
+            "8": 2,
+            "9": 51,
+            "a": 1,
+            "b": 16,
+            "c": 63,
+            "d": 261,
+            "e": 2,
+            "f": 0,
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 99,
+            "E": 0,
+            "F": 0
+          },
+          "per_style_errors": {
+            "old": {
+              "lime": 30,
+              "cyan": 18,
+              "salmon": 22,
+              "pink": 497,
+              "gold": 6,
+              "peru": 35,
+              "magenta": 13,
+              "gray": 58
+            },
+            "new": {
+              "salmon": 0,
+              "gray": 0,
+              "peru": 0,
+              "pink": 99,
+              "cyan": 0,
+              "gold": 0,
+              "lime": 0,
+              "magenta": 0
+            }
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0,
+          "new_only_calibration_recognition": 0.991943359375,
+          "new_errors_mapped_to_old": 0,
+          "new_errors_unmapped": 0,
+          "new_errors_mapped_to_other_new": 99,
+          "old_errors_mapped_to_new": 2,
+          "old_errors_between_old": 677,
+          "new_error_targets": {},
+          "cross_domain_shared_codes": [
+            5
+          ],
+          "cross_domain_shared_code_counts": {
+            "5": {
+              "e": 2,
+              "A": 1044
+            }
+          }
+        },
+        "final": {
+          "v3_weight": 1,
+          "state": "final",
+          "step": 10000,
+          "new_recognition": 0.991943359375,
+          "old_recognition": 0.979278564453125,
+          "new_purity": 0.991943359375,
+          "old_purity": 0.979339599609375,
+          "joint_purity": 0.9827325994318182,
+          "joint_recognition": 0.9827325994318182,
+          "active_codes": 32,
+          "new_recon": 0.00728768965927884,
+          "old_recon": 0.0116236632457003,
+          "old_fixed_accuracy": 0.117889404296875,
+          "old_assignment_agreement": 0.115692138671875,
+          "preserved_old_slot_labels": 2,
+          "codes_per_glyph": {
+            "0": [
+              9,
+              25,
+              29
+            ],
+            "1": [
+              27
+            ],
+            "2": [
+              3,
+              18,
+              28
+            ],
+            "3": [
+              13
+            ],
+            "4": [
+              18,
+              28
+            ],
+            "5": [
+              16,
+              24,
+              30
+            ],
+            "6": [
+              16,
+              26
+            ],
+            "7": [
+              12
+            ],
+            "8": [
+              4,
+              14
+            ],
+            "9": [
+              3,
+              18
+            ],
+            "a": [
+              16,
+              24,
+              30
+            ],
+            "b": [
+              9,
+              23
+            ],
+            "c": [
+              0,
+              25,
+              29
+            ],
+            "d": [
+              0,
+              29
+            ],
+            "e": [
+              4,
+              5,
+              6
+            ],
+            "f": [
+              1
+            ],
+            "A": [
+              5,
+              10
+            ],
+            "B": [
+              17,
+              20,
+              21
+            ],
+            "C": [
+              8,
+              15
+            ],
+            "D": [
+              2,
+              7,
+              19
+            ],
+            "E": [
+              19,
+              31
+            ],
+            "F": [
+              11,
+              22
+            ]
+          },
+          "per_style_new_accuracy": {
+            "salmon": 1.0,
+            "gray": 1.0,
+            "peru": 1.0,
+            "pink": 0.935546875,
+            "cyan": 1.0,
+            "gold": 1.0,
+            "lime": 1.0,
+            "magenta": 1.0
+          },
+          "per_style_old_accuracy": {
+            "lime": 0.99267578125,
+            "cyan": 0.99560546875,
+            "salmon": 0.99462890625,
+            "pink": 0.878662109375,
+            "gold": 0.99853515625,
+            "peru": 0.991455078125,
+            "magenta": 0.996826171875,
+            "gray": 0.98583984375
+          },
+          "per_label_errors": {
+            "0": 4,
+            "1": 0,
+            "2": 6,
+            "3": 0,
+            "4": 4,
+            "5": 150,
+            "6": 119,
+            "7": 0,
+            "8": 2,
+            "9": 51,
+            "a": 1,
+            "b": 16,
+            "c": 63,
+            "d": 261,
+            "e": 2,
+            "f": 0,
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 99,
+            "E": 0,
+            "F": 0
+          },
+          "per_style_errors": {
+            "old": {
+              "lime": 30,
+              "cyan": 18,
+              "salmon": 22,
+              "pink": 497,
+              "gold": 6,
+              "peru": 35,
+              "magenta": 13,
+              "gray": 58
+            },
+            "new": {
+              "salmon": 0,
+              "gray": 0,
+              "peru": 0,
+              "pink": 99,
+              "cyan": 0,
+              "gold": 0,
+              "lime": 0,
+              "magenta": 0
+            }
+          },
+          "mlccr_all": 1.0,
+          "eval_model_state_drift": 0,
+          "new_only_calibration_recognition": 0.991943359375,
+          "new_errors_mapped_to_old": 0,
+          "new_errors_unmapped": 0,
+          "new_errors_mapped_to_other_new": 99,
+          "old_errors_mapped_to_new": 2,
+          "old_errors_between_old": 677,
+          "new_error_targets": {},
+          "cross_domain_shared_codes": [
+            5
+          ],
+          "cross_domain_shared_code_counts": {
+            "5": {
+              "e": 2,
+              "A": 1044
+            }
+          }
+        }
+      },
+      "ema_replacements": 18484,
+      "old_slot_replacements": 3380,
+      "last_nonzero_logged_v3_loss": {
+        "new": 1,
+        "old": 1
+      }
+    }
+  }
+}

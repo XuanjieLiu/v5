@@ -252,6 +252,8 @@ def prepare_canonical_code_mapping(
         )
         diagnostics.pop("_assignment_indices", None)
         assignment = diagnostics["hungarian_assignment"]
+        if assignment is None:
+            raise ValueError("Canonical bijective oracle training requires K == label count; overcomplete diagnostics use majority/purity")
         payload = {
             "schema_version": 1,
             "method": "hungarian_max_count_bijection",
@@ -2602,7 +2604,7 @@ def train(config: dict) -> Path:
             if v3_diag_payload is not None:
                 diag_summary = v3_diag_payload["summary"]
                 diag_text = (
-                    f" v3_oracle_o2o={diag_summary['oracle_one_to_one_accuracy']:.4f}"
+                    f" v3_code_purity={diag_summary['codebook_purity']:.4f}"
                     f" active={diag_summary['active_codes']}"
                     f" perplexity={diag_summary['usage_perplexity']:.2f}"
                     f" style_leak={diag_summary['content_style_leakage_over_chance']:.4f}"

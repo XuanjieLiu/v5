@@ -1,0 +1,2102 @@
+{
+  "job_id": "259160",
+  "runs": {
+    "V0": {
+      "run": "20261101-1224__hex_rank2_newcontent_k22_mixed_replay1_v3loss0_s0_cont40k",
+      "states": {
+        "initial": {
+          "v3_weight": 0,
+          "state": "initial",
+          "step": 0,
+          "old_accuracy": 1.0,
+          "old_hungarian_accuracy": 1.0,
+          "old_oracle_one_to_one": 1.0,
+          "old_code_purity": 1.0,
+          "old_label_purity": 1.0,
+          "old_recon": 0.049659423530101776,
+          "new_accuracy": 0.5892740885416666,
+          "new_hungarian_accuracy": 0.4933268229166667,
+          "new_oracle_one_to_one": 0.5565592447916666,
+          "new_code_purity": 0.8741048177083334,
+          "new_label_purity": 0.5565592447916666,
+          "new_recon": 0.5494853630661964,
+          "joint_oracle": 0.86181640625,
+          "active_codes": 22,
+          "mlccr": 0.9090909090909091,
+          "old_fixed_accuracy": 1.0,
+          "old_assignment_agreement": 1.0,
+          "preserved_old_slot_labels": 16,
+          "mapping_changes": {
+            "old_assignment_agreement": 1.0,
+            "unchanged_old_glyph_majority_code_count": 16,
+            "unchanged_original_slot_majority_label_count": 16,
+            "original_slot_labels_before": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "original_slot_labels_now": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "old_glyphs": [
+              {
+                "glyph": "0",
+                "initial_code": 9,
+                "current_test_majority_code": 9,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "1",
+                "initial_code": 4,
+                "current_test_majority_code": 4,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "2",
+                "initial_code": 15,
+                "current_test_majority_code": 15,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "3",
+                "initial_code": 7,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "4",
+                "initial_code": 10,
+                "current_test_majority_code": 10,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "5",
+                "initial_code": 13,
+                "current_test_majority_code": 13,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "6",
+                "initial_code": 11,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "7",
+                "initial_code": 2,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "8",
+                "initial_code": 3,
+                "current_test_majority_code": 3,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "9",
+                "initial_code": 6,
+                "current_test_majority_code": 6,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "a",
+                "initial_code": 14,
+                "current_test_majority_code": 14,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "b",
+                "initial_code": 12,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "c",
+                "initial_code": 0,
+                "current_test_majority_code": 0,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "d",
+                "initial_code": 8,
+                "current_test_majority_code": 8,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "e",
+                "initial_code": 5,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "f",
+                "initial_code": 1,
+                "current_test_majority_code": 1,
+                "initial_assignment_agreement": 1.0
+              }
+            ],
+            "test_majority_code_collisions": [
+              {
+                "code": 0,
+                "glyphs": [
+                  "c",
+                  "D"
+                ]
+              }
+            ]
+          },
+          "val_old_assignment_agreement": 1.0,
+          "conditional_style_information_bits": {
+            "new": 0.11423369353460279,
+            "old": 0.0
+          }
+        },
+        "parent10k": {
+          "v3_weight": 0,
+          "state": "parent10k",
+          "step": 10000,
+          "old_accuracy": 0.684661865234375,
+          "old_hungarian_accuracy": 0.614227294921875,
+          "old_oracle_one_to_one": 0.622344970703125,
+          "old_code_purity": 0.766387939453125,
+          "old_label_purity": 0.75067138671875,
+          "old_recon": 0.18809733912348747,
+          "new_accuracy": 0.4598795572916667,
+          "new_hungarian_accuracy": 0.47265625,
+          "new_oracle_one_to_one": 0.4786783854166667,
+          "new_code_purity": 1.0,
+          "new_label_purity": 0.4786783854166667,
+          "new_recon": 0.29004228860139847,
+          "joint_oracle": 0.5756170099431818,
+          "active_codes": 22,
+          "mlccr": 0.6363636363636364,
+          "old_fixed_accuracy": 0.295013427734375,
+          "old_assignment_agreement": 0.295013427734375,
+          "preserved_old_slot_labels": 5,
+          "mapping_changes": {
+            "old_assignment_agreement": 0.295013427734375,
+            "unchanged_old_glyph_majority_code_count": 4,
+            "unchanged_original_slot_majority_label_count": 5,
+            "original_slot_labels_before": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "original_slot_labels_now": [
+              "0",
+              "d",
+              "7",
+              "3",
+              "E",
+              "f",
+              "9",
+              "e",
+              "d",
+              "b",
+              "4",
+              "6",
+              "1",
+              "D",
+              "e",
+              "F"
+            ],
+            "old_glyphs": [
+              {
+                "glyph": "0",
+                "initial_code": 9,
+                "current_test_majority_code": 0,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "1",
+                "initial_code": 4,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "2",
+                "initial_code": 15,
+                "current_test_majority_code": 18,
+                "initial_assignment_agreement": 0.31884765625
+              },
+              {
+                "glyph": "3",
+                "initial_code": 7,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "4",
+                "initial_code": 10,
+                "current_test_majority_code": 10,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "5",
+                "initial_code": 13,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "6",
+                "initial_code": 11,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "7",
+                "initial_code": 2,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "8",
+                "initial_code": 3,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "9",
+                "initial_code": 6,
+                "current_test_majority_code": 6,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "a",
+                "initial_code": 14,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "b",
+                "initial_code": 12,
+                "current_test_majority_code": 9,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "c",
+                "initial_code": 0,
+                "current_test_majority_code": 20,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "d",
+                "initial_code": 8,
+                "current_test_majority_code": 1,
+                "initial_assignment_agreement": 0.4013671875
+              },
+              {
+                "glyph": "e",
+                "initial_code": 5,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "f",
+                "initial_code": 1,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.0
+              }
+            ],
+            "test_majority_code_collisions": [
+              {
+                "code": 5,
+                "glyphs": [
+                  "5",
+                  "f"
+                ]
+              },
+              {
+                "code": 7,
+                "glyphs": [
+                  "8",
+                  "e"
+                ]
+              },
+              {
+                "code": 9,
+                "glyphs": [
+                  "b",
+                  "D"
+                ]
+              },
+              {
+                "code": 12,
+                "glyphs": [
+                  "1",
+                  "3",
+                  "a"
+                ]
+              }
+            ]
+          },
+          "val_old_assignment_agreement": 0.2998046875,
+          "conditional_style_information_bits": {
+            "new": 0.06794796696735529,
+            "old": 0.035658186981126674
+          }
+        },
+        "best": {
+          "v3_weight": 0,
+          "state": "best",
+          "step": 37750,
+          "old_accuracy": 0.686920166015625,
+          "old_hungarian_accuracy": 0.686920166015625,
+          "old_oracle_one_to_one": 0.690216064453125,
+          "old_code_purity": 0.726470947265625,
+          "old_label_purity": 0.7841796875,
+          "old_recon": 0.0032544665737077594,
+          "new_accuracy": 0.7969563802083334,
+          "new_hungarian_accuracy": 0.587890625,
+          "new_oracle_one_to_one": 0.59521484375,
+          "new_code_purity": 0.9583333333333334,
+          "new_label_purity": 0.59521484375,
+          "new_recon": 0.0038022517401259392,
+          "joint_oracle": 0.664306640625,
+          "active_codes": 22,
+          "mlccr": 0.8636363636363636,
+          "old_fixed_accuracy": 0.311279296875,
+          "old_assignment_agreement": 0.311279296875,
+          "preserved_old_slot_labels": 6,
+          "mapping_changes": {
+            "old_assignment_agreement": 0.311279296875,
+            "unchanged_old_glyph_majority_code_count": 5,
+            "unchanged_original_slot_majority_label_count": 6,
+            "original_slot_labels_before": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "original_slot_labels_now": [
+              "c",
+              "A",
+              "7",
+              "B",
+              "E",
+              "f",
+              "9",
+              "e",
+              "0",
+              "B",
+              "4",
+              "6",
+              "1",
+              "b",
+              "E",
+              "2"
+            ],
+            "old_glyphs": [
+              {
+                "glyph": "0",
+                "initial_code": 9,
+                "current_test_majority_code": 8,
+                "initial_assignment_agreement": 0.01025390625
+              },
+              {
+                "glyph": "1",
+                "initial_code": 4,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "2",
+                "initial_code": 15,
+                "current_test_majority_code": 18,
+                "initial_assignment_agreement": 0.4736328125
+              },
+              {
+                "glyph": "3",
+                "initial_code": 7,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "4",
+                "initial_code": 10,
+                "current_test_majority_code": 10,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "5",
+                "initial_code": 13,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "6",
+                "initial_code": 11,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "7",
+                "initial_code": 2,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "8",
+                "initial_code": 3,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "9",
+                "initial_code": 6,
+                "current_test_majority_code": 6,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "a",
+                "initial_code": 14,
+                "current_test_majority_code": 17,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "b",
+                "initial_code": 12,
+                "current_test_majority_code": 13,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "c",
+                "initial_code": 0,
+                "current_test_majority_code": 0,
+                "initial_assignment_agreement": 0.49658203125
+              },
+              {
+                "glyph": "d",
+                "initial_code": 8,
+                "current_test_majority_code": 21,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "e",
+                "initial_code": 5,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "f",
+                "initial_code": 1,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.0
+              }
+            ],
+            "test_majority_code_collisions": [
+              {
+                "code": 5,
+                "glyphs": [
+                  "5",
+                  "f"
+                ]
+              },
+              {
+                "code": 11,
+                "glyphs": [
+                  "6",
+                  "8"
+                ]
+              },
+              {
+                "code": 12,
+                "glyphs": [
+                  "1",
+                  "3"
+                ]
+              }
+            ]
+          },
+          "val_old_assignment_agreement": 0.30908203125,
+          "conditional_style_information_bits": {
+            "new": 0.03451788663469721,
+            "old": 0.03403769421060476
+          }
+        },
+        "final": {
+          "v3_weight": 0,
+          "state": "final",
+          "step": 40000,
+          "old_accuracy": 0.693572998046875,
+          "old_hungarian_accuracy": 0.6868896484375,
+          "old_oracle_one_to_one": 0.690185546875,
+          "old_code_purity": 0.726470947265625,
+          "old_label_purity": 0.784149169921875,
+          "old_recon": 0.01805764064192772,
+          "new_accuracy": 0.7510579427083334,
+          "new_hungarian_accuracy": 0.587890625,
+          "new_oracle_one_to_one": 0.59521484375,
+          "new_code_purity": 0.9583333333333334,
+          "new_label_purity": 0.59521484375,
+          "new_recon": 0.01981353433802724,
+          "joint_oracle": 0.6642844460227273,
+          "active_codes": 22,
+          "mlccr": 0.8636363636363636,
+          "old_fixed_accuracy": 0.34185791015625,
+          "old_assignment_agreement": 0.34185791015625,
+          "preserved_old_slot_labels": 7,
+          "mapping_changes": {
+            "old_assignment_agreement": 0.34185791015625,
+            "unchanged_old_glyph_majority_code_count": 6,
+            "unchanged_original_slot_majority_label_count": 7,
+            "original_slot_labels_before": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "original_slot_labels_now": [
+              "c",
+              "A",
+              "7",
+              "B",
+              "E",
+              "f",
+              "9",
+              "e",
+              "c",
+              "0",
+              "4",
+              "6",
+              "1",
+              "b",
+              "E",
+              "2"
+            ],
+            "old_glyphs": [
+              {
+                "glyph": "0",
+                "initial_code": 9,
+                "current_test_majority_code": 9,
+                "initial_assignment_agreement": 0.49951171875
+              },
+              {
+                "glyph": "1",
+                "initial_code": 4,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "2",
+                "initial_code": 15,
+                "current_test_majority_code": 18,
+                "initial_assignment_agreement": 0.4736328125
+              },
+              {
+                "glyph": "3",
+                "initial_code": 7,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "4",
+                "initial_code": 10,
+                "current_test_majority_code": 10,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "5",
+                "initial_code": 13,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "6",
+                "initial_code": 11,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "7",
+                "initial_code": 2,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "8",
+                "initial_code": 3,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "9",
+                "initial_code": 6,
+                "current_test_majority_code": 6,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "a",
+                "initial_code": 14,
+                "current_test_majority_code": 17,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "b",
+                "initial_code": 12,
+                "current_test_majority_code": 13,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "c",
+                "initial_code": 0,
+                "current_test_majority_code": 0,
+                "initial_assignment_agreement": 0.49658203125
+              },
+              {
+                "glyph": "d",
+                "initial_code": 8,
+                "current_test_majority_code": 21,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "e",
+                "initial_code": 5,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "f",
+                "initial_code": 1,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.0
+              }
+            ],
+            "test_majority_code_collisions": [
+              {
+                "code": 5,
+                "glyphs": [
+                  "5",
+                  "f"
+                ]
+              },
+              {
+                "code": 11,
+                "glyphs": [
+                  "6",
+                  "8"
+                ]
+              },
+              {
+                "code": 12,
+                "glyphs": [
+                  "1",
+                  "3"
+                ]
+              }
+            ]
+          },
+          "val_old_assignment_agreement": 0.3388671875,
+          "conditional_style_information_bits": {
+            "new": 0.04359850929756493,
+            "old": 0.02731923800653933
+          }
+        }
+      },
+      "style_probes": {
+        "initial": {
+          "new": {
+            "own": 0.5494853699648822,
+            "page_mean": 0.5445969767040677,
+            "within_page_roll": 0.5489166180292765
+          },
+          "old": {
+            "own": 0.04965942270225949,
+            "page_mean": 0.04267234748436345,
+            "within_page_roll": 0.04854589535130395
+          }
+        },
+        "parent10k": {
+          "new": {
+            "own": 0.2900422899811356,
+            "page_mean": 0.3059067902741609,
+            "within_page_roll": 0.3145652479595608
+          },
+          "old": {
+            "own": 0.18809733457035488,
+            "page_mean": 0.2254002888997396,
+            "within_page_roll": 0.2288687758975559
+          }
+        },
+        "best": {
+          "new": {
+            "own": 0.0038022516571261265,
+            "page_mean": 0.044819383433571565,
+            "within_page_roll": 0.10841551423072815
+          },
+          "old": {
+            "own": 0.0032544665349026522,
+            "page_mean": 0.09587122003237407,
+            "within_page_roll": 0.15235358973344168
+          }
+        },
+        "final": {
+          "new": {
+            "own": 0.01981353442426081,
+            "page_mean": 0.0572302794014966,
+            "within_page_roll": 0.11892366188543814
+          },
+          "old": {
+            "own": 0.018057640434967145,
+            "page_mean": 0.10452386405732897,
+            "within_page_roll": 0.16000007092952728
+          }
+        }
+      },
+      "metric_rows": 122,
+      "complete_periodic_visuals": true,
+      "nonzero_logged_v3_loss": {
+        "new": [
+          10001,
+          10250,
+          10500,
+          10750,
+          11000,
+          11250,
+          11500,
+          11750,
+          12000,
+          12250,
+          12500,
+          12750,
+          13000,
+          13250,
+          13500,
+          13750,
+          14000,
+          14250,
+          14500,
+          14750,
+          15000,
+          15250,
+          15500,
+          15750,
+          16000,
+          16250,
+          16500,
+          16750,
+          17000,
+          17250,
+          17500,
+          17750,
+          18000,
+          18250,
+          18500,
+          18750,
+          19000,
+          19250,
+          19500,
+          19750,
+          20000,
+          20250,
+          20500,
+          20750,
+          21000,
+          21250,
+          21500,
+          21750,
+          22000,
+          22250,
+          22500,
+          22750,
+          23000,
+          23250,
+          23500,
+          23750,
+          24000,
+          24250,
+          24500,
+          24750,
+          25000,
+          25250,
+          25500,
+          25750,
+          26000,
+          26250,
+          26500,
+          26750,
+          27000,
+          27250,
+          27500,
+          27750,
+          28000,
+          28250,
+          28500,
+          28750,
+          29000,
+          29250,
+          29500,
+          29750,
+          30000,
+          30250,
+          30500,
+          30750,
+          31000,
+          31250,
+          31500,
+          31750,
+          32000,
+          32250,
+          32500,
+          32750,
+          33000,
+          33250,
+          33500,
+          33750,
+          34000,
+          34250,
+          34500,
+          34750,
+          35000,
+          35250,
+          35500,
+          35750,
+          36000,
+          36250,
+          36500,
+          36750,
+          37000,
+          37250,
+          37500,
+          37750,
+          38000,
+          38250,
+          38500,
+          38750,
+          39000,
+          39250,
+          39500,
+          39750,
+          40000
+        ],
+        "old": [
+          10001,
+          10250,
+          10500,
+          10750,
+          11000,
+          11250,
+          11500,
+          11750,
+          12000,
+          12250,
+          12500,
+          12750,
+          13000,
+          13250,
+          13500,
+          13750,
+          14000,
+          14250,
+          14500,
+          14750,
+          15000,
+          15250,
+          15500,
+          15750,
+          16000,
+          16250,
+          16500,
+          16750,
+          17000,
+          17250,
+          17500,
+          17750,
+          18000,
+          18250,
+          18500,
+          18750,
+          19000,
+          19250,
+          19500,
+          19750,
+          20000,
+          20250,
+          20500,
+          20750,
+          21000,
+          21250,
+          21500,
+          21750,
+          22000,
+          22250,
+          22500,
+          22750,
+          23000,
+          23250,
+          23500,
+          23750,
+          24000,
+          24250,
+          24500,
+          24750,
+          25000,
+          25250,
+          25500,
+          25750,
+          26000,
+          26250,
+          26500,
+          26750,
+          27000,
+          27250,
+          27500,
+          27750,
+          28000,
+          28250,
+          28500,
+          28750,
+          29000,
+          29250,
+          29500,
+          29750,
+          30000,
+          30250,
+          30500,
+          30750,
+          31000,
+          31250,
+          31500,
+          31750,
+          32000,
+          32250,
+          32500,
+          32750,
+          33000,
+          33250,
+          33500,
+          33750,
+          34000,
+          34250,
+          34500,
+          34750,
+          35000,
+          35250,
+          35500,
+          35750,
+          36000,
+          36250,
+          36500,
+          36750,
+          37000,
+          37250,
+          37500,
+          37750,
+          38000,
+          38250,
+          38500,
+          38750,
+          39000,
+          39250,
+          39500,
+          39750,
+          40000
+        ]
+      },
+      "late_validation_windows": [
+        {
+          "start": 10000,
+          "end": 15000,
+          "val_objective": {
+            "min": 0.0056540617370046675,
+            "max": 0.183456776663661,
+            "mean": 0.015422194214936878
+          },
+          "joint_oracle_one_to_one": {
+            "min": 0.5795454545454546,
+            "max": 0.6857244318181818,
+            "mean": 0.655167748917749
+          },
+          "old_accuracy": {
+            "min": 0.6533203125,
+            "max": 0.71240234375,
+            "mean": 0.6868489583333334
+          },
+          "optim_loss": {
+            "min": 0.011259561404585838,
+            "max": 0.46436750888824463,
+            "mean": 0.03718665140193133
+          }
+        },
+        {
+          "start": 20000,
+          "end": 25000,
+          "val_objective": {
+            "min": 0.004646087298169732,
+            "max": 0.006101404025685042,
+            "mean": 0.005037267800071276
+          },
+          "joint_oracle_one_to_one": {
+            "min": 0.6605113636363636,
+            "max": 0.6704545454545454,
+            "mean": 0.666317471590909
+          },
+          "old_accuracy": {
+            "min": 0.67724609375,
+            "max": 0.70458984375,
+            "mean": 0.6923583984375
+          },
+          "optim_loss": {
+            "min": 0.008625789545476437,
+            "max": 0.012047363445162773,
+            "mean": 0.009728220105171204
+          }
+        },
+        {
+          "start": 30000,
+          "end": 35000,
+          "val_objective": {
+            "min": 0.003963471477618441,
+            "max": 0.006057896593119949,
+            "mean": 0.004355800081975758
+          },
+          "joint_oracle_one_to_one": {
+            "min": 0.6633522727272727,
+            "max": 0.6693892045454546,
+            "mean": 0.6672052556818181
+          },
+          "old_accuracy": {
+            "min": 0.6796875,
+            "max": 0.7119140625,
+            "mean": 0.698046875
+          },
+          "optim_loss": {
+            "min": 0.007002747617661953,
+            "max": 0.008539868518710136,
+            "mean": 0.007810537167824805
+          }
+        },
+        {
+          "start": 35000,
+          "end": 40000,
+          "val_objective": {
+            "min": 0.0038022517401259392,
+            "max": 0.01981353433802724,
+            "mean": 0.005123238779196982
+          },
+          "joint_oracle_one_to_one": {
+            "min": 0.6640625,
+            "max": 0.6711647727272727,
+            "mean": 0.6675781249999999
+          },
+          "old_accuracy": {
+            "min": 0.6787109375,
+            "max": 0.7138671875,
+            "mean": 0.6943359375
+          },
+          "optim_loss": {
+            "min": 0.006753971800208092,
+            "max": 0.008388206362724304,
+            "mean": 0.007271277927793562
+          }
+        }
+      ]
+    },
+    "V1": {
+      "run": "20261101-1224__hex_rank2_newcontent_k22_mixed_replay1_v3loss1_s0_cont40k",
+      "states": {
+        "initial": {
+          "v3_weight": 1,
+          "state": "initial",
+          "step": 0,
+          "old_accuracy": 1.0,
+          "old_hungarian_accuracy": 1.0,
+          "old_oracle_one_to_one": 1.0,
+          "old_code_purity": 1.0,
+          "old_label_purity": 1.0,
+          "old_recon": 0.049659423530101776,
+          "new_accuracy": 0.5892740885416666,
+          "new_hungarian_accuracy": 0.4933268229166667,
+          "new_oracle_one_to_one": 0.5565592447916666,
+          "new_code_purity": 0.8741048177083334,
+          "new_label_purity": 0.5565592447916666,
+          "new_recon": 0.5494853630661964,
+          "joint_oracle": 0.86181640625,
+          "active_codes": 22,
+          "mlccr": 0.9090909090909091,
+          "old_fixed_accuracy": 1.0,
+          "old_assignment_agreement": 1.0,
+          "preserved_old_slot_labels": 16,
+          "mapping_changes": {
+            "old_assignment_agreement": 1.0,
+            "unchanged_old_glyph_majority_code_count": 16,
+            "unchanged_original_slot_majority_label_count": 16,
+            "original_slot_labels_before": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "original_slot_labels_now": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "old_glyphs": [
+              {
+                "glyph": "0",
+                "initial_code": 9,
+                "current_test_majority_code": 9,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "1",
+                "initial_code": 4,
+                "current_test_majority_code": 4,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "2",
+                "initial_code": 15,
+                "current_test_majority_code": 15,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "3",
+                "initial_code": 7,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "4",
+                "initial_code": 10,
+                "current_test_majority_code": 10,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "5",
+                "initial_code": 13,
+                "current_test_majority_code": 13,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "6",
+                "initial_code": 11,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "7",
+                "initial_code": 2,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "8",
+                "initial_code": 3,
+                "current_test_majority_code": 3,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "9",
+                "initial_code": 6,
+                "current_test_majority_code": 6,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "a",
+                "initial_code": 14,
+                "current_test_majority_code": 14,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "b",
+                "initial_code": 12,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "c",
+                "initial_code": 0,
+                "current_test_majority_code": 0,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "d",
+                "initial_code": 8,
+                "current_test_majority_code": 8,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "e",
+                "initial_code": 5,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "f",
+                "initial_code": 1,
+                "current_test_majority_code": 1,
+                "initial_assignment_agreement": 1.0
+              }
+            ],
+            "test_majority_code_collisions": [
+              {
+                "code": 0,
+                "glyphs": [
+                  "c",
+                  "D"
+                ]
+              }
+            ]
+          },
+          "val_old_assignment_agreement": 1.0,
+          "conditional_style_information_bits": {
+            "new": 0.11423369353460279,
+            "old": 0.0
+          }
+        },
+        "parent10k": {
+          "v3_weight": 1,
+          "state": "parent10k",
+          "step": 10000,
+          "old_accuracy": 0.88580322265625,
+          "old_hungarian_accuracy": 0.85321044921875,
+          "old_oracle_one_to_one": 0.85626220703125,
+          "old_code_purity": 0.94317626953125,
+          "old_label_purity": 0.85626220703125,
+          "old_recon": 0.12108422350138426,
+          "new_accuracy": 0.4153645833333333,
+          "new_hungarian_accuracy": 0.4189453125,
+          "new_oracle_one_to_one": 0.5104166666666666,
+          "new_code_purity": 1.0,
+          "new_label_purity": 0.5104166666666666,
+          "new_recon": 0.33834218606352806,
+          "joint_oracle": 0.7347745028409091,
+          "active_codes": 22,
+          "mlccr": 0.9090909090909091,
+          "old_fixed_accuracy": 0.3621826171875,
+          "old_assignment_agreement": 0.3621826171875,
+          "preserved_old_slot_labels": 7,
+          "mapping_changes": {
+            "old_assignment_agreement": 0.3621826171875,
+            "unchanged_old_glyph_majority_code_count": 6,
+            "unchanged_original_slot_majority_label_count": 7,
+            "original_slot_labels_before": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "original_slot_labels_now": [
+              "d",
+              "1",
+              "7",
+              "8",
+              "f",
+              "e",
+              "9",
+              "5",
+              "6",
+              "0",
+              "4",
+              "a",
+              "b",
+              "B",
+              "3",
+              "F"
+            ],
+            "old_glyphs": [
+              {
+                "glyph": "0",
+                "initial_code": 9,
+                "current_test_majority_code": 9,
+                "initial_assignment_agreement": 0.9892578125
+              },
+              {
+                "glyph": "1",
+                "initial_code": 4,
+                "current_test_majority_code": 1,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "2",
+                "initial_code": 15,
+                "current_test_majority_code": 21,
+                "initial_assignment_agreement": 0.07421875
+              },
+              {
+                "glyph": "3",
+                "initial_code": 7,
+                "current_test_majority_code": 14,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "4",
+                "initial_code": 10,
+                "current_test_majority_code": 10,
+                "initial_assignment_agreement": 0.9716796875
+              },
+              {
+                "glyph": "5",
+                "initial_code": 13,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "6",
+                "initial_code": 11,
+                "current_test_majority_code": 16,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "7",
+                "initial_code": 2,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "8",
+                "initial_code": 3,
+                "current_test_majority_code": 3,
+                "initial_assignment_agreement": 0.7138671875
+              },
+              {
+                "glyph": "9",
+                "initial_code": 6,
+                "current_test_majority_code": 6,
+                "initial_assignment_agreement": 0.5869140625
+              },
+              {
+                "glyph": "a",
+                "initial_code": 14,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "b",
+                "initial_code": 12,
+                "current_test_majority_code": 13,
+                "initial_assignment_agreement": 0.4970703125
+              },
+              {
+                "glyph": "c",
+                "initial_code": 0,
+                "current_test_majority_code": 20,
+                "initial_assignment_agreement": 0.0283203125
+              },
+              {
+                "glyph": "d",
+                "initial_code": 8,
+                "current_test_majority_code": 0,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "e",
+                "initial_code": 5,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.93359375
+              },
+              {
+                "glyph": "f",
+                "initial_code": 1,
+                "current_test_majority_code": 4,
+                "initial_assignment_agreement": 0.0
+              }
+            ],
+            "test_majority_code_collisions": [
+              {
+                "code": 0,
+                "glyphs": [
+                  "d",
+                  "D"
+                ]
+              },
+              {
+                "code": 13,
+                "glyphs": [
+                  "b",
+                  "B"
+                ]
+              },
+              {
+                "code": 16,
+                "glyphs": [
+                  "6",
+                  "A"
+                ]
+              },
+              {
+                "code": 21,
+                "glyphs": [
+                  "2",
+                  "F"
+                ]
+              }
+            ]
+          },
+          "val_old_assignment_agreement": 0.36572265625,
+          "conditional_style_information_bits": {
+            "new": 0.04373900220974175,
+            "old": 0.04771152031313175
+          }
+        },
+        "best": {
+          "v3_weight": 1,
+          "state": "best",
+          "step": 37750,
+          "old_accuracy": 0.73358154296875,
+          "old_hungarian_accuracy": 0.73358154296875,
+          "old_oracle_one_to_one": 0.73358154296875,
+          "old_code_purity": 0.75,
+          "old_label_purity": 0.98358154296875,
+          "old_recon": 0.0033484869927633554,
+          "new_accuracy": 0.8782552083333334,
+          "new_hungarian_accuracy": 0.5504557291666666,
+          "new_oracle_one_to_one": 0.6272786458333334,
+          "new_code_purity": 1.0,
+          "new_label_purity": 0.6272786458333334,
+          "new_recon": 0.003941777744330466,
+          "joint_oracle": 0.6836381392045454,
+          "active_codes": 22,
+          "mlccr": 0.7727272727272727,
+          "old_fixed_accuracy": 0.25,
+          "old_assignment_agreement": 0.25,
+          "preserved_old_slot_labels": 3,
+          "mapping_changes": {
+            "old_assignment_agreement": 0.25,
+            "unchanged_old_glyph_majority_code_count": 4,
+            "unchanged_original_slot_majority_label_count": 3,
+            "original_slot_labels_before": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "original_slot_labels_now": [
+              "D",
+              "1",
+              "2",
+              "E",
+              "3",
+              "6",
+              "9",
+              "5",
+              "A",
+              "B",
+              "4",
+              "b",
+              "0",
+              "c",
+              "a",
+              "F"
+            ],
+            "old_glyphs": [
+              {
+                "glyph": "0",
+                "initial_code": 9,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "1",
+                "initial_code": 4,
+                "current_test_majority_code": 1,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "2",
+                "initial_code": 15,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "3",
+                "initial_code": 7,
+                "current_test_majority_code": 4,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "4",
+                "initial_code": 10,
+                "current_test_majority_code": 10,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "5",
+                "initial_code": 13,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "6",
+                "initial_code": 11,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "7",
+                "initial_code": 2,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "8",
+                "initial_code": 3,
+                "current_test_majority_code": 16,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "9",
+                "initial_code": 6,
+                "current_test_majority_code": 6,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "a",
+                "initial_code": 14,
+                "current_test_majority_code": 14,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "b",
+                "initial_code": 12,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "c",
+                "initial_code": 0,
+                "current_test_majority_code": 13,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "d",
+                "initial_code": 8,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "e",
+                "initial_code": 5,
+                "current_test_majority_code": 16,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "f",
+                "initial_code": 1,
+                "current_test_majority_code": 4,
+                "initial_assignment_agreement": 0.0
+              }
+            ],
+            "test_majority_code_collisions": [
+              {
+                "code": 2,
+                "glyphs": [
+                  "2",
+                  "7"
+                ]
+              },
+              {
+                "code": 4,
+                "glyphs": [
+                  "3",
+                  "f"
+                ]
+              },
+              {
+                "code": 5,
+                "glyphs": [
+                  "6",
+                  "A"
+                ]
+              },
+              {
+                "code": 12,
+                "glyphs": [
+                  "0",
+                  "d"
+                ]
+              },
+              {
+                "code": 16,
+                "glyphs": [
+                  "8",
+                  "e"
+                ]
+              }
+            ]
+          },
+          "val_old_assignment_agreement": 0.25,
+          "conditional_style_information_bits": {
+            "new": 0.032758999341142354,
+            "old": 0.002008235358457914
+          }
+        },
+        "final": {
+          "v3_weight": 1,
+          "state": "final",
+          "step": 40000,
+          "old_accuracy": 0.73358154296875,
+          "old_hungarian_accuracy": 0.73358154296875,
+          "old_oracle_one_to_one": 0.73358154296875,
+          "old_code_purity": 0.75,
+          "old_label_purity": 0.98358154296875,
+          "old_recon": 0.003698860266013071,
+          "new_accuracy": 0.878173828125,
+          "new_hungarian_accuracy": 0.5503743489583334,
+          "new_oracle_one_to_one": 0.6273600260416666,
+          "new_code_purity": 1.0,
+          "new_label_purity": 0.6273600260416666,
+          "new_recon": 0.004068221460329369,
+          "joint_oracle": 0.6836159446022727,
+          "active_codes": 22,
+          "mlccr": 0.7727272727272727,
+          "old_fixed_accuracy": 0.25,
+          "old_assignment_agreement": 0.25,
+          "preserved_old_slot_labels": 3,
+          "mapping_changes": {
+            "old_assignment_agreement": 0.25,
+            "unchanged_old_glyph_majority_code_count": 4,
+            "unchanged_original_slot_majority_label_count": 3,
+            "original_slot_labels_before": [
+              "c",
+              "f",
+              "7",
+              "8",
+              "1",
+              "e",
+              "9",
+              "3",
+              "d",
+              "0",
+              "4",
+              "6",
+              "b",
+              "5",
+              "a",
+              "2"
+            ],
+            "original_slot_labels_now": [
+              "D",
+              "1",
+              "2",
+              "E",
+              "3",
+              "6",
+              "9",
+              "5",
+              "A",
+              "B",
+              "4",
+              "b",
+              "0",
+              "c",
+              "a",
+              "F"
+            ],
+            "old_glyphs": [
+              {
+                "glyph": "0",
+                "initial_code": 9,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "1",
+                "initial_code": 4,
+                "current_test_majority_code": 1,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "2",
+                "initial_code": 15,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "3",
+                "initial_code": 7,
+                "current_test_majority_code": 4,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "4",
+                "initial_code": 10,
+                "current_test_majority_code": 10,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "5",
+                "initial_code": 13,
+                "current_test_majority_code": 7,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "6",
+                "initial_code": 11,
+                "current_test_majority_code": 5,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "7",
+                "initial_code": 2,
+                "current_test_majority_code": 2,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "8",
+                "initial_code": 3,
+                "current_test_majority_code": 16,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "9",
+                "initial_code": 6,
+                "current_test_majority_code": 6,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "a",
+                "initial_code": 14,
+                "current_test_majority_code": 14,
+                "initial_assignment_agreement": 1.0
+              },
+              {
+                "glyph": "b",
+                "initial_code": 12,
+                "current_test_majority_code": 11,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "c",
+                "initial_code": 0,
+                "current_test_majority_code": 13,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "d",
+                "initial_code": 8,
+                "current_test_majority_code": 12,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "e",
+                "initial_code": 5,
+                "current_test_majority_code": 16,
+                "initial_assignment_agreement": 0.0
+              },
+              {
+                "glyph": "f",
+                "initial_code": 1,
+                "current_test_majority_code": 4,
+                "initial_assignment_agreement": 0.0
+              }
+            ],
+            "test_majority_code_collisions": [
+              {
+                "code": 2,
+                "glyphs": [
+                  "2",
+                  "7"
+                ]
+              },
+              {
+                "code": 4,
+                "glyphs": [
+                  "3",
+                  "f"
+                ]
+              },
+              {
+                "code": 5,
+                "glyphs": [
+                  "6",
+                  "A"
+                ]
+              },
+              {
+                "code": 12,
+                "glyphs": [
+                  "0",
+                  "d"
+                ]
+              },
+              {
+                "code": 16,
+                "glyphs": [
+                  "8",
+                  "e"
+                ]
+              }
+            ]
+          },
+          "val_old_assignment_agreement": 0.25,
+          "conditional_style_information_bits": {
+            "new": 0.032758999341142354,
+            "old": 0.002008235358457914
+          }
+        }
+      },
+      "style_probes": {
+        "initial": {
+          "new": {
+            "own": 0.5494853699648822,
+            "page_mean": 0.5445969767040677,
+            "within_page_roll": 0.5489166180292765
+          },
+          "old": {
+            "own": 0.04965942270225949,
+            "page_mean": 0.04267234748436345,
+            "within_page_roll": 0.04854589576522509
+          }
+        },
+        "parent10k": {
+          "new": {
+            "own": 0.3383421853736595,
+            "page_mean": 0.3373022432680483,
+            "within_page_roll": 0.3383501414899473
+          },
+          "old": {
+            "own": 0.12108422070741653,
+            "page_mean": 0.12271389696333143,
+            "within_page_roll": 0.12410291367106968
+          }
+        },
+        "best": {
+          "new": {
+            "own": 0.003941777748642144,
+            "page_mean": 0.049145504280372905,
+            "within_page_roll": 0.0999386520297439
+          },
+          "old": {
+            "own": 0.003348486963659525,
+            "page_mean": 0.09211305611663395,
+            "within_page_roll": 0.12070888612005445
+          }
+        },
+        "final": {
+          "new": {
+            "own": 0.004068221310498538,
+            "page_mean": 0.05100051451612402,
+            "within_page_roll": 0.10211516861562375
+          },
+          "old": {
+            "own": 0.0036988602951169014,
+            "page_mean": 0.08557311279906167,
+            "within_page_roll": 0.11646354695161183
+          }
+        }
+      },
+      "metric_rows": 122,
+      "complete_periodic_visuals": true,
+      "nonzero_logged_v3_loss": {
+        "new": [],
+        "old": []
+      },
+      "late_validation_windows": [
+        {
+          "start": 10000,
+          "end": 15000,
+          "val_objective": {
+            "min": 0.006290925433859229,
+            "max": 0.24245364032685757,
+            "mean": 0.025188182561015265
+          },
+          "joint_oracle_one_to_one": {
+            "min": 0.6629971590909091,
+            "max": 0.8089488636363636,
+            "mean": 0.7372328192640695
+          },
+          "old_accuracy": {
+            "min": 0.7412109375,
+            "max": 0.8125,
+            "mean": 0.7750186011904762
+          },
+          "optim_loss": {
+            "min": 0.01653357967734337,
+            "max": 0.46072807908058167,
+            "mean": 0.06332983901458127
+          }
+        },
+        {
+          "start": 20000,
+          "end": 25000,
+          "val_objective": {
+            "min": 0.004800693830475211,
+            "max": 0.005944131873548031,
+            "mean": 0.005162744881818071
+          },
+          "joint_oracle_one_to_one": {
+            "min": 0.6889204545454546,
+            "max": 0.6892755681818182,
+            "mean": 0.689151278409091
+          },
+          "old_accuracy": {
+            "min": 0.73388671875,
+            "max": 0.73486328125,
+            "mean": 0.7346435546875
+          },
+          "optim_loss": {
+            "min": 0.009518949314951897,
+            "max": 0.012463988736271858,
+            "mean": 0.010827883798629045
+          }
+        },
+        {
+          "start": 30000,
+          "end": 35000,
+          "val_objective": {
+            "min": 0.004181526775937527,
+            "max": 0.02034812909550965,
+            "mean": 0.005385826026031282
+          },
+          "joint_oracle_one_to_one": {
+            "min": 0.6889204545454546,
+            "max": 0.6956676136363636,
+            "mean": 0.6896129261363637
+          },
+          "old_accuracy": {
+            "min": 0.712890625,
+            "max": 0.73486328125,
+            "mean": 0.7337158203125
+          },
+          "optim_loss": {
+            "min": 0.007568844594061375,
+            "max": 0.015611521899700165,
+            "mean": 0.008691838197410106
+          }
+        },
+        {
+          "start": 35000,
+          "end": 40000,
+          "val_objective": {
+            "min": 0.003941777744330466,
+            "max": 0.006730369699653238,
+            "mean": 0.00439452519203769
+          },
+          "joint_oracle_one_to_one": {
+            "min": 0.6889204545454546,
+            "max": 0.6892755681818182,
+            "mean": 0.6892578125
+          },
+          "old_accuracy": {
+            "min": 0.734375,
+            "max": 0.73486328125,
+            "mean": 0.7348388671875
+          },
+          "optim_loss": {
+            "min": 0.007132583763450384,
+            "max": 0.009414776228368282,
+            "mean": 0.007813883782364427
+          }
+        }
+      ]
+    }
+  }
+}

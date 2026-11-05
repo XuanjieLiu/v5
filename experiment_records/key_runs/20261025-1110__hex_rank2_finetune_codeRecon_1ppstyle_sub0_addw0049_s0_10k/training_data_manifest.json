@@ -1,0 +1,210 @@
+{
+  "data_dir": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt",
+  "content_symbols": "0123456789abcdef",
+  "pages_per_style_limit": 1,
+  "subset_seed": 0,
+  "available_page_count": 2048,
+  "selected_page_count": 8,
+  "selected_fragment_count": 128,
+  "triplet_draws_per_traversal": 2048,
+  "style_page_counts": {
+    "cyan": 1,
+    "gold": 1,
+    "gray": 1,
+    "lime": 1,
+    "magenta": 1,
+    "peru": 1,
+    "pink": 1,
+    "salmon": 1
+  },
+  "color_character_counts": {
+    "cyan": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 1,
+      "f": 1
+    },
+    "gold": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 1,
+      "f": 1
+    },
+    "gray": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 1,
+      "f": 1
+    },
+    "lime": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 1,
+      "f": 1
+    },
+    "magenta": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 1,
+      "f": 1
+    },
+    "peru": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 1,
+      "f": 1
+    },
+    "pink": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 1,
+      "f": 1
+    },
+    "salmon": {
+      "0": 1,
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1,
+      "e": 1,
+      "f": 1
+    }
+  },
+  "pages": [
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/036ae8f1792c54db_cyan.png",
+      "style": "cyan",
+      "symbols": "036ae8f1792c54db"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/0f527ab3e8d9c164_salmon.png",
+      "style": "salmon",
+      "symbols": "0f527ab3e8d9c164"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/21a8cb05379f6de4_gold.png",
+      "style": "gold",
+      "symbols": "21a8cb05379f6de4"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/31fca047298eb65d_gray.png",
+      "style": "gray",
+      "symbols": "31fca047298eb65d"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/8f0d6b92e14c375a_pink.png",
+      "style": "pink",
+      "symbols": "8f0d6b92e14c375a"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/a7c6129f3840e5bd_peru.png",
+      "style": "peru",
+      "symbols": "a7c6129f3840e5bd"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/bc897ead5f106423_magenta.png",
+      "style": "magenta",
+      "symbols": "bc897ead5f106423"
+    },
+    {
+      "path": "/home/xuanjie.liu/Projects/data/HexDigitsV2OODColors/adapt/c9a8ef174db65302_lime.png",
+      "style": "lime",
+      "symbols": "c9a8ef174db65302"
+    }
+  ],
+  "full_batches_per_traversal": 12,
+  "source_manifest_sha256": "05ab6b2fc5bad489f6ffba30ce942602427adbfd26e000058b791601c5eb2760"
+}

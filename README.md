@@ -8,7 +8,8 @@ using V3 content representations and ELPIS/S3Plus-style dynamics.
 - [EXPERIMENT_SUMMARY.md](EXPERIMENT_SUMMARY.md): canonical research dashboard,
   trusted findings, active runs, and next decisions.
 - [research/directions](research/directions): detailed hypotheses, evidence, and
-  decision gates for representation, operators, joint training, and AGUSA.
+  decision gates for representation, operators, joint training, AGUSA, and
+  [new-content expansion](research/directions/RQ5_NEW_CONTENT.md).
 - [research/PENDING_EXPERIMENTS.md](research/PENDING_EXPERIMENTS.md): formal
   experiments planned but not yet submitted to SLURM.
 - [operation_manual/README.md](operation_manual/README.md): environment, launch,
@@ -18,11 +19,13 @@ using V3 content representations and ELPIS/S3Plus-style dynamics.
 - [operation_manual/PIPELINES.md](operation_manual/PIPELINES.md): train/adapt
   data flow, loss equations, and gradient destinations for every mode.
 - [evaluation.md](evaluation.md): metric and visualization semantics.
+- [operation_manual/REPORTS.md](operation_manual/REPORTS.md): building,
+  validating, packaging, and backing up the local-only HTML reports.
 
 ## Current Priority
 
-Current work is split between mapping-corrected AGUSA/SRJ replications and the
-AOST oracle-dose recovery test. See `research/ACTIVE_RUNS.md` for submitted jobs
+Current work tests seen-style new-content expansion (A-F, K16 to K22), with a
+replay x V3-loss factorial. See `research/ACTIVE_RUNS.md` for submitted jobs
 and `research/PENDING_EXPERIMENTS.md` for approved work not yet launched.
 
 ## Stable References
@@ -36,3 +39,6 @@ and `research/PENDING_EXPERIMENTS.md` for approved work not yet launched.
 Source projects are `../S3Plus/VQ` and `../variance-versus-invariance`. Run
 artifacts and checkpoints are intentionally excluded from git; lightweight
 evidence is collected under `experiment_records/`.
+Generated `reports/` contents, including ZIP packages, are also ignored.
+Report builders and templates remain in source control; complete report
+snapshots are backed up separately as downloaded ZIP files.

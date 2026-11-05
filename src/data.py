@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import random
 import string
+from collections import Counter
 from glob import glob
 from dataclasses import dataclass
 from pathlib import Path
@@ -328,23 +329,63 @@ class AdditionTripletDataset(Dataset):
 class RandomStyleV3TripletDataset(Dataset):
     """V3-only inputs: uniform arithmetic triples, independently sampled pages.
 
-    Length matches the page dataset; labels select crops, never loss targets.
+    Length counts draws, not unique pages: a smaller training pool keeps the
+    original traversal length. Labels select crops, never loss targets.
     Validation uses the same capped page pool as the page-based health loader.
     """
 
     def __init__(self, letter_dir, *, content_symbols, fragment_len=32,
-                 deterministic=False, sample_seed=0, max_pages=0):
+                 deterministic=False, sample_seed=0, max_pages=0,
+                 pages_per_style=0, subset_seed=0):
         self.page_index = UppercasePageIndex(
             letter_dir, fragment_len=fragment_len, content_symbols=content_symbols)
         self.records = self.page_index.records
         if max_pages > 0:
             self.records = self.records[:int(max_pages)]
+        self.draw_count = len(self.records)
+        if not isinstance(pages_per_style, int) or isinstance(pages_per_style, bool) or pages_per_style < 0:
+            raise ValueError("pages_per_style must be a nonnegative integer")
+        self.pages_per_style = pages_per_style
+        self.subset_seed = int(subset_seed)
+        if pages_per_style:
+            groups = {}
+            for record in self.records:
+                groups.setdefault(record.style, []).append(record)
+            rng = random.Random(self.subset_seed)
+            selected = []
+            for style, records in sorted(groups.items()):
+                if len(records) < pages_per_style:
+                    raise ValueError(f"Style {style} has {len(records)} pages, requested {pages_per_style}")
+                # Shuffle the whole group so smaller budgets are nested subsets.
+                rng.shuffle(records)
+                selected.extend(records[:pages_per_style])
+            self.records = sorted(selected, key=lambda record: record.path)
         self.triplets = enumerate_int_triplets(0, len(self.page_index.content_symbols) - 1)
         self.deterministic = deterministic
         self.sample_seed = int(sample_seed)
 
     def __len__(self):
-        return len(self.records)
+        return self.draw_count
+
+    def sampling_manifest(self):
+        return {
+            "data_dir": str(self.page_index.letter_dir.resolve()),
+            "content_symbols": self.page_index.content_symbols,
+            "pages_per_style_limit": self.pages_per_style,
+            "subset_seed": self.subset_seed,
+            "available_page_count": self.draw_count,
+            "selected_page_count": len(self.records),
+            "selected_fragment_count": len(self.records) * len(self.page_index.content_symbols),
+            "triplet_draws_per_traversal": len(self),
+            "style_page_counts": dict(sorted(Counter(r.style for r in self.records).items())),
+            "color_character_counts": {
+                style: {symbol: sum(symbol in r.letters for r in self.records if r.style == style)
+                        for symbol in self.page_index.content_symbols}
+                for style in sorted({r.style for r in self.records})
+            },
+            "pages": [{"path": str(r.path.resolve()), "style": r.style, "symbols": r.letters}
+                      for r in self.records],
+        }
 
     def __getitem__(self, idx):
         rng = random.Random(self.sample_seed + idx * 1009) if self.deterministic else random

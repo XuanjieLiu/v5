@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "slurm_job": "261098",
+  "detached_file_protocol": true,
+  "viewports": [
+    {
+      "width": 1440,
+      "scroll": 1440
+    },
+    {
+      "width": 1024,
+      "scroll": 1024
+    },
+    {
+      "width": 768,
+      "scroll": 768
+    },
+    {
+      "width": 390,
+      "scroll": 390
+    }
+  ],
+  "page_errors": [],
+  "network_requests": [],
+  "local_links": 95,
+  "gallery_images": 180,
+  "checkpoint_links_tested": 68
+}

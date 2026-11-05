@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1022.4pt" height="1238.4pt" viewBox="0 0 1022.4 1238.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-10-25</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.9.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 1238.4 
+L 1022.4 1238.4 
+L 1022.4 -0 
+L 0 -0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 37.44 129.6 
+L 984.96 129.6 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 37.44 177.336 
+L 984.96 177.336 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 37.44 225.072 
+L 984.96 225.072 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_4">
+    <path d="M 37.44 272.808 
+L 984.96 272.808 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 37.44 320.544 
+L 984.96 320.544 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 37.44 368.28 
+L 984.96 368.28 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 37.44 416.016 
+L 984.96 416.016 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_8">
+    <path d="M 37.44 463.752 
+L 984.96 463.752 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 37.44 559.224 
+L 984.96 559.224 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_10">
+    <path d="M 37.44 606.96 
+L 984.96 606.96 
+" clip-path="url(#p40dfdb4f08)" style="fill: none; stroke: #dde2dc; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="text_1">
+    <text style="fill: #252724; font: 700 24px 'DejaVu Sans'; text-anchor: start" x="37.44" y="46.368" transform="rotate(-0 37.44 46.368)">Loss dictionary</text>
+   </g>
+   <g id="text_2">
+    <text style="fill: #626963; font: 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="80.64" transform="rotate(-0 37.44 80.64)">IDs are shared by the framework and every experiment's loss table.</text>
+   </g>
+   <g id="text_3">
+    <text style="fill: #23665d; font: 700 13px 'DejaVu Sans'; text-anchor: start" x="37.44" y="112.464" transform="rotate(-0 37.44 112.464)">ID</text>
+   </g>
+   <g id="text_4">
+    <text style="fill: #23665d; font: 700 13px 'DejaVu Sans'; text-anchor: start" x="178.56" y="112.464" transform="rotate(-0 178.56 112.464)">Name</text>
+   </g>
+   <g id="text_5">
+    <text style="fill: #23665d; font: 700 13px 'DejaVu Sans'; text-anchor: start" x="501.12" y="112.464" transform="rotate(-0 501.12 112.464)">Formula (unweighted unless aggregate)</text>
+   </g>
+   <g id="text_6">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="160.391125" transform="rotate(-0 37.44 160.391125)">L1</text>
+   </g>
+   <g id="text_7">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="160.391125" transform="rotate(-0 178.56 160.391125)">Reconstruction</text>
+   </g>
+   <g id="text_8">
+    <!-- $\mathrm{MSE}(\hat{X},X)$ -->
+    <g style="fill: #252724" transform="translate(501.12 163.944563)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 15.530273 26.956055 38.329102 57.682617 57.746826 79.242188" y="-0.3125 -0.3125 -0.3125 -0.3125 -0.3125 -5.609375 -0.3125">MSE(,̂)</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="45.351562 66.911133" y="-0.3125">XX</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_9">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="208.127125" transform="rotate(-0 37.44 208.127125)">L2</text>
+   </g>
+   <g id="text_10">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="208.127125" transform="rotate(-0 178.56 208.127125)">Image commitment</text>
+   </g>
+   <g id="text_11">
+    <!-- $\mathrm{MSE}(Z,\mathrm{sg}(E))$ -->
+    <g style="fill: #252724" transform="translate(501.12 209.214)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 15.530273 26.956055 38.329102 57.682617 66.911133 76.289062 87.714844 106.110352 113.132812" y="-0.34375">MSE(,sg())</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="45.351562 94.737305" y="-0.34375">ZE</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_12">
+    <text style="fill: #a04f3b; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="255.863125" transform="rotate(-0 37.44 255.863125)">L3a</text>
+   </g>
+   <g id="text_13">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="255.863125" transform="rotate(-0 178.56 255.863125)">Content</text>
+   </g>
+   <g id="text_14">
+    <!-- $[r-C_f/(C_b+\epsilon)]_+/r$ -->
+    <g style="fill: #252724" transform="translate(501.12 256.966875)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 17.929688 54.014941 60.079395 91.667285 119.985645 127.008105 150.162012" y="-0.328125">[−/(+)]/</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="7.022461 36.518555 67.101855 110.256152 156.226465" y="-0.328125">rCCεr</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="49.086914 79.670215" y="2.625">fb</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="136.657617" y="2.625">+</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_15">
+    <text style="fill: #a04f3b; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="303.599125" transform="rotate(-0 37.44 303.599125)">L3b</text>
+   </g>
+   <g id="text_16">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="303.599125" transform="rotate(-0 178.56 303.599125)">Style</text>
+   </g>
+   <g id="text_17">
+    <!-- $[r-S_b/(S_f+\epsilon)]_+/r$ -->
+    <g style="fill: #252724" transform="translate(501.12 304.702875)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 17.929688 56.43457 62.499023 89.382129 117.700488 124.722949 147.876855" y="-0.328125">[−/(+)]/</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="7.022461 36.518555 69.521484 107.970996 153.941309" y="-0.328125">rSSεr</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="47.944336 80.947266" y="2.625">bf</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="134.372461" y="2.625">+</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_18">
+    <text style="fill: #a04f3b; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="351.335125" transform="rotate(-0 37.44 351.335125)">L3c</text>
+   </g>
+   <g id="text_19">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="351.335125" transform="rotate(-0 178.56 351.335125)">Sample</text>
+   </g>
+   <g id="text_20">
+    <!-- $[r-S_b/(C_b+\epsilon)]_+/r$ -->
+    <g style="fill: #252724" transform="translate(501.12 352.438875)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 17.929688 56.43457 62.499023 94.086914 122.405273 129.427734 152.581641" y="-0.328125">[−/(+)]/</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="7.022461 36.518555 69.521484 112.675781 158.646094" y="-0.328125">rSCεr</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="47.944336 82.089844" y="2.625">bb</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="139.077246" y="2.625">+</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_21">
+    <text style="fill: #a04f3b; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="399.071125" transform="rotate(-0 37.44 399.071125)">L3d</text>
+   </g>
+   <g id="text_22">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="399.071125" transform="rotate(-0 178.56 399.071125)">Fragment</text>
+   </g>
+   <g id="text_23">
+    <!-- $[r-C_f/(S_f+\epsilon)]_+/r$ -->
+    <g style="fill: #252724" transform="translate(501.12 400.174875)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 17.929688 54.014941 60.079395 86.9625 115.280859 122.30332 145.457227" y="-0.328125">[−/(+)]/</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="7.022461 36.518555 67.101855 105.551367 151.52168" y="-0.328125">rCSεr</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="49.086914 78.527637" y="2.625">ff</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="131.952832" y="2.625">+</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_24">
+    <text style="fill: #a04f3b; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="446.807125" transform="rotate(-0 37.44 446.807125)">L3</text>
+   </g>
+   <g id="text_25">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="446.807125" transform="rotate(-0 178.56 446.807125)">V3 loss</text>
+   </g>
+   <g id="text_26">
+    <!-- $L_{3a}+L_{3b}+L_{3c}+L_{3d}$ -->
+    <g style="fill: #252724" transform="translate(501.12 447.910875)">
+     <text>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="0 48.353906 96.984668 144.544922" y="-0.875">LLLL</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="10.02832 58.382227 107.012988 154.573242" y="2.078125">3333</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="18.044824 66.39873 115.029492 162.589746" y="2.078125">abcd</tspan>
+      <tspan style="font: 18px 'DejaVu Sans'" x="29.765039 78.395801 125.956055" y="-0.875">+++</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_27">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="518.411125" transform="rotate(-0 37.44 518.411125)">L4</text>
+   </g>
+   <g id="text_28">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'" transform="translate(178.56 508.976984)">Bidirectional arithmetic</text>
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'" transform="translate(178.56 527.845266)">consistency</text>
+   </g>
+   <g id="text_29">
+    <!-- $\mathrm{MSE}(p,\mathrm{sg}(e_c))$ -->
+    <g style="fill: #252724" transform="translate(501.12 507.213)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 15.530273 26.956055 38.329102 56.777344 66.005859 75.383789 86.80957 112.325977 119.348438" y="-0.34375">MSE(,sg())</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="45.351562 93.832031" y="-0.34375">pe</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="104.90625" y="2.609375">c</tspan>
+     </text>
+    </g>
+    <!-- $+\ \beta\,\mathrm{MSE}(\mathrm{sg}(p),e_c)$ -->
+    <g style="fill: #252724" transform="translate(501.12 531.783)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 35.336426 50.866699 62.29248 73.665527 80.687988 90.065918 101.491699 119.939941 126.962402 154.684863" y="-0.203125">+MSE(sg(),)</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="20.926699 108.51416 136.190918" y="-0.203125">βpe</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="147.265137" y="2.75">c</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_30">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="590.015125" transform="rotate(-0 37.44 590.015125)">V3 entire</text>
+   </g>
+   <g id="text_31">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="590.015125" transform="rotate(-0 178.56 590.015125)">V3 entire loss</text>
+   </g>
+   <g id="text_32">
+    <!-- $L_1+0.1L_2+\lambda L_3$ -->
+    <g style="fill: #252724" transform="translate(501.12 591.118875)">
+     <text>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="0 69.258691 109.891406 120.54375" y="-0.328125">LLλL</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="10.02832 79.287012 130.57207" y="2.625">123</tspan>
+      <tspan style="font: 18px 'DejaVu Sans'" x="22.043848 40.632715 52.084863 57.806543 91.302539" y="-0.328125">+0.1+</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_33">
+    <text style="fill: #252724; font: 700 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="637.751125" transform="rotate(-0 37.44 637.751125)">Total</text>
+   </g>
+   <g id="text_34">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="178.56" y="637.751125" transform="rotate(-0 178.56 637.751125)">Optimizer objective</text>
+   </g>
+   <g id="text_35">
+    <!-- $L_{\mathrm{V3\ entire}}+\alpha L_4$ -->
+    <g style="fill: #252724" transform="translate(501.12 638.854875)">
+     <text>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="0 90.454354 102.319588" y="-0.875">LαL</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="10.02832 18.647754 30.755525 38.507479 46.493221 51.433553 54.934236 60.11451 112.347908" y="2.078125">V3entire4</tspan>
+      <tspan style="font: 18px 'DejaVu Sans'" x="71.865486" y="-0.875">+</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_36">
+    <text style="fill: #252724; font: 700 16px 'DejaVu Sans'; text-anchor: start" x="37.44" y="703.175" transform="rotate(-0 37.44 703.175)">Definitions</text>
+   </g>
+   <g id="text_37">
+    <!-- $e_i=Q_{\mathrm{STE}}(z_i),\quad p=Q_{\mathrm{STE}}(F_{\mathrm{frozen}}(e_a,e_b)),\quad \hat{x}_i=D(e_i,s_i^*)$ -->
+    <g style="fill: #252724" transform="translate(37.44 744.912)">
+     <text>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="0 37.162793 82.501172 129.727441 163.248926 208.587305 266.131934 294.648047 355.020117 391.933301 412.816113 437.111719" y="-0.59375">eQzpQFeexDes</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="11.074219 91.949414 277.206152 305.722266 365.844727 423.890332 446.489648" y="2.359375 2.359375 2.359375 2.359375 2.359375 2.359375 4.328125">iiabiii</tspan>
+      <tspan style="font: 18px 'DejaVu Sans'" x="18.573926 75.478711 95.942285 102.964746 144.660059 201.564844 259.109473 285.419531 314.2125 321.234961 328.257422 365.995703 373.344434 405.793652 427.883203 459.028125" y="-0.59375 -0.59375 -0.59375 -0.59375 -0.59375 -0.59375 -0.59375 -0.59375 -0.59375 -0.59375 -0.59375 -2.609375 -0.59375 -0.59375 -0.59375 -0.59375">=(),=((,)),̂=(,)</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="51.330762 59.328809 67.025391 177.416895 185.414941 193.111523 218.94082 223.37666 228.556934 236.26582 242.87959 250.631543 449.781152" y="2.359375 2.359375 2.359375 2.359375 2.359375 2.359375 2.359375 2.359375 2.359375 2.359375 2.359375 2.359375 -7.4921875">STESTEfrozen*</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_38">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="777.287125" transform="rotate(-0 37.44 777.287125)">Z / E / S: raw content / quantized content / unpooled style; shape [batch, fragments, 512].</text>
+   </g>
+   <g id="text_39">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="807.887125" transform="rotate(-0 37.44 807.887125)">s*: own image style for triplets; page-mean style for the mean-page baseline.</text>
+   </g>
+   <g id="text_40">
+    <text style="fill: #252724; font: 14px 'DejaVu Sans'; text-anchor: start" x="37.44" y="838.487125" transform="rotate(-0 37.44 838.487125)">sg: stop-gradient; [u]+: max(u,0); MSE: mean over all tensor elements.</text>
+   </g>
+   <g id="text_41">
+    <!-- $r=15,\quad \epsilon=10^{-5},\quad \lambda\in\{0,1\},\quad\alpha\in\{0,0.0049\},\quad\beta=1$ -->
+    <g style="fill: #252724" transform="translate(37.44 874.761)">
+     <text>
+      <tspan style="font: oblique 17px 'DejaVu Sans'" x="0 74.765137 169.899561 278.648096 436.334619" y="-0.8187500000000014">rελαβ</tspan>
+      <tspan style="font: 17px 'DejaVu Sans'" x="10.30127 27.857422 38.67334 49.489258 87.266113 104.822266 115.638184 144.623682 183.272119 201.392725 212.208643 223.024561 231.740381 242.556299 253.372217 293.166162 311.286768 322.102686 332.918604 341.634424 352.450342 357.85415 368.670068 379.485986 390.301904 400.242822 411.05874 450.495752 468.051904" y="-0.8187500000000014">=15,=10,∈{0,1},∈{0,0.0049},=1</tspan>
+      <tspan style="font: 11.9px 'DejaVu Sans'" x="126.616797 136.587695" y="-7.326562500000001">−5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="text_42">
+    <!-- $\mathrm{MPD}(U)=\frac{1}{n(n-1)}\sum_{i\ne j}\Vert U_i-U_j\Vert_2$ -->
+    <g style="fill: #252724" transform="translate(37.44 927.792)">
+     <text>
+      <tspan style="font: 18px 'DejaVu Sans'" x="0 15.530273 26.384766 40.245117 60.442383 70.97168 163.565332 193.239844 228.996387" y="-0.6875">MPD()=‖−‖</tspan>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="47.267578 172.565332 211.828711" y="-0.6875">UUU</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="97.546289 110.560547 112.902539 125.914746 133.93125 147.052441 238.168652" y="6.614062499999999 -8.5703125 6.614062499999999 6.614062499999999 6.614062499999999 17.1484375 2.265625">(1−1)≠2</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="89.560547 102.462012 141.096973 160.064648 185.740137 225.003516" y="6.614062499999999 6.614062499999999 17.1484375 17.1484375 2.265625 2.265625">nnijij</tspan>
+      <tspan style="font: 18px 'DejaVu Sans Display'" x="144.096973" y="-0.6875">∑</tspan>
+     </text>
+     <rect x="89.560547" y="-5.070312" width="49.286426" height="1.125"/>
+    </g>
+   </g>
+   <g id="text_43">
+    <!-- $C_f=\frac{1}{2B}\sum_b[\mathrm{MPD}(Z_b)+\mathrm{MPD}(E_b)]$ -->
+    <g style="fill: #252724" transform="translate(37.44 988.938)">
+     <text>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="0 129.120801 226.327832" y="-0.6875">CZE</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="12.568359 47.608594 63.502637 141.451855 237.700879" y="2.265625 6.40625 17.1484375 2.265625 2.265625">fBbbb</tspan>
+      <tspan style="font: 18px 'DejaVu Sans'" x="21.003223 74.830762 81.853223 97.383496 108.237988 122.09834 149.94209 160.471387 179.060254 194.590527 205.44502 219.305371 246.191113 253.213574" y="-0.6875">=[MPD()+MPD()]</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="39.59209 43.59209" y="6.40625 -8.5703125">21</tspan>
+      <tspan style="font: 18px 'DejaVu Sans Display'" x="58.502637" y="-0.6875">∑</tspan>
+     </text>
+     <rect x="39.59209" y="-5.070312" width="16.660547" height="1.125"/>
+    </g>
+   </g>
+   <g id="text_44">
+    <!-- $C_b=\frac{1}{2}[\mathrm{MPD}(\overline{Z})+\mathrm{MPD}(\overline{E})]$ -->
+    <g style="fill: #252724" transform="translate(37.44 1054.044)">
+     <text>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="0 107.71084 196.427637" y="-0.4200000000000017 -0.75 -0.75">CZE</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="12.568359" y="2.5331249999999983">b</tspan>
+      <tspan style="font: 18px 'DejaVu Sans'" x="24.56543 53.420801 60.443262 75.973535 86.828027 100.688379 120.041895 130.571191 149.160059 164.690332 175.544824 189.405176 207.800684 214.823145" y="-0.4200000000000017">=[MPD()+MPD()]</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="43.154297 43.154297" y="-8.302812500000002 6.673749999999998">12</tspan>
+     </text>
+     <rect x="43.154297" y="-4.802813" width="8.016504" height="1.125"/>
+     <rect x="107.71084" y="-16.75" width="12.331055" height="1.125"/>
+     <rect x="196.427637" y="-16.75" width="11.373047" height="1.125"/>
+    </g>
+   </g>
+   <g id="text_45">
+    <!-- $S_f=\frac{1}{B}\sum_b\mathrm{MPD}(S^{(b)}),\quad S_b=\mathrm{MPD}(\overline{S})$ -->
+    <g style="fill: #252724" transform="translate(37.44 1108.89)">
+     <text>
+      <tspan style="font: oblique 18px 'DejaVu Sans'" x="0 112.939258 177.767969 267.047266" y="-0.6875 -0.6875 -0.6875 -1.0174999999999983">SSSS</tspan>
+      <tspan style="font: oblique 12.6px 'DejaVu Sans'" x="11.425781 38.449512 54.343555 130.576855 189.19375" y="2.265625 6.2421875 17.1484375 -7.578125 2.265625">fBbbb</tspan>
+      <tspan style="font: 18px 'DejaVu Sans'" x="19.860645 65.67168 81.201953 92.056445 105.916797 143.982812 151.005273 201.19082 219.779687 235.309961 246.164453 260.024805 278.473047" y="-0.6875">=MPD(),=MPD()</tspan>
+      <tspan style="font: 12.6px 'DejaVu Sans'" x="38.449512 125.661133 138.574902" y="-8.5703125 -7.578125 -7.578125">1()</tspan>
+      <tspan style="font: 18px 'DejaVu Sans Display'" x="49.343555" y="-0.6875">∑</tspan>
+     </text>
+     <rect x="38.449512" y="-5.070312" width="8.644043" height="1.125"/>
+     <rect x="267.047266" y="-17.251875" width="11.425781" height="1.125"/>
+    </g>
+   </g>
+   <g id="text_46">
+    <text style="fill: #252724; font: 13px 'DejaVu Sans'; text-anchor: start" x="37.44" y="1167.467188" transform="rotate(-0 37.44 1167.467188)">Bars average fragments within each sample; f = within-sample, b = between-sample variability.</text>
+   </g>
+   <g id="text_47">
+    <text style="fill: #252724; font: 13px 'DejaVu Sans'; text-anchor: start" x="37.44" y="1200.515188" transform="rotate(-0 37.44 1200.515188)">L3a-d are components of L3. L1 is a loss ID, not absolute distance. No rank/prediction-commit penalty.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p40dfdb4f08">
+   <rect x="7.2" y="7.2" width="1008" height="1224"/>
+  </clipPath>
+ </defs>
+</svg>
