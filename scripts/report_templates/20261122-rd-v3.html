@@ -8,16 +8,16 @@
 <script defer src="assets/visualizations.js"></script><script defer src="assets/report.js"></script>
 </head>
 <body>
-<header class="masthead"><div class="wrap"><div class="brand">V5 / Research reports</div><div class="edition">November 22, 2026 &middot; Report 03</div></div></header>
+<header class="masthead"><div class="wrap"><div class="brand">V5 / Research reports</div><div class="edition">November 22, 2026 &middot; Report 03 · E100 update</div></div></header>
 <main>
 <div class="hero wrap">
  <p class="eyebrow">REPRESENTATION DISTILLATION / HEX / OOD TRANSFER</p>
  <h1>RD-V3 source age<br>and OOD transfer.</h1>
- <p class="deck">Source recognition saturates within the first few epochs. Downstream transfer still depends on the checkpoint and the task. New-color recognition improves through epoch 50, while new-glyph recognition is strongest at epoch 20 among the four ages tested.</p>
+ <p class="deck">Source recognition saturates within the first few epochs. Downstream transfer still depends on the checkpoint and the task. New-color recognition reaches 100% at 50 source epochs and stays near that level at 100. New-glyph recognition peaks at 20 epochs among the five source ages tested.</p>
  <div class="abstract">
-  <div><strong>12</strong><span>Completed RD-V3 fine-tunes<br>Four source ages &times; three OOD tasks</span></div>
-  <div><strong>100.00%</strong><span>Final OOD fixed-map recognition<br>New style / 50-epoch source</span></div>
-  <div><strong>78.44% / 83.65%</strong><span>Final A–F recognition at 20 source epochs<br>New content / new content + style</span></div>
+  <div><strong>15</strong><span>Completed RD-V3 fine-tunes<br>Five source ages &times; three OOD tasks</span></div>
+  <div><strong>$e100_style</strong><span>Final OOD fixed-map recognition<br>New style / 100-epoch source</span></div>
+  <div><strong>$e100_content / $e100_joint</strong><span>Final A–F recognition at 100 source epochs<br>New content / new content + style</span></div>
  </div>
 </div>
 <nav class="contents" aria-label="Report sections"><div class="wrap">
@@ -44,7 +44,7 @@
  <figure class="chart"><img src="assets/source-validation.svg" alt="Validation reconstruction fluctuates over training while source one-to-one recognition is near saturation. The continuation starts past fifty completed epochs."><figcaption>Source validation across the 50-epoch replica and its recorded continuation. Markers denote the four source ages with completed OOD tests.</figcaption></figure>
  $ages
  <p class="table-note">VQ → style chance is 12.5% over the eight source styles. Source recognition, reconstruction and leakage describe different aspects of the representation.</p>
- <div class="note"><strong>100-epoch extension at the evidence cutoff.</strong> Job 314547 has completed $completed_source epochs ($source_updates source updates). Jobs 314548, 314549 and 314550 are waiting for successful source completion. Their preregistered input is the permanent file-epoch 99 snapshot. This edition reports the 1/5/20/50-epoch OOD matrix.</div>
+ <div class="note"><strong>100-epoch extension complete.</strong> Job 314547 completed $completed_source epochs ($source_updates source updates) at 18:50 Dubai time. File epoch 99 reached 100% source one-to-one recognition and 100% code purity, with all 16 codes active. Its validation reconstruction MSE was $source_final_recon. Jobs 314548, 314549 and 314550 all used the permanent epoch-99 snapshot and finished 10,000 steps. The continuation restored model, optimizer and scheduler at the epoch boundary and restarted the random stream from the configured seed.</div>
 </section>
 <section id="protocol">
  <h2>Three matched OOD tasks.</h2>
@@ -60,26 +60,26 @@
   <div><h3>New content: one 22-label map</h3><p>At each checkpoint, label each code by its majority on a separate balanced train pool (128 images per label). Full tests contain 12,288 new and 32,768 old images. Best minimizes A–F validation reconstruction.</p></div>
  </div>
  <p class="table-note">K32 adds 16 unlabeled new-train feature centroids by KMeans, then updates all 32 slots by image EMA. The step-0 scores for K32 are measured after expansion. The initial-map column measures code identity retention. Current-map recognition allows code IDs to change.</p>
- <figure class="chart"><img src="assets/transfer-by-source-age.svg" alt="Recognition before and after fine-tuning at source ages 1, 5, 20 and 50. Only new-style final recognition rises monotonically."><figcaption>Primary test recognition by source age, with the original V3 final score as a reference in each panel. New style uses fixed mapping. New content uses current calibrated majority mapping.</figcaption></figure>
+ <figure class="chart"><img src="assets/transfer-by-source-age.svg" alt="Recognition before and after fine-tuning at source ages 1, 5, 20, 50 and 100. New style is near ceiling at 50 and 100. Both new-content tasks peak at 20."><figcaption>Primary test recognition by source age, with the original V3 final score as a reference in each panel. New style uses fixed mapping. New content uses current calibrated majority mapping.</figcaption></figure>
  <p class="table-note">Click a percentage in the following tables to open its checkpoint-specific code-match and reconstruction gallery. Figures use validation examples. Table values below use the full held-out tests.</p>
 </section>
 <section id="newstyle">
  <h2>New style</h2>
- <p class="lead">Final fixed-map OOD recognition rises from 53.13% to 100.00% across the four source ages. At 1 and 5 epochs, fine-tuning reduces OOD recognition and seen-color retention relative to each source's own starting score.</p>
+ <p class="lead">Final fixed-map OOD recognition rises from 53.13% at one source epoch to 100.00% at 50. At 100 epochs it is $e100_style, with $e100_seen seen-color retention. At 1 and 5 epochs, fine-tuning reduces OOD recognition and seen-color retention relative to each source's own starting score.</p>
  $newstyle
  <p class="table-note">The historical Original V3 style artifact lacks code purity, shown as a dash.</p>
  <details class="metric-details"><summary>Best and final reconstruction, purity and retention</summary>$newstyle_health</details>
 </section>
 <section id="newcontent">
  <h2>New content in the original colors</h2>
- <p class="lead">The 20-epoch checkpoint gives the best A–F recognition among the four source ages. At 50 epochs, final recognition falls from 78.44% to 54.87% compared with the 20-epoch source, while new-test reconstruction MSE falls from 0.00801 to 0.00265.</p>
+ <p class="lead">The 20-epoch checkpoint gives the highest final A–F recognition at 78.44%. From the 50- to the 100-epoch source, final A–F recognition rises from 54.87% to $e100_content, while joint purity rises from 87.06% to $e100_content_purity. Old-glyph recognition falls from 98.95% to $e100_content_old.</p>
  $newcontent
  <p class="table-note">At the 50-epoch source's final checkpoint, 1,426 of 2,048 uppercase E images are mapped to 8. The same checkpoint maps 1,180 of 2,048 uppercase C images to uppercase F. Old glyph recognition remains 98.95% with the updated map.</p>
  <details class="metric-details"><summary>Best and final reconstruction, purity and retention</summary>$newcontent_health</details>
 </section>
 <section id="content_style">
  <h2>New content in new colors</h2>
- <p class="lead">The retry fills the 5-epoch result at $retry_score new-glyph recognition. Final A–F recognition is 83.65% at 20 epochs and 81.23% at 50 epochs. The 50-epoch source has higher old-glyph recognition and joint purity in this task.</p>
+ <p class="lead">The retry fills the 5-epoch result at $retry_score new-glyph recognition. Final A–F recognition is 83.65% at 20 epochs, 81.23% at 50 epochs and $e100_joint at 100 epochs. Final joint purity is 92.27%, 93.51% and $e100_joint_purity, respectively.</p>
  $content_style
  <p class="table-note">Old glyphs are evaluated in new colors in this group. Job 312990 hit CUDA OOM during model loading before training. Job 314546 completed the same protocol from the same file-epoch 4 snapshot, using a fresh run and K32 expansion.</p>
  <details class="metric-details"><summary>Best and final reconstruction, purity and retention</summary>$content_style_health</details>
@@ -87,14 +87,14 @@
 <section id="conclusions">
  <h2>What the experiment establishes</h2>
  <div class="columns">
-  <div><h3>Transfer differs by target</h3><p>RD-V3 reaches the original V3 reference's near-perfect new-style score by 50 source epochs. Both content-expansion tasks remain below their original V3 references. The shorter source checkpoint can transfer better to new glyphs even when both source checkpoints have saturated HEX recognition.</p></div>
+  <div><h3>Transfer differs by target</h3><p>RD-V3 reaches the original V3 reference's near-perfect new-style score by 50 source epochs and stays near it after the continuation. The 100-epoch checkpoint recovers much of the 50-epoch loss on new content in the original colors. On the joint-shift task, new-glyph recognition decreases from 50 to 100 epochs. Both content-expansion tasks remain below their original V3 references.</p></div>
   <div><h3>Evidence for IBI remains conditional</h3><p>The student inherits information through teacher embeddings and retains same-style source pages, architecture and VQ. Source leakage differs between teacher and student. The source-age series follows one seed-0 trajectory, and K32 initialization is refitted independently for each source and target. These controls permit a transfer comparison. The mechanism of internalization remains an open question.</p></div>
  </div>
 </section>
 <section id="evidence">
  <h2>Evidence and reproducibility</h2>
  <p class="lead">The report uses saved validation and test artifacts. The build verifies minimum validation-loss selection, balanced evaluation counts, metric recomputation and identical test pages within each task.</p>
- <p class="table-note">Evidence captured $snapshot (Dubai). Twelve finished RD-V3 OOD runs and three matched original V3 references are included.</p>
+ <p class="table-note">Evidence captured $snapshot (Dubai). Fifteen finished RD-V3 OOD runs and three matched original V3 references are included.</p>
  <div class="downloads">
   <a href="data/results.csv" download>Results CSV</a><a href="data/results.json">Results JSON</a><a href="data/provenance.json">Provenance and hashes</a><a href="data/rq6-protocol.md">RQ6 protocol</a><a href="data/source/independent-source-audit.json">Source audit</a><a href="data/follow-up-jobs.tsv">Job receipt</a><a href="data/snapshot.txt">Status at capture</a>
  </div>

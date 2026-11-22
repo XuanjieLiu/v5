@@ -5,6 +5,9 @@ in `experiment_records/run_manifest.csv` and the run's lightweight record.
 
 | Run ID | Completed | Direction | State | Run name | Selected checkpoint | Core evidence | Conclusion |
 |---|---|---|---|---|---|---|---|
+| RD-E100-newstyle | 2026-11-22 19:35 +04 | RQ6 IBI-H6 | completed 10k | `20261122-1434__ibi_rd_e100_newstyle_v3loss0_s0_10k` | `best_1.pt` at 9000 | job314548, final fixed OOD/seen .996338/1.0 | Near-ceiling OOD recognition, with perfect seen recognition under the fixed map. |
+| RD-E100-newcontent | 2026-11-22 19:26 +04 | RQ6 IBI-H6 | completed 10k | `20261122-1434__ibi_rd_e100_newcontent_v3loss0_s0_10k` | `best_1.pt` = final, step10000 | job314549, final new/old majority .774984/.945068, joint purity .899325 | New glyph recognition returns close to E020. Old recognition declines from E050. |
+| RD-E100-content_style | 2026-11-22 20:00 +04 | RQ6 IBI-H6 | completed 10k | `20261122-1434__ibi_rd_e100_content_style_v3loss0_s0_10k` | `best_1.pt` at 9750 | job314550, final new/old majority .753581/.949036, joint purity .896507 | New recognition and joint purity decline from E050. Both sets use new colors. |
 | RD-E005-content_style-R1 | 2026-11-22 15:16 +04 | RQ6 IBI-H6 | completed 10k | `20261122-1434__ibi_rd_e005_content_style_v3loss0_s0_10k_r1` | `best_1.pt` = final, step10000 | job314546, new/old majority .41593/.68091, joint purity .60929 | The same epoch4 source and OOD recipe completed. Old glyphs are measured in new colors. |
 | RD-E001-newstyle | reviewed 2026-11-22 | RQ6 IBI-H6 | completed 10k | `20261121-1519__ibi_rd_e001_newstyle_v3loss0_s0_10k` | `best_1.pt` at 10000 | job 312964, fixed OOD/seen .53125/.54913 | Final test artifact verified. |
 | RD-E005-newstyle | reviewed 2026-11-22 | RQ6 IBI-H6 | completed 10k | `20261121-1519__ibi_rd_e005_newstyle_v3loss0_s0_10k` | `best_1.pt` at 8000 | job 312988, fixed OOD/seen .67136/.81048 | Final test artifact verified. |

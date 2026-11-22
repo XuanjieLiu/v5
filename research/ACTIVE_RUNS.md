@@ -4,9 +4,9 @@ Smoke and exploratory runs are excluded.
 
 Updated 2026-11-22.
 
-The first source-age campaign and the completed E005 joint retry are archived.
-The three E100 tasks await their source snapshot. H5 jobs259544/259545
-completed 10,000 steps and are archived. The IBP audio source-pretraining lifecycle is owned by the
+The RD-V3 source-age campaign, E005 joint retry and all three E100 tasks are
+archived. H5 jobs259544/259545 completed 10,000 steps and are archived.
+The IBP audio source-pretraining lifecycle is owned by the
 [VVI active ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md),
 with the cross-project plan in [RQ6](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md).
 Audio source job280419 completed but failed its gate; no OOD FT launched.
@@ -21,21 +21,7 @@ is fragment.332083/MEAN.791667; both still fail the source gate. See
 The image RD-V3 pair310475/310476 completed200epochs and moved to VVI ARCHIVE.
 [Acceptance](../../variance-versus-invariance/experiment_log/analyses/20261121_RD_HEX_ACCEPTANCE_AND_SOURCE_AGE.md)
 selects LR1e-4 by source-val loss, with continuous-leakage caveats. The
-50-epoch replica312731 completed, and its continuation is in VVI ACTIVE.
-
-## IBI E100 transfer
-
-[Protocol](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#e005-retry-and-e100-transfer-2026-11-22).
-The original 12 submissions are recorded in
-`runs/campaigns/20261121_rd_source_age/submitted_jobs.json` and summarized in
-[Archive](ARCHIVE.md). The retry and E100 submission receipt is
-`runs/campaigns/20261122-1434_rd_e100_and_e005_retry/slurm_jobs.tsv`.
-
-| ID | Run | Config | Prerequisite | Slurm Job | Status |
-|---|---|---|---|---|---|---|
-| RD-E100-newstyle | `20261122-1434__ibi_rd_e100_newstyle_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_newstyle_10k.yaml) | source snapshot 99 after successful continuation | 314548 | afterok:314547 |
-| RD-E100-newcontent | `20261122-1434__ibi_rd_e100_newcontent_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_newcontent_10k.yaml) | source snapshot 99 after successful continuation | 314549 | afterok:314547 |
-| RD-E100-content_style | `20261122-1434__ibi_rd_e100_content_style_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_content_style_10k.yaml) | source snapshot 99 after successful continuation | 314550 | afterok:314547 |
+50-epoch replica312731 and 100-epoch continuation314547 are in VVI ARCHIVE.
 
 ## Previous Acceptance Notes
 

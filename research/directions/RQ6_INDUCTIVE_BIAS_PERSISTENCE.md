@@ -137,13 +137,23 @@ selected best equal to final. Held-out A–F/old-glyph recognition is
 
 [Offline RD-V3 evidence report](../../reports/2026-11-22-rd-v3-source-age-and-ood-transfer/index.html).
 
-The authorized RD-V3 continuation restores the epoch49 checkpoint and runs 50
-additional epochs through epoch99 (250,000 cumulative updates). After Slurm
-reports source success, three dependent 10k jobs use the permanent epoch99
-snapshot. Each uses its corresponding earlier matched FT protocol. The two
-K32 tasks fit their own unlabeled new-train expansion. Report each task's
-original validation-selected and final results, including old-content
-retention and reconstruction. The source snapshot age is fixed at 100 epochs.
+The RD-V3 continuation314547 completed 100 epochs (250,000 cumulative
+updates) at 18:50 Dubai time. Final source validation is 100% one-to-one and
+purity with 16 active codes and reconstruction MSE .02019. All three matched
+FT jobs completed 10k from the permanent epoch99 snapshot.
+
+| Task | Job | Best step | Final primary recognition | Final old recognition | Final code purity |
+|---|---:|---:|---:|---:|---:|
+| New style | 314548 | 9000 | 99.634% | 100.000% | 99.634% |
+| New content | 314549 | 10000 | 77.498% | 94.507% | 89.933% |
+| New content + style | 314550 | 9750 | 75.358% | 94.904% | 89.651% |
+
+New-style scores use the fixed source mapping. The K32 scores use the current
+balanced train mapping. In the joint-shift arm, the old glyphs are measured
+in new colors. E100 brings new-content recognition close to E020 on the
+original colors. E020 still leads both new-content tasks among the five
+source ages. The [job receipt](../../reports/2026-11-22-rd-v3-source-age-and-ood-transfer/data/follow-up-jobs.tsv)
+and best/final results are bundled in the offline report.
 
 [Active runs](../ACTIVE_RUNS.md) · [Terminal runs](../ARCHIVE.md) ·
 [Source settings](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-rd-hex-s2-r1----continue-through-completed-epoch-100).

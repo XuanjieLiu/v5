@@ -26,7 +26,7 @@ await mkdir(screenshots, { recursive: true });
 try {
   await cp(root, detached, { recursive: true });
   const images = Object.values(gallery).flatMap(states => Object.values(states).flatMap(entry => entry.plots));
-  assert.equal(images.length, 240);
+  assert.equal(images.length, 288);
   await Promise.all([...new Set(images.map(p => p.src))].map(localFile));
   const browser = await chromium.launch({
     executablePath: chrome, headless: true,
@@ -58,7 +58,7 @@ try {
         await sticky.evaluate(el => el.remove());
       }
       if (width === 390) {
-        await page.locator('#content_style .metric[data-run="J005"][data-state="final"][data-domain="new"]').click();
+        await page.locator('#content_style .metric[data-run="J100"][data-state="final"][data-domain="new"]').click();
         await page.waitForFunction(() => document.querySelector("#visual-image").naturalWidth > 0);
         await page.screenshot({ path: join(screenshots, "popup-mobile.png") });
         await page.keyboard.press("Escape");
@@ -93,7 +93,7 @@ try {
         const image = document.querySelector("#visual-image");
         return image.getAttribute("src") === src && image.complete && image.naturalWidth > 0;
       }, recon.src);
-      if (id === "J005/final/new") await page.screenshot({ path: join(screenshots, "popup-desktop.png") });
+      if (id === "J100/final/new") await page.screenshot({ path: join(screenshots, "popup-desktop.png") });
       await page.keyboard.press("Escape");
       assert(!(await page.locator("#visual-dialog").evaluate(d => d.open)), id);
       tested.add(id);
@@ -106,7 +106,7 @@ try {
     await page.keyboard.press("Escape");
     await page.locator("#run-J005 summary").click();
     assert(await page.locator("#run-J005").evaluate(d => d.open));
-    assert.equal(await page.locator(".rd-results tbody tr").count(), 15);
+    assert.equal(await page.locator(".rd-results tbody tr").count(), 18);
     assert.deepEqual(errors, []);
     assert.deepEqual(network, []);
     const result = { status: "passed", detached_file_protocol: true, viewports, network, errors,

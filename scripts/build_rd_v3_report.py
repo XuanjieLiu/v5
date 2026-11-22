@@ -22,7 +22,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "2026-11-22-rd-v3-source-age-and-ood-transfer"
-AGES = (1, 5, 20, 50)
+AGES = (1, 5, 20, 50, 100)
 STATES = ("baseline", "best", "final")
 TASKS = {
     "newstyle": ("S", "New style", "OOD fixed-map", "Seen fixed-map", 241768,
@@ -124,13 +124,19 @@ def collect_runs(evidence, data):
     original = report.read_json(evidence / ORIGINAL_RECEIPT)["jobs"]
     retries = read_rows(evidence / RETRY_RECEIPT, "\t")
     retry = next(row for row in retries if row["task"] == "content_style" and row["prerequisite"] == "-")
+    source = next(row for row in retries if row["task"] == "source")
+    e100 = {row["task"]: row for row in retries if row["prerequisite"] == source["job_id"]}
+    if set(e100) != set(TASKS):
+        raise ValueError("The E100 source job must have all three dependent OOD tasks")
     records = {}
     for task, (prefix, title, _, _, reference_job, reference_name) in TASKS.items():
         matched_pages = None
         for age in (None, *AGES):
             key = f"{prefix}{age:03}" if age is not None else f"{prefix}-V3"
             name = f"20261121-1519__ibi_rd_e{age:03}_{task}_v3loss0_s0_10k" if age is not None else reference_name
-            if age == 5 and task == "content_style":
+            if age == 100:
+                name, job = e100[task]["run_name"], int(e100[task]["job_id"])
+            elif age == 5 and task == "content_style":
                 name, job = retry["run_name"], int(retry["job_id"])
             else:
                 job = int(original[name]["job_id"]) if age is not None else reference_job
@@ -150,6 +156,8 @@ def collect_runs(evidence, data):
             source_checkpoint = config["v3_checkpoint"]
             if not source_checkpoint.endswith(f"epoch{expected_source}.pt"):
                 raise ValueError(f"Unexpected source age in {name}: {source_checkpoint}")
+            if age == 100 and not source_checkpoint.endswith(f"/{source['run_name']}/cp_snapshot_epoch99.pt"):
+                raise ValueError(f"E100 does not use the registered permanent snapshot in {name}")
             scorer = style_metrics if task == "newstyle" else expansion_metrics
             record = {"id": key, "task": task, "title": title, "age": age, "job": job,
                       "name": name, "source_checkpoint": source_checkpoint, "best_objective": objective,
@@ -259,8 +267,11 @@ def source_tables(evidence, data, snapshot):
     continuation = source_history(paths / CONTINUATION)
     latest_epoch = int(snapshot[-1].split(",")[2])
     latest = continuation[latest_epoch]
-    ages = [parent[a - 1] for a in AGES] + [latest]
-    age_rows = [[f'{m["completed_epochs"]}{" · in progress" if m is latest else ""}', str(m["epoch"]), f'{m["step"]:,}',
+    if latest["completed_epochs"] != 100 or latest["step"] != 250000 or "exit_code=0" not in snapshot:
+        raise ValueError("The source continuation must finish epoch 100 with an exit-0 receipt")
+    checkpoints = parent | continuation
+    ages = [checkpoints[a - 1] for a in AGES]
+    age_rows = [[str(m["completed_epochs"]), str(m["epoch"]), f'{m["step"]:,}',
                  f'{m["recon"]:.5f}', report.percent(m["one_to_one"]), str(m["active"]),
                  report.percent(m["content_to_style"]), report.percent(m["vq_to_style"])] for m in ages]
     return (
@@ -292,7 +303,7 @@ def target_table(records, task):
                      button(r, "final", "purity", domain if task == "newstyle" else "joint")])
     result = report.table(["Source", f"Before · {primary}", f"Best · {primary}", "Best step",
                            f"Final · {primary}", f"Final · {retention}", "Final code purity"], rows,
-                          classes=["baseline-row", "", "", "", ""], table_class="rd-results")
+                          classes=["baseline-row"] + [""] * len(AGES), table_class="rd-results")
     health = []
     for r in records.values():
         if r["task"] != task:
@@ -342,10 +353,11 @@ def charts(out, records, parent, continuation):
         is_accuracy = field == "one_to_one"
         scale = 100 if is_accuracy else 1
         for values, color, name in ((parent, report.TEAL, "50-epoch replica"),
-                                    (continuation, report.BLUE, "Continuation so far")):
+                                    (continuation, report.BLUE, "50 → 100 continuation")):
             ax.plot([e + 1 for e in values], [v[field] * scale for v in values.values()],
                     color=color, linewidth=1.5, label=name)
-        ax.scatter(AGES, [parent[a - 1][field] * scale for a in AGES], zorder=4, color=report.RUST, s=24,
+        checkpoints = parent | continuation
+        ax.scatter(AGES, [checkpoints[a - 1][field] * scale for a in AGES], zorder=4, color=report.RUST, s=24,
                    label="Completed OOD source ages")
         ax.axvline(50, linewidth=.8, linestyle=":", color=report.RUST)
         ax.set_title(title, loc="left", fontsize=12, weight="bold")
@@ -396,7 +408,15 @@ def main():
               "snapshot": escape(snapshot[0]), "completed_source": latest["completed_epochs"],
               "source_updates": f'{latest["step"]:,}', "style_variance": f'{calibration["style_variance"]:.6f}',
               "content_variance": f'{calibration["content_variance"]:.6f}',
+              "source_final_recon": f'{latest["recon"]:.5f}',
               "retry_score": f'{100 * records["J005"]["final"]["primary"]:.2f}%'}
+    for label, key, metric in (
+        ("style", "S100", "primary"), ("seen", "S100", "retention"),
+        ("content", "C100", "primary"), ("content_old", "C100", "retention"),
+        ("content_purity", "C100", "purity"), ("joint", "J100", "primary"),
+        ("joint_purity", "J100", "purity"),
+    ):
+        fields[f"e100_{label}"] = f'{100 * records[key]["final"][metric]:.2f}%'
     for task in TASKS:
         fields[task], fields[f"{task}_health"] = target_table(records, task)
     (out / "index.html").write_text(Template((ROOT / "scripts/report_templates/20261122-rd-v3.html").read_text()).substitute(fields))
@@ -419,8 +439,8 @@ def main():
                      "copied_figures": copied, "audit": "Validation-selected checkpoints, mapping counts and matched full-test IDs verified."})
     (out / "README.txt").write_text(
         "Open index.html in a browser after extracting the entire folder. All evidence is local.\n"
-        "English evidence report, November 22, 2026. 12 completed RD-V3 fine-tunes plus 3 matched original V3 references.\n"
-        f"Evidence capture: {snapshot[0]}. The 100-epoch continuation is a work-in-progress at capture.\n"
+        "English evidence report, November 22, 2026. 15 completed RD-V3 fine-tunes plus 3 matched original V3 references.\n"
+        f"Evidence capture: {snapshot[0]}. The 100-epoch continuation and all E100 fine-tunes are complete.\n"
         "Percentages in the tables are held-out tests. Click a percentage for its saved validation gallery.\n"
         "See data/provenance.json for artifact hashes and data/results.csv for the numerical table.\n")
     print(f"Built {out} with {len(records)} runs, {len(copied)} checkpoint figure references and verified test pools.")
