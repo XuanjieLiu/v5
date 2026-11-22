@@ -2,10 +2,50 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-11-01.
+Updated 2026-11-21.
 
-No active formal runs. H5 jobs259544/259545 completed10000 steps and are
-archived below. No continuation or new formal training submitted in this review.
+An authorized source-age campaign is queued; individual FT jobs are dispatched
+only after source snapshots. H5 jobs259544/259545 completed10000 steps and are
+archived below. The IBP audio source-pretraining lifecycle is owned by the
+[VVI active ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md),
+with the cross-project plan in [RQ6](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md).
+Audio source job280419 completed but failed its gate; no OOD FT launched.
+Matched mel REPO/MEAN source retries298789/298790 completed2000epochs each
+and are archived in VVI. Their [acceptance and audio](../../variance-versus-invariance/experiment_log/analyses/20261119_INSNOTES_REPO_ACCEPTANCE.md)
+show improved MEAN reconstruction/mapping but remaining instrument-dependent
+code permutations; neither passes the source gate. User-authorized [R1 source
+continuations309229/309230](../../variance-versus-invariance/experiment_log/analyses/20261119_INSNOTES_REPO_CONTINUATION.md)
+completed10000epochs/300k updates and were accepted2026-11-20. Best-val1:1
+is fragment.332083/MEAN.791667; both still fail the source gate. See
+[10000epoch acceptance](../../variance-versus-invariance/experiment_log/analyses/20261120_INSNOTES_10000E_ACCEPTANCE.md).
+The image RD-V3 pair310475/310476 completed200epochs and moved to VVI ARCHIVE.
+[Acceptance](../../variance-versus-invariance/experiment_log/analyses/20261121_RD_HEX_ACCEPTANCE_AND_SOURCE_AGE.md)
+selects LR1e-4 by source-val loss, with continuous-leakage caveats. Source
+replica312731 waits on GPU preflight312730; no third recon-only source control.
+
+## Registered IBI source-age transfer
+
+Protocol: [RQ6](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#rd-v3-source-age-transfer-2026-11-21).
+12 matched10k FT tasks, from completed1/5/20/50epoch source snapshots.
+At registration no downstream jobs exist. The live machine-written receipt
+`runs/campaigns/20261121_rd_source_age/submitted_jobs.json` is created when
+source312731 starts and records individual Slurm IDs/status. Update this table
+from the receipt on acceptance; never infer launch from config existence.
+
+| ID | Run | Config | Prerequisite | Registration state |
+|---|---|---|---|---|
+| RD-E001-newstyle | `20261121-1519__ibi_rd_e001_newstyle_v3loss0_s0_10k` | [config](../configs/ibi/rd_e001_newstyle_10k.yaml) | source snapshot 0 | not yet submitted; automated dispatch |
+| RD-E005-newstyle | `20261121-1519__ibi_rd_e005_newstyle_v3loss0_s0_10k` | [config](../configs/ibi/rd_e005_newstyle_10k.yaml) | source snapshot 4 | not yet submitted; automated dispatch |
+| RD-E020-newstyle | `20261121-1519__ibi_rd_e020_newstyle_v3loss0_s0_10k` | [config](../configs/ibi/rd_e020_newstyle_10k.yaml) | source snapshot 19 | not yet submitted; automated dispatch |
+| RD-E050-newstyle | `20261121-1519__ibi_rd_e050_newstyle_v3loss0_s0_10k` | [config](../configs/ibi/rd_e050_newstyle_10k.yaml) | source snapshot 49 | not yet submitted; automated dispatch |
+| RD-E001-newcontent | `20261121-1519__ibi_rd_e001_newcontent_v3loss0_s0_10k` | [config](../configs/ibi/rd_e001_newcontent_10k.yaml) | source snapshot 0 | not yet submitted; automated dispatch |
+| RD-E005-newcontent | `20261121-1519__ibi_rd_e005_newcontent_v3loss0_s0_10k` | [config](../configs/ibi/rd_e005_newcontent_10k.yaml) | source snapshot 4 | not yet submitted; automated dispatch |
+| RD-E020-newcontent | `20261121-1519__ibi_rd_e020_newcontent_v3loss0_s0_10k` | [config](../configs/ibi/rd_e020_newcontent_10k.yaml) | source snapshot 19 | not yet submitted; automated dispatch |
+| RD-E050-newcontent | `20261121-1519__ibi_rd_e050_newcontent_v3loss0_s0_10k` | [config](../configs/ibi/rd_e050_newcontent_10k.yaml) | source snapshot 49 | not yet submitted; automated dispatch |
+| RD-E001-content_style | `20261121-1519__ibi_rd_e001_content_style_v3loss0_s0_10k` | [config](../configs/ibi/rd_e001_content_style_10k.yaml) | source snapshot 0 | not yet submitted; automated dispatch |
+| RD-E005-content_style | `20261121-1519__ibi_rd_e005_content_style_v3loss0_s0_10k` | [config](../configs/ibi/rd_e005_content_style_10k.yaml) | source snapshot 4 | not yet submitted; automated dispatch |
+| RD-E020-content_style | `20261121-1519__ibi_rd_e020_content_style_v3loss0_s0_10k` | [config](../configs/ibi/rd_e020_content_style_10k.yaml) | source snapshot 19 | not yet submitted; automated dispatch |
+| RD-E050-content_style | `20261121-1519__ibi_rd_e050_content_style_v3loss0_s0_10k` | [config](../configs/ibi/rd_e050_content_style_10k.yaml) | source snapshot 49 | not yet submitted; automated dispatch |
 
 ## Previous Acceptance Notes
 

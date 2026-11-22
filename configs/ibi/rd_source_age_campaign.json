@@ -1,0 +1,98 @@
+{
+  "source_run": "20261121-1519__VVI-IBI-RD-HEX-RANK2-LR1E4-S0-50E",
+  "source_config": "../variance-versus-invariance/configs/hex/rd/cfg_rd_v3_hex_rank2_lr1e4_seed0_50e.yaml",
+  "source_checkpoint_dir": "../variance-versus-invariance/logs/20261121-1519__VVI-IBI-RD-HEX-RANK2-LR1E4-S0-50E",
+  "output_dir": "runs/campaigns/20261121_rd_source_age",
+  "ages": [
+    0,
+    4,
+    19,
+    49
+  ],
+  "arms": [
+    {
+      "epoch": 0,
+      "task": "newstyle",
+      "config": "configs/ibi/rd_e001_newstyle_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e001_newstyle_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml"
+    },
+    {
+      "epoch": 4,
+      "task": "newstyle",
+      "config": "configs/ibi/rd_e005_newstyle_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e005_newstyle_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml"
+    },
+    {
+      "epoch": 19,
+      "task": "newstyle",
+      "config": "configs/ibi/rd_e020_newstyle_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e020_newstyle_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml"
+    },
+    {
+      "epoch": 49,
+      "task": "newstyle",
+      "config": "configs/ibi/rd_e050_newstyle_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e050_newstyle_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml"
+    },
+    {
+      "epoch": 0,
+      "task": "newcontent",
+      "config": "configs/ibi/rd_e001_newcontent_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e001_newcontent_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_newcontent_k32_mixed_replay1_v3loss0_s0_10k.yaml"
+    },
+    {
+      "epoch": 4,
+      "task": "newcontent",
+      "config": "configs/ibi/rd_e005_newcontent_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e005_newcontent_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_newcontent_k32_mixed_replay1_v3loss0_s0_10k.yaml"
+    },
+    {
+      "epoch": 19,
+      "task": "newcontent",
+      "config": "configs/ibi/rd_e020_newcontent_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e020_newcontent_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_newcontent_k32_mixed_replay1_v3loss0_s0_10k.yaml"
+    },
+    {
+      "epoch": 49,
+      "task": "newcontent",
+      "config": "configs/ibi/rd_e050_newcontent_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e050_newcontent_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_newcontent_k32_mixed_replay1_v3loss0_s0_10k.yaml"
+    },
+    {
+      "epoch": 0,
+      "task": "content_style",
+      "config": "configs/ibi/rd_e001_content_style_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e001_content_style_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_allcontent_ood_k32_mixed_replay1_v3loss0_s0_10k.yaml"
+    },
+    {
+      "epoch": 4,
+      "task": "content_style",
+      "config": "configs/ibi/rd_e005_content_style_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e005_content_style_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_allcontent_ood_k32_mixed_replay1_v3loss0_s0_10k.yaml"
+    },
+    {
+      "epoch": 19,
+      "task": "content_style",
+      "config": "configs/ibi/rd_e020_content_style_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e020_content_style_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_allcontent_ood_k32_mixed_replay1_v3loss0_s0_10k.yaml"
+    },
+    {
+      "epoch": 49,
+      "task": "content_style",
+      "config": "configs/ibi/rd_e050_content_style_10k.yaml",
+      "run_name": "20261121-1519__ibi_rd_e050_content_style_v3loss0_s0_10k",
+      "reference_config": "configs/hex_rank2_allcontent_ood_k32_mixed_replay1_v3loss0_s0_10k.yaml"
+    }
+  ]
+}

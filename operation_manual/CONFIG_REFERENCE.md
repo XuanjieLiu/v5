@@ -4,6 +4,28 @@ This document is the source of truth for V5 training config fields. Whenever a
 config-related field is added, removed, renamed, or changes meaning in code,
 update this file in the same change.
 
+IBP audio pretraining runs in VVI, not a V5 train/adapt mode. Its audio-specific
+fields, paper-versus-repo choices and launch environment are documented in the
+[VVI InsNotes mel reference](../../variance-versus-invariance/manuals/insnotes_mel_ibp.md#config-reference).
+
+IBI RD-V3 source distillation also runs in VVI, not `src.train` or `src.adapt`.
+The opt-in `representation_distillation` fields, target normalization,
+teacher/checkpoint checks, shared metrics and resume semantics have one owner:
+[RD-V3 config reference](../../variance-versus-invariance/manuals/representation_distillation.md#configuration-reference).
+
+RD source-age transfer uses `configs/ibi/rd_e{001,005,020,050}_*_10k.yaml`.
+There are no new FT loss switches: each copies its historical no-V3-loss
+protocol, changing only `v3_config`, `v3_checkpoint`, `run_name`, and (K32)
+`expanded_checkpoint`. The effective FT config removes source-stage
+`representation_distillation`; reconstruction/commitment are the only losses.
+
+`configs/ibi/rd_source_age_campaign.json` is scheduling metadata: `source_run`,
+`source_config`, `source_checkpoint_dir` identify the source; `ages` lists
+zero-based snapshots; `output_dir` stores the job receipt; each `arms` item has
+`epoch`, `task`, `config`, `run_name`, `reference_config` for strict matching.
+The SLURM-only dispatcher submits three jobs after each atomic snapshot, never
+choosing source ages from OOD results. [Protocol](../research/directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#rd-v3-source-age-transfer-2026-11-21).
+
 ## V3-only OOD Fine-tuning
 
 Use `python -m src.finetune_v3 --config ...`, not `src.adapt`, for

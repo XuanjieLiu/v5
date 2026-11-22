@@ -24,9 +24,12 @@ using V3 content representations and ELPIS/S3Plus-style dynamics.
 
 ## Current Priority
 
-Current work tests seen-style new-content expansion (A-F, K16 to K22), with a
-replay x V3-loss factorial. See `research/ACTIVE_RUNS.md` for submitted jobs
-and `research/PENDING_EXPERIMENTS.md` for approved work not yet launched.
+Current work studies [Inductive Bias Internalization (IBI)](research/directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md),
+previously IBP. Audio source pretraining still fails its semantic gate after
+10000epochs. Two image RD-V3 students now learn from the same healthy HEX
+teacher, comparing LR1e-4/3e-4. Source jobs are owned by the
+[VVI active ledger](../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+OOD fine-tuning, recon-only source controls and new-content audio remain deferred.
 
 ## Stable References
 

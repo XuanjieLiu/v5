@@ -1,5 +1,5 @@
 # V5 research dashboard
-Last updated: 2026-11-01
+Last updated: 2026-11-06
 This file is the canonical cross-project decision ledger for V5 addition,
 joint V3 training, and arithmetic-guided adaptation. Detailed V3 training
 evidence remains in the VVI research ledger and is linked rather than copied.
@@ -7,7 +7,7 @@ evidence remains in the VVI research ledger and is linked rather than copied.
 
 - Training is label-free: number, letter, and style metadata may construct data
   and diagnostics, but may not define an optimization target.
-- Explicitly registered supervised-oracle upper bounds such as AOST are the
+- Explicitly registered supervised controls (AOST, IBP-H3) are the
   only exception; their labels must be removed before any joint intervention
   and their results cannot be presented as label-free method performance.
 - A smoke test establishes engineering validity only. Scientific claims require
@@ -20,6 +20,7 @@ evidence remains in the VVI research ledger and is linked rather than copied.
 
 | ID | Research question | Status | Current evidence | Next decision |
 |---|---|---|---|---|
+| [RQ6: IBI](research/directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md) | Can learned disentangling biases transfer after constraints are removed? | HEX RD source pair complete; four-age matched FT queued | Both RD best/final VAL1:1=1; continuous leakage mismatch remains | Source312731 after preflight312730, then3 tasks per age; audio gate failed |
 | [RQ1](research/directions/RQ1_V3_REPRESENTATION.md) | What V3 representation is a viable symbolic substrate? | partial | C128/K26 passes seed-0 semantic gates; C64/K26 and C64/K52 fail; K104-D4/D8 preserves semantics but not addition | Recompute the oracle ceiling on C128; test C96/K26 and later additional seeds |
 | [RQ2](research/directions/RQ2_ADDITION_OPERATOR.md) | Which label-free addition operator and target geometry learn useful dynamics? | partial | Matched C128 Teacher A passes while nearest-VQ Teacher B fails; native D4/D8 observed-alias probes also fail | Design an alias-invariant latent target instead of scaling the same regression |
 | [RQ3](research/directions/RQ3_JOINT_TRAINING.md) | Can source-domain joint training improve both V3 symbols and addition? | not supported across tested AOST doses | CE `.1` briefly peaks at `.8855` but misses the gate and ends `.5770`; CE `1.0` collapses to 4 codes; `.001/.01` show no delayed gain | Stop dose escalation; investigate gradient-balanced or structurally constrained objectives |
@@ -119,11 +120,10 @@ evidence remains in the VVI research ledger and is linked rather than copied.
   arithmetic adds no demonstrated adaptation benefit in this family.
 
 ## Active Formal Runs
-
-None. H5 jobs259544/259545 completed10000 steps and are [archived](research/ARCHIVE.md); no extension or new formal training submitted.
+IBI source-age replica312731: [active campaign](research/ACTIVE_RUNS.md), waiting for312730 preflight;12 matched FT tasks dispatch on snapshots. RD source pair archived; audio R1 gate failed.
 
 ## Decision Queue
-
+0. [IBI](research/directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md): evaluate transfer at source ages1/5/20/50 with original FT recipes; source leakage caveats retained. Audio/recon-only controls deferred.
 1. RQ5 H5 passes with/without V3 loss; weight0 is the stronger seed0 reference. Next replicate seeds and separately evaluate original colors; current old recognition means old CONTENT in new colors. H4 EMA-count control and fresh mixed K22 remain proposed, not launched.
 2. Test constraint specificity and the BN-fixed + old-scale HP interaction. H22.0005 does not improve final stability; none of these pilots establishes source-color preservation. Proposed, not submitted.
 3. Recompute oracle exact-code and number accuracy for C128/K26 epoch 165.

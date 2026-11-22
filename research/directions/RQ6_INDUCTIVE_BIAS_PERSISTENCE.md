@@ -1,0 +1,376 @@
+# RQ6: Inductive Bias Internalization (IBI)
+
+Registered 2026-11-06 (Asia/Dubai) as IBP; user renamed the direction IBI on
+2026-11-19. The filename, historical hypothesis IDs and runs remain stable.
+This is the canonical cross-project IBI research plan. VVI owns source
+implementation, configuration and run lifecycle:
+[audio protocol](../../../variance-versus-invariance/manuals/insnotes_mel_ibp.md),
+[active runs](../../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+
+## Question and scope
+
+After explicit training constraints establish disentangled representations, can
+those representations remain useful and factorized during reconstruction-driven
+fine-tuning without the original constraints or organized data?
+
+Persistence describes an empirical property, not a proven mechanism of bias
+internalization. Reconstruction quality or current-map recognition alone is NOT
+evidence of disentanglement. Architecture, initialization, VQ commitment and
+normalization remain inductive biases even when the four V3 losses are removed.
+"V3 loss" means content + style + sample + fragment; "V3 entire loss" additionally
+includes reconstruction and weighted commitment.
+
+IBI is the hypothesis that explicit pretraining constraints become transferable
+learning preferences encoded in the learned system. IBP remains a descriptive
+outcome, not a synonym for a demonstrated internalization mechanism. Removing
+V3 loss does not remove architecture, commitment, pretrained initialization or
+all data organization. In particular, the current source RD-V3 comparison
+retains same-style pages and mean-style decoding to match the teacher.
+
+## Existing evidence and limitations
+
+- [RQ4](RQ4_AGUSA.md) shows strong visual new-style fine-tuning without V3 loss,
+  including mixed-style triplets and very small data. BN/optimization changes
+  matter; this is not an isolated arithmetic effect.
+- [RQ5](RQ5_NEW_CONTENT.md) supports K32 mixed old/new-content fine-tuning,
+  including new colors. These experiments still use organized data and unlabeled
+  feature-cluster initialization. High purity can coexist with style-specific
+  aliases and remapped old codes. Do not claim random code initialization or
+  that new-content learning has already been shown without organization.
+- V3 paper section 4.3 already reports reconstruction-only EC2-VAE fine-tuning
+  on unseen styles. Therefore reconstruction transfer itself is not claimed new.
+  IBP focuses on constraint removal, persistent factorization and causal controls.
+
+## Registered hypotheses
+
+| ID | Hypothesis | Current status | Decisive control |
+|---|---|---|---|
+| IBP-H1 | V3's visual persistence extends to pitch/timbre audio | MEAN source improves, but instrument-dependent code permutations remain; persistence untested | same healthy pretrained model, keep/remove V3 loss on new instruments |
+| IBP-H2 | Organized data cease to be necessary after successful acquisition | pending | independently vary V3 loss and same-style vs mixed-style grouping |
+| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | proposed supervised baseline | matched architecture/data/budget and source behavior; remove all label losses in FT |
+| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | pending | reconstruction-pretrained and random-init controls |
+| IBP-H5 | Persistence occurs in another architecture/objective | deferred | beta-TCVAE then Ada-GVAE; do not change modality and architecture together |
+| IBI-H6 | Source factorization and later IBI can transfer through representation distillation without the student's own V3-loss training | HEX source pair complete; four-age matched transfer authorized | same teacher, source leakage covariates, matched recon-only FT |
+
+## RD-V3 source-age transfer, 2026-11-21
+
+Source evidence: [VVI acceptance](../../../variance-versus-invariance/experiment_log/analyses/20261121_RD_HEX_ACCEPTANCE_AND_SOURCE_AGE.md).
+Both source students finish200epochs with best/final full-VAL1:1/purity1.0,
+16active codes,ppl16. Choose LR1e-4 by lower loss-selected reconstruction
+(.017543 vs .019644), without OOD selection. Continuous-content style leakage
+is NOT fully matched (+.104 whitened probe accuracy versus teacher at best),
+although discrete VQ style readout stays chance. This is exploratory transfer,
+not yet a mechanism-isolating experiment.
+
+Early checkpoints were rotated out. User authorized a fresh same-seed LR1e-4
+replica of50epochs, not200, with four prespecified ages. Same seed is NOT an
+independent replication, nor a recovery of the deleted weights.
+
+| Completed epochs | File epoch | Updates | Purpose |
+|---:|---:|---:|---|
+|1|0|2500|Earliest epoch-end state; nearly saturated mapping in old trajectory|
+|5|4|12500|Early embedding/reconstruction refinement|
+|20|19|50000|Intermediate, including non-monotonic recon behavior|
+|50|49|Later fitting without repeating500k updates|
+
+Source teacher/data/objective/optimizer/monitoring stay unchanged. Permanent
+atomic snapshots survive current/best rotation. Do not replace a fixed age
+after viewing OOD outcomes. Mapping saturation is not complete convergence.
+
+### Matched target protocols
+
+All12 FT jobs use10k steps, no arithmetic, no distillation/rank/four-term V3
+loss. Encoder/style head/decoder/BN remain trainable. Only source paths,
+run name and expansion path change from these exact templates:
+
+| Task | Historical no-V3-loss template | Data / images per update | VQ | Optimized loss |
+|---|---|---|---|---|
+|New style|[Random triplets](../../configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml)|16contents x8OODcolors x256images/cell;170mixed-color triplets=510images;no replay|K16 frozen|recon + .1commit|
+|New content|[K32 replay1](../../configs/hex_rank2_newcontent_k32_mixed_replay1_v3loss0_s0_10k.yaml)|A-F256images/cell + old16 original10000images/cell;8oldcolors;384new+384old images in one forward|K16->32,image EMA|Lnew+Lold, each recon+.1commit|
+|New content+style|[All-content OOD](../../configs/hex_rank2_allcontent_ood_k32_mixed_replay1_v3loss0_s0_10k.yaml)|22contents x8OODcolors x256images/cell;384+384 in one forward|K16->32,image EMA|same as new-content|
+
+All AdamW1e-4,WD.01. New K32 atoms use unlabeled new-TRAIN feature KMeans,
+not random vectors. Every age/domain gets its own expansion; never reuse the
+teacher's or another age's atoms. Keep original16 vectors initially, then all32
+receive image EMA. Old in the third task means old CONTENT in NEW colors.
+New-content protocols still use organized data; do not claim otherwise.
+
+References:20261021-1730 randomtriplet;20261101-1634 K32 replay1/V3-loss0;
+20261101-2151 allcontent OOD/K32/V3-loss0. Match WITHIN each target task;
+the three tasks themselves differ in image budget and old-domain dataset size.
+
+Keep eval250steps, visuals1000 plus baseline/best/final. New-style best uses
+the existing validation recon+commitment objective; K32 best uses new-val
+recon MSE. Test baseline/best/final only. Recompute current mappings on each
+task's original calibration pools. Preserve source health, retention, recon
+and loss figures. For K32>22, primary metrics are code purity and majority
+recognition, not Hungarian accuracy. Labels never enter the optimization loss.
+
+Ask whether source-distilled representations retain recon-driven transfer,
+and whether this changes with source age despite saturated content mapping.
+Compare selected AND final FT states with source health covariates; recognition
+alone does not demonstrate IBI or explain its mechanism.
+
+### Launch state
+
+Source job312731 waits for GPU audit/preflight312730. Initially both queued
+2026-11-21 because the partition is capacity-constrained. The
+[campaign manifest](../../configs/ibi/rd_source_age_campaign.json) registers12
+configs. A separate dispatcher starts the original source wrapper, then submits
+three FT jobs as soon as each atomic snapshot is saved. No source pause/resume
+or RNG changes. Queued/submitted is not running.
+
+Live receipt: `runs/campaigns/20261121_rd_source_age/submitted_jobs.json`, with
+source job, individual FT IDs, config hashes and failure status. No FT job has
+been submitted until it appears there. Preflight checks exact template matching,
+three actual RD CUDA10update paths, and re-audits old best/final source states
+with unchanged model/BN/VQ/teacher. Failure blocks source launch via afterok.
+
+## Stage 1: mel V3 audio pretraining (authorized now)
+
+- Reproduce InsNotes pitch/timbre pretraining, with mel spectra requested by the
+  author/user, not the original linear-frequency STFT input. No arithmetic.
+- Source content is MIDI pitches 60..71; 12 source instruments. Source generation
+  follows cyclic 120-note takes, 1s notes, .056s gaps and velocities 80..120.
+- A separate immutable InsNotesMelV1 uses 100 takes/instrument, split 80/10/10
+  within each instrument before fragments are selected: 960/120/120 takes,
+  115200/14400/14400 notes. No OOD recordings enter pretraining.
+- Fix broken rendering/envelope code and use fixed log-mel scaling. Archive
+  renderer/library versions, soundfont hash, all take hashes and seeds.
+- Paper objective bundle: Adam .001, no weight decay, V3 weights 1, commitment
+  .01, relativity 15, EMA .95, dead-code threshold 3.2. Batch32 x 12 notes,
+  C/S512, K12, fragment style decoding and original BN. Mel128 x 32 frames.
+- Initial registered budget 2000 natural epochs = 60000 updates; scheduler
+  factor .98 per20epochs. A continuation requires a separate decision.
+- Validate all source-val notes deterministically every10epochs, plus final.
+  Audio diagnostics every50epochs plus first/final. Only latest/current and
+  health-gated macro-best checkpoints are retained, per VVI policy. This differs
+  from the paper's minimum-validation-loss selection; report that explicitly.
+- Source gate before any FT: validation one-to-one and weighted purity >=.95,
+  all12 active, usage perplexity >=10, no numerical failure. Inspect style
+  leakage, style->pitch leakage and timbre readout, and accept with a one-time
+  full source-test evaluation. Passing purity alone does not establish H1.
+
+### Source acceptance, 2026-11-14
+
+Job280419 completed all2000epochs/60000updates. Complete balanced validation
+fails the source gate: final Hungarian.44639, weighted purity.46181; historical
+Hungarian peak.71576, no eligible retained macro-best. The read-only GPU audit
+separates a BN-statistics reconstruction defect from failed factor learning:
+batch-stat inference improves MSE1.76162 -> .33230, but Hungarian remains.44146.
+Raw-style instrument readout is near chance; scale-aware pre-VQ pitch readout
+remains.92875. Detailed evidence, protocol limits and listening examples are in
+[VVI acceptance](../../../variance-versus-invariance/experiment_log/analyses/20261114_INSNOTES_MEL_SOURCE.md).
+
+**Decision:** no audio persistence conclusion and no OOD FT yet. Preserve mel;
+prioritize repository-bundle reproduction and a matched same-sample mean-style
+pretrain intervention, with separate BN diagnostics. Mean pooling must also be
+removed in a later constraint-removal FT arm. These were proposals at S1
+acceptance; the matched retry below has since completed. Do not blindly continue the failed endpoint or treat good reconstruction
+under diagnostic batch statistics as successful disentanglement.
+
+### Authorized source retry: REPO versus REPO-MEAN
+
+User update2026-11-14 authorizes two matched scratch2000epoch/60k-update runs
+under [VVI IBP-AUDIO-S2](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibp-audio-s2--mel-repo-fragment-versus-mean-style-pretraining).
+Both use unchanged mel data, seed0, original BN and repository AdamW/WD.1,
+commit.1, EMA.98, threshold16. The only pairwise difference is per-note versus
+same-sample mean style input to the decoder; original V3 losses still see raw
+style features. Independent best-val-loss retention is now mandatory, including
+when all candidates fail the macro-health gate. Fixed original/roundtrip/model
+audio examples are exported periodically and for best-val after completion.
+Follow the [VVI active ledger](../../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md)
+for job IDs; no OOD fine-tuning or supervised pretraining is part of this launch.
+
+### Source retry acceptance, 2026-11-19
+
+Both REPO runs completed2000epochs/60000updates. Read-only full-validation
+audits309087/309091 reload all retained checkpoints, verify unchanged model
+state, and compare matched audio. The [VVI acceptance and listening evidence](../../../variance-versus-invariance/experiment_log/analyses/20261119_INSNOTES_REPO_ACCEPTANCE.md)
+owns detailed metrics and source provenance; test is still sealed.
+
+- Lowest-validation-loss checkpoints: fragment1880 has1:1=.379792,7active,
+  MSE.676734; mean1920 has1:1=.812500,12active,MSE.262874. Final1:1 is
+  .440278/.816944. Mean improves useful late representations and reconstruction,
+  not the highest-ever1:1 (.859792 fragment vs .819444 mean).
+- Mean reduces high-pitch G-B reconstruction MSE67.60% and improves the
+  spectral-shape proxy. These are reconstruction improvements, not proof of
+  clean timbre/pitch factorization; raw z_s pitch leakage remains substantial.
+- The remaining mean error is strongly structured: Pipe Organ and Viola have
+  global-map accuracy0 but within-instrument Hungarian1.0, contributing88.89%
+  of errors. They separate pitches using style-dependent code permutations.
+  A style-conditioned decoder can reconstruct such symbols without a shared
+  instrument-invariant pitch identity. Per-style rematching must NOT replace
+  the registered global metric, even when code->style probes approach chance.
+
+**Decision:** retain MEAN as the better source recipe, not an accepted IBP
+source. Neither reaches the .95 gate. Next diagnose cross-instrument symbol
+permutation and controlled content/style swaps before another intervention;
+do not automatically extend training or start new-style FT. This acquisition
+failure still cannot falsify persistence after successful factor learning.
+
+### Authorized budget continuation, 2026-11-19
+
+Following acceptance, the user explicitly authorizes extending BOTH REPO
+sources to the repository's10000epoch budget. This supersedes the earlier
+no-automatic-continuation decision, not the source gate. Under
+[VVI IBP-AUDIO-S2-R1](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibp-audio-s2-r1--source-budget-continuation-to10000-epochs),
+resume each current1999 for8000 additional epochs, total300000updates, with
+unchanged data/objective/BN/optimizer and ongoing LR decay. Independent R1
+directories preserve parent runs and inherited bests/history. The registered
+question is whether longer acquisition resolves instrument-dependent code
+permutations or fragment-code degeneration, NOT whether IBP already works.
+No new-style FT or test-set tuning is authorized. Legacy checkpoints do not
+contain RNG states; continuation is not claimed bitwise identical to a single
+uninterrupted10000epoch run. Follow the VVI active ledger for job IDs.
+
+### 10000-epoch source acceptance, 2026-11-20
+
+Both R1 runs completed9999/300000updates with wrapper exit0. Audit310460
+reproduces every retained checkpoint on balanced14400-note validation without
+model/BN/VQ changes. [VVI acceptance and listening page](../../../variance-versus-invariance/experiment_log/analyses/20261120_INSNOTES_10000E_ACCEPTANCE.md)
+owns the full results. Best-val fragment8600:1:1=.332083,MSE=.230115;
+MEAN9000:1:1=.791667,MSE=.185824. Both mapping scores are worse than their
+2000epoch loss-best; neither historical1:1 peak improved. Final1:1 is
+.387778/.784722. Organ/Viola remain global0/local1 and account for80% of
+MEAN's remaining errors. Hinge losses are zero but shared pitch identities are
+not recovered. No audio OOD FT and no automatic further continuation.
+
+## RD-V3 image source controls (authorized 2026-11-20)
+
+The user explicitly chose the image HEX teacher rather than audio. Define
+Representation-Distilled V3 (RD-V3): same architecture, independent random
+encoder/decoder and independently initialized image-EMA codebook, frozen
+teacher raw-content/raw-style embedding targets. Do not copy teacher weights.
+Teacher: `20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0` macro-best59; fresh
+full160000-fragment source-val audit gives1:1/purity=.99998125,16codes,ppl~16,
+recon=.04327776. This is a healthy symbol substrate, not proof of perfect
+factorization; color and leakage must also be compared.
+
+Objective: own-input reconstruction1 + commitment.1 + content NMSE1 + style
+NMSE1. Normalize by fixed per-branch variance from2048source TRAIN pages.
+V3 four-term loss and teacher rank penalty are not optimized; original V3
+components remain detached diagnostics. Teacher eval/no-grad, student BN and
+own VQ train normally. Only source train supplies gradients; val for selection,
+test/OOD sealed. Page-mean decoding and organized pages remain matched.
+
+Two seed0 students differ ONLY in LR1e-4 versus3e-4,200source epochs/500k
+updates. Same AdamW WD.1, exponential decay,32pages/512images, data order,
+initial student state, teacher/checksum, target normalization and diagnostics.
+Detailed config/protocol/code ownership:
+[VVI RD-V3 reference](../../../variance-versus-invariance/manuals/representation_distillation.md),
+[setting](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-rd-hex-s1--representation-distilled-image-v3-source-pair),
+[active](../../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+
+Student readiness: >=.99 global Hungarian/purity,16active,ppl>=15, recon
+<=1.25x audited teacher; compare source leakage/per-style behavior (screening
+tolerance+.05). Select by validation RD objective, then inspect macro-best
+and latest as secondary roles. Keep no more than3checkpoints. A source-only
+student success does NOT yet establish IBI. The user will review results
+before deciding whether to run matched reconstruction-only OOD fine-tuning.
+
+Interpretation: success in both original and distilled sources would indicate
+that directly optimizing V3 loss is not necessary for the student, and that
+teacher-derived structure can transfer. Failure is uninterpretable as IBI
+failure until source quality and OOD zero-shot starting points are matched.
+This is not a clean human-supervised versus unsupervised comparison: targets
+carry an unsupervised teacher's information. Recon-only source pretraining is
+deferred at the user's request; call it a baseline and a pretraining-constraint
+ablation, not a known failure. It remains necessary before broad causal claims.
+
+## Stage 2: new-style fine-tuning (conditional, not launched)
+
+Reserve GM programs [0,4,73,78] (piano, electric piano, flute, Irish flute).
+Use new independent recordings and stable global instrument IDs, not conflicting
+local file indices. Split complete takes before cropping; report the number of
+unique notes per pitch x instrument, not a whole 120-note file as one shot.
+Do not use OOD test data to select a source checkpoint or tune a target LR.
+
+First match one accepted source checkpoint across:
+
+| Arm | Target data grouping | FT objective |
+|---|---|---|
+| Zero-shot | no updates | none |
+| V3 retained | 12 pitches, one instrument per sample | recon + commit + V3 loss |
+| V3 removed | same organized target notes | recon + commit |
+| Organization removed | exactly the same notes, mixed instruments | recon + commit |
+
+Freeze K12 initially, train encoder/decoder and BN, use individual fragment z_s
+(not page means). Match images/notes per update, order seeds, optimizer, data
+budget, normalization and replay policy. Start with no replay consistently;
+old-style retention is an outcome, not assumed. Any later replay/codebook arm is
+a separate intervention. Default FT pilot budget is10k updates, three seeds for
+confirmation. Specify LR and target sample budget after source acceptance, not
+by importing the successful image LR without an audio-scale check.
+
+The retained-constraint arm needs genuinely organized data. Do not apply the
+same-style V3 assumption to arbitrary mixed-instrument groups.
+
+### Evaluation contract
+
+- Full held-out pitch x instrument counts are balanced; diagnostics use labels,
+  training and reconstruction FT do not.
+- Recompute current source code/label mappings at each evaluation if the
+  encoder or codebook can move. Report current mapping and fixed initial mapping
+  separately, plus assignment agreement; never silently substitute one.
+- Measure content accuracy, per-instrument results, weighted/macro code purity,
+  active codes, usage perplexity, and both directions of factor leakage using
+  recording-disjoint probes. Chance accuracy is1/12 on balanced source factors.
+- Test swaps: content from instrument A/pitch C, style from instrument B/pitch E
+  should reconstruct instrument B/pitch C. Use synthetic reference audio where
+  possible, pitch/timbre readouts, spectrograms and listening examples. Same-input
+  reconstruction cannot rule out one branch carrying both factors.
+- Report source retention and all trajectories, not only a target-score peak.
+  Primary IBP evidence requires preserved factor control/leakage behavior, not
+  recognition gains alone. A failed or un-disentangled source cannot falsify IBP.
+
+## Supervised V3-shaped baseline (IBP-H3)
+
+User-proposed and scientifically useful: replace the source factor-discovery
+mechanism while keeping the autoencoder/VQ bottleneck comparable. This is an
+explicit supervised control, NOT a label-free method result.
+
+Keep encoder, C/S widths, K12, decoder, mel data, BN and reconstruction/commitment
+unchanged. Shuffle individual source notes across samples instead of giving
+same-style organization. Train pitch predictions from content and instrument
+predictions from style, with no four-term V3 loss. A possible objective is:
+
+    L_supervised = L_recon + .01 L_commit
+                 + lambda_c CE(content_logits, pitch)
+                 + lambda_s CE(style_logits, instrument)
+
+The pitch classifier should supervise the actual discrete-content interface,
+not a disconnected bypass; decoder receives predicted codes/style, never labels
+or teacher-forced symbols. Both heads are discarded for reconstruction-only FT.
+Choose source weights from source validation only, with matched training budget.
+
+Classification is not enough: require similar source content accuracy, timbre
+readout, cross-factor leakage and swap behavior before saying the two sources
+are behavior-matched. If supervised classification yields entangled features,
+report that mismatch; do not interpret failed FT as evidence against supervised
+IBP. Additional invariance/adversarial losses would be separately declared.
+
+Interpretation: persistence in both sources suggests a broader consequence of
+learned factorization; persistence only in V3 after source-health matching
+motivates investigating its geometry/constraints. Neither result alone proves
+a mechanism. A reconstruction-pretrained same-architecture control is essential
+to distinguish factorization from generic pretraining.
+
+## Deferred work and boundaries
+
+- New content is deliberately deferred until new-style audio results. Decide
+  absolute pitch vs pitch class then: another octave is not a new pitch class.
+  Capacity, old/new replay and new-atom initialization must be matched.
+- beta-TCVAE: remove extra TC regularization first (ordinary VAE KL retained),
+  then a separately registered pure-reconstruction arm. Ada-GVAE: remove both
+  paired-data assumptions and posterior aggregation. EC2-VAE is a relevant
+  published reconstruction-transfer reference, not evidence of novelty.
+- Before a strong acquisition/transfer asymmetry claim, compare checkpoints
+  before/during/after source disentanglement emergence with the same target FT.
+
+## References
+
+- [V3, ICLR2025, sections4.3 andAppendixA/B](https://arxiv.org/html/2407.03824v3)
+- [beta-TCVAE](https://arxiv.org/abs/1802.04942)
+- [Ada-GVAE / weakly supervised disentanglement](https://proceedings.mlr.press/v119/locatello20a.html)
+- [EC2-VAE](https://arxiv.org/abs/1906.03626)

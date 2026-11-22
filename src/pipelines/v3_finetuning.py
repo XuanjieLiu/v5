@@ -13,6 +13,8 @@ def original_finetune_v3_config(source_config, decoder_style_mode, structure_wei
     if decoder_style_mode not in {"fragment", "page_mean"}:
         raise ValueError("decoder_style_mode must be fragment or page_mean")
     config = deepcopy(source_config)
+    # RD supervision belongs to source pretraining, never reconstruction-only FT.
+    config.pop("representation_distillation", None)
     config["model_config"]["decoder_style_mode"] = decoder_style_mode
     # The pretrained substrate uses rank regularization; the original V3
     # adaptation objective does not. Keep unpooled style for structure losses.
