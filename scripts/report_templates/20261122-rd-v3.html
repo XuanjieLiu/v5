@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="RD-V3 source pretraining and matched fine-tuning on novel HEX glyphs and colors.">
+<title>RD-V3 Source Age and OOD Transfer | V5 Research</title>
+<link rel="stylesheet" href="assets/report.css"><link rel="stylesheet" href="assets/rd-v3.css">
+<script defer src="assets/visualizations.js"></script><script defer src="assets/report.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="wrap"><div class="brand">V5 / Research reports</div><div class="edition">November 22, 2026 &middot; Report 03</div></div></header>
+<main>
+<div class="hero wrap">
+ <p class="eyebrow">REPRESENTATION DISTILLATION / HEX / OOD TRANSFER</p>
+ <h1>RD-V3 source age<br>and OOD transfer.</h1>
+ <p class="deck">Source recognition saturates within the first few epochs. Downstream transfer still depends on the checkpoint and the task. New-color recognition improves through epoch 50, while new-glyph recognition is strongest at epoch 20 among the four ages tested.</p>
+ <div class="abstract">
+  <div><strong>12</strong><span>Completed RD-V3 fine-tunes<br>Four source ages &times; three OOD tasks</span></div>
+  <div><strong>100.00%</strong><span>Final OOD fixed-map recognition<br>New style / 50-epoch source</span></div>
+  <div><strong>78.44% / 83.65%</strong><span>Final A–F recognition at 20 source epochs<br>New content / new content + style</span></div>
+ </div>
+</div>
+<nav class="contents" aria-label="Report sections"><div class="wrap">
+ <a href="#framework">RD-V3</a><a href="#source">Source training</a><a href="#protocol">OOD protocols</a><a href="#newstyle">New style</a><a href="#newcontent">New content</a><a href="#content_style">Both shifts</a><a href="#conclusions">Conclusions</a><a href="#evidence">Evidence</a>
+</div></nav>
+<div class="wrap">
+<section id="framework">
+ <h2>Can the learned representation transfer?</h2>
+ <p class="lead">The inductive bias internalization (IBI) question is whether a student can acquire V3's content/style representations from a pretrained teacher and use them to learn new factors through reconstruction. We distill an independently initialized V3 student on source HEX images, then fine-tune the student with reconstruction and commitment.</p>
+ <figure class="diagram"><img src="assets/rd-v3-training.png" alt="Same source image enters a frozen V3 teacher and a trainable V3 student. The student matches the two teacher embeddings with variance-normalized MSE and reconstructs with its own VQ and decoder."></figure>
+ <div class="downloads"><a href="assets/rd-v3-training.png" download>RD-V3 framework PNG</a><button type="button" class="model-trigger" aria-haspopup="dialog">View framework</button></div>
+ <dl class="protocol">
+  <div><dt>TEACHER AND STUDENT</dt><dd>Frozen HEX MEAN-RANK2 V3, file epoch 59. Both use 512D content and style and a native K16 VQ. Student encoder and decoder start independently. The student's own K16 initializes from first-batch KMeans and updates through EMA.</dd></div>
+  <div><dt>EMBEDDING TARGETS</dt><dd>Match pre-VQ content and per-fragment style on the same source image. The student reconstructs with its own quantized content and page-mean style. The four V3 terms and rank diagnostics contribute zero gradient to RD pretraining.</dd></div>
+  <div><dt>VARIANCE-NORMALIZED MSE</dt><dd>For each branch, divide teacher–student embedding MSE by the mean of the per-dimension teacher variances on 2,048 source train pages (32,768 fragments). Fixed scales: content <strong>$content_variance</strong>, style <strong>$style_variance</strong>. Both normalized terms have weight 1.</dd></div>
+  <div><dt>BATCH NORMALIZATION</dt><dd>Both architectures retain encoder and decoder BatchNorm. The teacher uses frozen running statistics in evaluation mode. The student uses batch statistics during training and accumulates its own running statistics.</dd></div>
+ </dl>
+</section>
+<section id="source">
+ <h2>Source semantics saturate early.</h2>
+ <p class="lead">The 200-epoch comparison used a common frozen teacher and a common training protocol. Both students reached 100% full-validation one-to-one recognition. The lower source-validation RD objective selected LR 1e−4 for the same-seed source-age replica.</p>
+ $pair
+ <p class="table-note">Source VAL has 10,000 pages / 160,000 fragments. File epochs are zero-based. The leakage columns are held-out, page-disjoint whitened linear probes. A high raw content → style score indicates style information is accessible in continuous content features. The LR 1e−4 selected checkpoint scored about 10.4 percentage points above the teacher on this probe.</p>
+ <figure class="chart"><img src="assets/source-validation.svg" alt="Validation reconstruction fluctuates over training while source one-to-one recognition is near saturation. The continuation starts past fifty completed epochs."><figcaption>Source validation across the 50-epoch replica and its recorded continuation. Markers denote the four source ages with completed OOD tests.</figcaption></figure>
+ $ages
+ <p class="table-note">VQ → style chance is 12.5% over the eight source styles. Source recognition, reconstruction and leakage describe different aspects of the representation.</p>
+ <div class="note"><strong>100-epoch extension at the evidence cutoff.</strong> Job 314547 has completed $completed_source epochs ($source_updates source updates). Jobs 314548, 314549 and 314550 are waiting for successful source completion. Their preregistered input is the permanent file-epoch 99 snapshot. This edition reports the 1/5/20/50-epoch OOD matrix.</div>
+</section>
+<section id="protocol">
+ <h2>Three matched OOD tasks.</h2>
+ <p class="lead">Each source age runs the same 10,000-step fine-tuning recipe within its target task. The reference row in each group starts from the original V3 teacher and uses the matching V5 protocol.</p>
+ <div class="table-scroll"><table class="rd-design"><thead><tr><th>Task</th><th>Target data per glyph × color</th><th>Images per update</th><th>Codebook and objective</th></tr></thead><tbody>
+  <tr><td>New style</td><td>16 known glyphs in eight new colors, 256 train images per cell</td><td>170 randomized triplets / 510 images</td><td>Frozen K16. Recon + 0.1 commitment</td></tr>
+  <tr><td>New content</td><td>A–F in the eight original colors, 256 train images per cell. Old-glyph replay pool: 10,000 per cell</td><td>384 new + 384 old, one mixed forward</td><td>K16 → K32. Image EMA, sum of both domain losses</td></tr>
+  <tr><td>New content + style</td><td>22 glyphs in eight new colors, 256 train images per cell in both domains</td><td>384 new + 384 old, one mixed forward</td><td>K16 → K32. Image EMA, sum of both domain losses</td></tr>
+ </tbody></table></div>
+ <p class="table-note">New-domain dataset pools use 256 / 64 / 256 samples per glyph × color (train / validation / test). The K32 arms use a fixed 16 images per cell for checkpoint validation and 256 per cell for final test. AdamW 1e−4, weight decay 0.01, seed 0, per-image style decoding. The four V3 losses, RD, rank and arithmetic are off during all fine-tuning.</p>
+ <div class="columns">
+  <div><h3>New style: fixed source mapping</h3><p>Both the OOD and seen test scores use the run's pre-fine-tuning source mapping. OOD test has 32,768 images and seen test has 160,000. Best uses the saved OOD validation objective.</p></div>
+  <div><h3>New content: one 22-label map</h3><p>At each checkpoint, label each code by its majority on a separate balanced train pool (128 images per label). Full tests contain 12,288 new and 32,768 old images. Best minimizes A–F validation reconstruction.</p></div>
+ </div>
+ <p class="table-note">K32 adds 16 unlabeled new-train feature centroids by KMeans, then updates all 32 slots by image EMA. The step-0 scores for K32 are measured after expansion. The initial-map column measures code identity retention. Current-map recognition allows code IDs to change.</p>
+ <figure class="chart"><img src="assets/transfer-by-source-age.svg" alt="Recognition before and after fine-tuning at source ages 1, 5, 20 and 50. Only new-style final recognition rises monotonically."><figcaption>Primary test recognition by source age, with the original V3 final score as a reference in each panel. New style uses fixed mapping. New content uses current calibrated majority mapping.</figcaption></figure>
+ <p class="table-note">Click a percentage in the following tables to open its checkpoint-specific code-match and reconstruction gallery. Figures use validation examples. Table values below use the full held-out tests.</p>
+</section>
+<section id="newstyle">
+ <h2>New style</h2>
+ <p class="lead">Final fixed-map OOD recognition rises from 53.13% to 100.00% across the four source ages. At 1 and 5 epochs, fine-tuning reduces OOD recognition and seen-color retention relative to each source's own starting score.</p>
+ $newstyle
+ <p class="table-note">The historical Original V3 style artifact lacks code purity, shown as a dash.</p>
+ <details class="metric-details"><summary>Best and final reconstruction, purity and retention</summary>$newstyle_health</details>
+</section>
+<section id="newcontent">
+ <h2>New content in the original colors</h2>
+ <p class="lead">The 20-epoch checkpoint gives the best A–F recognition among the four source ages. At 50 epochs, final recognition falls from 78.44% to 54.87% compared with the 20-epoch source, while new-test reconstruction MSE falls from 0.00801 to 0.00265.</p>
+ $newcontent
+ <p class="table-note">At the 50-epoch source's final checkpoint, 1,426 of 2,048 uppercase E images are mapped to 8. The same checkpoint maps 1,180 of 2,048 uppercase C images to uppercase F. Old glyph recognition remains 98.95% with the updated map.</p>
+ <details class="metric-details"><summary>Best and final reconstruction, purity and retention</summary>$newcontent_health</details>
+</section>
+<section id="content_style">
+ <h2>New content in new colors</h2>
+ <p class="lead">The retry fills the 5-epoch result at $retry_score new-glyph recognition. Final A–F recognition is 83.65% at 20 epochs and 81.23% at 50 epochs. The 50-epoch source has higher old-glyph recognition and joint purity in this task.</p>
+ $content_style
+ <p class="table-note">Old glyphs are evaluated in new colors in this group. Job 312990 hit CUDA OOM during model loading before training. Job 314546 completed the same protocol from the same file-epoch 4 snapshot, using a fresh run and K32 expansion.</p>
+ <details class="metric-details"><summary>Best and final reconstruction, purity and retention</summary>$content_style_health</details>
+</section>
+<section id="conclusions">
+ <h2>What the experiment establishes</h2>
+ <div class="columns">
+  <div><h3>Transfer differs by target</h3><p>RD-V3 reaches the original V3 reference's near-perfect new-style score by 50 source epochs. Both content-expansion tasks remain below their original V3 references. The shorter source checkpoint can transfer better to new glyphs even when both source checkpoints have saturated HEX recognition.</p></div>
+  <div><h3>Evidence for IBI remains conditional</h3><p>The student inherits information through teacher embeddings and retains same-style source pages, architecture and VQ. Source leakage differs between teacher and student. The source-age series follows one seed-0 trajectory, and K32 initialization is refitted independently for each source and target. These controls permit a transfer comparison. The mechanism of internalization remains an open question.</p></div>
+ </div>
+</section>
+<section id="evidence">
+ <h2>Evidence and reproducibility</h2>
+ <p class="lead">The report uses saved validation and test artifacts. The build verifies minimum validation-loss selection, balanced evaluation counts, metric recomputation and identical test pages within each task.</p>
+ <p class="table-note">Evidence captured $snapshot (Dubai). Twelve finished RD-V3 OOD runs and three matched original V3 references are included.</p>
+ <div class="downloads">
+  <a href="data/results.csv" download>Results CSV</a><a href="data/results.json">Results JSON</a><a href="data/provenance.json">Provenance and hashes</a><a href="data/rq6-protocol.md">RQ6 protocol</a><a href="data/source/independent-source-audit.json">Source audit</a><a href="data/follow-up-jobs.tsv">Job receipt</a><a href="data/snapshot.txt">Status at capture</a>
+ </div>
+ <div class="source-list">$details</div>
+</section>
+</div></main>
+<div id="model-preview" class="model-preview" hidden><img src="assets/rd-v3-training.png" alt="RD-V3 training framework preview."></div>
+<dialog id="visual-dialog" aria-labelledby="visual-title">
+ <div class="dialog-heading"><div><h2 id="visual-title"></h2><p id="visual-run" class="run-name"></p></div><button id="visual-close" type="button" aria-label="Close visualizations" title="Close">&times;</button></div>
+ <p id="visual-context"></p><div id="visual-tabs" role="tablist" aria-label="Checkpoint figures"></div>
+ <figure id="visual-panel" role="tabpanel"><img id="visual-image" alt=""><figcaption id="visual-caption"></figcaption></figure>
+ <a id="visual-original" target="_blank" rel="noopener">Full-resolution image</a>
+</dialog>
+<footer class="footer"><div class="wrap"><p>V5 Research &middot; November 22, 2026<br>RD-V3 source age and OOD transfer.</p><p>Offline edition<br>Extract the full folder and open <code>index.html</code>.</p></div></footer>
+</body></html>

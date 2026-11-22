@@ -130,8 +130,12 @@ with unchanged model/BN/VQ/teacher. Failure blocks source launch via afterok.
 
 All four initial source snapshots were saved. Eleven FT arms completed 10k.
 Job312990 failed during GPU model preparation before training. The authorized
-retry uses the same epoch4 snapshot, data, seed and training recipe in fresh
-run and expansion paths.
+retry used the same epoch4 snapshot, data, seed and training recipe in fresh
+run and expansion paths. Job314546 completed 10,000 steps, with validation-
+selected best equal to final. Held-out A–F/old-glyph recognition is
+.41593/.68091 and joint purity is .60929, all in new colors.
+
+[Offline RD-V3 evidence report](../../reports/2026-11-22-rd-v3-source-age-and-ood-transfer/index.html).
 
 The authorized RD-V3 continuation restores the epoch49 checkpoint and runs 50
 additional epochs through epoch99 (250,000 cumulative updates). After Slurm

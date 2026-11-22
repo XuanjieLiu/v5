@@ -33,6 +33,7 @@ Current report builders:
 |---|---|---|
 | `2026-10-25-one-image-adaptation-and-arithmetic` | `scripts/build_oct25_report.py` | `scripts/check_offline_report.py` |
 | `2026-11-02-new-content-finetuning-and-codebook-capacity` | `scripts/build_newcontent_report.py` | `scripts/check_newcontent_report.py` |
+| `2026-11-22-rd-v3-source-age-and-ood-transfer` | `scripts/build_rd_v3_report.py` | `scripts/check_rd_v3_report.mjs` |
 
 Run Python builders and browser checks on allocated SLURM compute nodes,
 never on the login node. See [README.md](README.md#resource-rule).

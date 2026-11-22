@@ -4,8 +4,8 @@ Smoke and exploratory runs are excluded.
 
 Updated 2026-11-22.
 
-The first source-age campaign is archived. Its failed E005 joint task is
-resubmitted alongside the three E100 tasks. H5 jobs259544/259545
+The first source-age campaign and the completed E005 joint retry are archived.
+The three E100 tasks await their source snapshot. H5 jobs259544/259545
 completed 10,000 steps and are archived. The IBP audio source-pretraining lifecycle is owned by the
 [VVI active ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md),
 with the cross-project plan in [RQ6](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md).
@@ -23,7 +23,7 @@ The image RD-V3 pair310475/310476 completed200epochs and moved to VVI ARCHIVE.
 selects LR1e-4 by source-val loss, with continuous-leakage caveats. The
 50-epoch replica312731 completed, and its continuation is in VVI ACTIVE.
 
-## IBI E005 retry and E100 transfer
+## IBI E100 transfer
 
 [Protocol](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#e005-retry-and-e100-transfer-2026-11-22).
 The original 12 submissions are recorded in
@@ -33,7 +33,6 @@ The original 12 submissions are recorded in
 
 | ID | Run | Config | Prerequisite | Slurm Job | Status |
 |---|---|---|---|---|---|---|
-| RD-E005-content_style-R1 | `20261122-1434__ibi_rd_e005_content_style_v3loss0_s0_10k_r1` | [config](../configs/ibi/rd_e005_content_style_10k_r1.yaml) | source snapshot 4 (present) | 314546 | submitted to ws-ia |
 | RD-E100-newstyle | `20261122-1434__ibi_rd_e100_newstyle_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_newstyle_10k.yaml) | source snapshot 99 after successful continuation | 314548 | afterok:314547 |
 | RD-E100-newcontent | `20261122-1434__ibi_rd_e100_newcontent_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_newcontent_10k.yaml) | source snapshot 99 after successful continuation | 314549 | afterok:314547 |
 | RD-E100-content_style | `20261122-1434__ibi_rd_e100_content_style_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_content_style_10k.yaml) | source snapshot 99 after successful continuation | 314550 | afterok:314547 |

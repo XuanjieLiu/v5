@@ -1,0 +1,14 @@
+.rd-design td { min-width: 150px; }
+.rd-results th { white-space: normal; min-width: 91px; }
+.rd-results th:first-child { min-width: 175px; }
+.metric-details { margin-top: 15px; }
+.metric-details > summary { cursor: pointer; font-weight: 650; }
+.metric-details > .table-scroll { margin-top: 12px; }
+#framework .downloads { align-items: center; flex-wrap: wrap; }
+#framework .model-trigger { margin-left: 10px; }
+.source-list code { overflow-wrap: anywhere; }
+@media (max-width: 650px) {
+  #protocol .chart img { width: 100%; }
+  #visual-image { height: auto; max-height: 50vh; }
+  #framework .model-trigger { margin-left: 0; }
+}
