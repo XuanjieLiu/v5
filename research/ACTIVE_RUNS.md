@@ -5,7 +5,7 @@ Smoke and exploratory runs are excluded.
 Updated 2026-11-22.
 
 The first source-age campaign is archived. Its failed E005 joint task is
-registered for retry alongside the three E100 tasks. H5 jobs259544/259545
+resubmitted alongside the three E100 tasks. H5 jobs259544/259545
 completed 10,000 steps and are archived. The IBP audio source-pretraining lifecycle is owned by the
 [VVI active ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md),
 with the cross-project plan in [RQ6](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md).
@@ -28,14 +28,15 @@ selects LR1e-4 by source-val loss, with continuous-leakage caveats. The
 [Protocol](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#e005-retry-and-e100-transfer-2026-11-22).
 The original 12 submissions are recorded in
 `runs/campaigns/20261121_rd_source_age/submitted_jobs.json` and summarized in
-[Archive](ARCHIVE.md).
+[Archive](ARCHIVE.md). The retry and E100 submission receipt is
+`runs/campaigns/20261122-1434_rd_e100_and_e005_retry/slurm_jobs.tsv`.
 
 | ID | Run | Config | Prerequisite | Slurm Job | Status |
 |---|---|---|---|---|---|---|
-| RD-E005-content_style-R1 | `20261122-1434__ibi_rd_e005_content_style_v3loss0_s0_10k_r1` | [config](../configs/ibi/rd_e005_content_style_10k_r1.yaml) | source snapshot 4 (present) | TBD | registered for submission |
-| RD-E100-newstyle | `20261122-1434__ibi_rd_e100_newstyle_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_newstyle_10k.yaml) | source snapshot 99 after successful continuation | TBD | registered for submission |
-| RD-E100-newcontent | `20261122-1434__ibi_rd_e100_newcontent_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_newcontent_10k.yaml) | source snapshot 99 after successful continuation | TBD | registered for submission |
-| RD-E100-content_style | `20261122-1434__ibi_rd_e100_content_style_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_content_style_10k.yaml) | source snapshot 99 after successful continuation | TBD | registered for submission |
+| RD-E005-content_style-R1 | `20261122-1434__ibi_rd_e005_content_style_v3loss0_s0_10k_r1` | [config](../configs/ibi/rd_e005_content_style_10k_r1.yaml) | source snapshot 4 (present) | 314546 | submitted to ws-ia |
+| RD-E100-newstyle | `20261122-1434__ibi_rd_e100_newstyle_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_newstyle_10k.yaml) | source snapshot 99 after successful continuation | 314548 | afterok:314547 |
+| RD-E100-newcontent | `20261122-1434__ibi_rd_e100_newcontent_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_newcontent_10k.yaml) | source snapshot 99 after successful continuation | 314549 | afterok:314547 |
+| RD-E100-content_style | `20261122-1434__ibi_rd_e100_content_style_v3loss0_s0_10k` | [config](../configs/ibi/rd_e100_content_style_10k.yaml) | source snapshot 99 after successful continuation | 314550 | afterok:314547 |
 
 ## Previous Acceptance Notes
 
