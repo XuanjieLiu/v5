@@ -126,6 +126,24 @@ been submitted until it appears there. Preflight checks exact template matching,
 three actual RD CUDA10update paths, and re-audits old best/final source states
 with unchanged model/BN/VQ/teacher. Failure blocks source launch via afterok.
 
+## E005 retry and E100 transfer, 2026-11-22
+
+All four initial source snapshots were saved. Eleven FT arms completed 10k.
+Job312990 failed during GPU model preparation before training. The authorized
+retry uses the same epoch4 snapshot, data, seed and training recipe in fresh
+run and expansion paths.
+
+The authorized RD-V3 continuation restores the epoch49 checkpoint and runs 50
+additional epochs through epoch99 (250,000 cumulative updates). After Slurm
+reports source success, three dependent 10k jobs use the permanent epoch99
+snapshot. Each uses its corresponding earlier matched FT protocol. The two
+K32 tasks fit their own unlabeled new-train expansion. Report each task's
+original validation-selected and final results, including old-content
+retention and reconstruction. The source snapshot age is fixed at 100 epochs.
+
+[Active runs](../ACTIVE_RUNS.md) · [Terminal runs](../ARCHIVE.md) ·
+[Source settings](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-rd-hex-s2-r1----continue-through-completed-epoch-100).
+
 ## Stage 1: mel V3 audio pretraining (authorized now)
 
 - Reproduce InsNotes pitch/timbre pretraining, with mel spectra requested by the
