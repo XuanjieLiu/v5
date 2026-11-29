@@ -45,8 +45,8 @@ retains same-style pages and mean-style decoding to match the teacher.
 
 | ID | Hypothesis | Current status | Decisive control |
 |---|---|---|---|
-| IBP-H1 | V3's visual persistence extends to pitch/timbre audio | MEAN source improves, but instrument-dependent code permutations remain; persistence untested | same healthy pretrained model, keep/remove V3 loss on new instruments |
-| IBP-H2 | Organized data cease to be necessary after successful acquisition | pending | independently vary V3 loss and same-style vs mixed-style grouping |
+| IBP-H1 | V3's visual persistence extends to pitch/timbre audio | STFT source passes stock test; first new-instrument pilot submitted | same healthy pretrained model, keep/remove V3 loss on new instruments |
+| IBP-H2 | Organized data cease to be necessary after successful acquisition | matched mixed-instrument STFT pilot submitted | compare same-style and mixed-style grouping under the same loss |
 | IBP-H3 | Persistence can follow supervised factor learning, not only V3 | proposed supervised baseline | matched architecture/data/budget and source behavior; remove all label losses in FT |
 | IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | pending | reconstruction-pretrained and random-init controls |
 | IBP-H5 | Persistence occurs in another architecture/objective | deferred | beta-TCVAE then Ada-GVAE; do not change modality and architecture together |
@@ -310,7 +310,7 @@ carry an unsupervised teacher's information. Recon-only source pretraining is
 deferred at the user's request; call it a baseline and a pretraining-constraint
 ablation, not a known failure. It remains necessary before broad causal claims.
 
-## Stage 2: new-style fine-tuning (conditional, not launched)
+## Stage 2: new-style fine-tuning
 
 Reserve GM programs [0,4,73,78] (piano, electric piano, flute, Irish flute).
 Use new independent recordings and stable global instrument IDs, not conflicting
@@ -337,6 +337,26 @@ by importing the successful image LR without an audio-scale check.
 
 The retained-constraint arm needs genuinely organized data. Do not apply the
 same-style V3 assumption to arbitrary mixed-instrument groups.
+
+### STFT pilot, 2026-11-29
+
+The stock STFT source job321340 ended before its 10k-epoch budget. The
+loss-selected file epoch7567 and latest epoch7570 both reach 100% codebook
+accuracy and global one-to-one on 1,440 stock source test notes. Use only
+`cp_epoch7567.pt` for the matched target pilot, selected by source validation
+loss. [VVI source acceptance](../../../variance-versus-invariance/experiment_log/ARCHIVE.md).
+
+The user authorized new-instrument IBI testing with that checkpoint.
+Preparation342567 generated four reserved programs with the same STFT and
+SoundFont pipeline. GPU preflight342570 checks balanced source validation,
+chooses the common FT learning rate on target validation only, and evaluates
+zero-shot test results. Formal seed-0 jobs342571/342572/342573 wait on that
+preflight and run organized/V3, organized/reconstruction and mixed/reconstruction,
+respectively. A mixed batch shuffles the same 384 notes as its paired
+organized batch. Each arm freezes K12 and uses 10k updates without replay.
+Best-validation and final evaluations include fixed-source and current
+mappings, source retention, latent readouts and paired pitch/timbre swaps.
+[Registered VVI experiment](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-audio-stft-s1----new-instrument-constraint-removal).
 
 ### Evaluation contract
 
