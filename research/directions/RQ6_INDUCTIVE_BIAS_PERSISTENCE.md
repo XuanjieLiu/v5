@@ -358,6 +358,15 @@ Best-validation and final evaluations include fixed-source and current
 mappings, source retention, latent readouts and paired pitch/timbre swaps.
 [Registered VVI experiment](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-audio-stft-s1----new-instrument-constraint-removal).
 
+Preflight passed and selected shared AdamW LR .0001. Zero-shot balanced
+source and target tests give fixed source-map pitch accuracy .999884 and
+.603958, respectively (8,640 and 4,800 notes); log-STFT MSE .299550 and
+3.032980. On source swaps, spectral readouts give pitch1.000000 and
+instrument.670139, with both real-reference readouts1.000000. The raw style
+branch still decodes source pitch at .978819. This is a strong source codebook
+with incomplete factor isolation. The zero-shot metrics are baselines for
+retention and transfer, not fine-tuning results.
+
 ### Evaluation contract
 
 - Full held-out pitch x instrument counts are balanced; diagnostics use labels,
