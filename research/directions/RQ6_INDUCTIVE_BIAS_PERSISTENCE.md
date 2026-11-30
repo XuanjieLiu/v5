@@ -45,8 +45,8 @@ retains same-style pages and mean-style decoding to match the teacher.
 
 | ID | Hypothesis | Current status | Decisive control |
 |---|---|---|---|
-| IBP-H1 | V3's visual persistence extends to pitch/timbre audio | STFT source passes stock test; first new-instrument pilot submitted | same healthy pretrained model, keep/remove V3 loss on new instruments |
-| IBP-H2 | Organized data cease to be necessary after successful acquisition | matched mixed-instrument STFT pilot submitted | compare same-style and mixed-style grouping under the same loss |
+| IBP-H1 | V3's visual persistence extends to pitch/timbre audio | STFT target reconstruction improves and source pitch persists; target pitch and source timbre control fall short | same healthy pretrained model, keep/remove V3 loss on new instruments |
+| IBP-H2 | Organized data cease to be necessary after successful acquisition | STFT per-note reconstruction arms have identical target pitch confusion after batch reordering | compare grouping in an objective that uses it |
 | IBP-H3 | Persistence can follow supervised factor learning, not only V3 | proposed supervised baseline | matched architecture/data/budget and source behavior; remove all label losses in FT |
 | IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | pending | reconstruction-pretrained and random-init controls |
 | IBP-H5 | Persistence occurs in another architecture/objective | deferred | beta-TCVAE then Ada-GVAE; do not change modality and architecture together |
@@ -366,6 +366,22 @@ instrument.670139, with both real-reference readouts1.000000. The raw style
 branch still decodes source pitch at .978819. This is a strong source codebook
 with incomplete factor isolation. The zero-shot metrics are baselines for
 retention and transfer, not fine-tuning results.
+
+### STFT pilot acceptance, 2026-11-30
+
+All three runs completed 10k updates, with validation-best equal to final.
+Target log-STFT MSE falls by about 90% in each arm. Fixed-map source pitch
+stays above 98%. Fixed-map new-instrument pitch reaches 87.50% with V3 and
+83.33% in both reconstruction arms, below the registered 95% criterion. All
+target code errors are on GM program 78 (whistle); piano, electric piano, and
+flute each reach 100% in all three arms. Target instrument swap scores are
+97.92%, 87.08%, and 89.17%, respectively. Source instrument swap scores
+fall from 67.01% zero-shot to 5.44–8.22%.
+
+The seed-0 pilot supports partial transfer and retention of old pitch codes.
+The joint IBI criterion remains unmet. Batch reordering under the per-note
+reconstruction objective leaves the same target confusion matrix.
+[VVI acceptance and failure analysis](../../../variance-versus-invariance/experiment_log/analyses/20261130_INSNOTES_STFT_IBI_ACCEPTANCE.md).
 
 ### Evaluation contract
 
