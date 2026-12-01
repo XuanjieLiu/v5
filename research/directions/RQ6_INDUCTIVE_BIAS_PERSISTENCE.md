@@ -383,6 +383,17 @@ The joint IBI criterion remains unmet. Batch reordering under the per-note
 reconstruction objective leaves the same target confusion matrix.
 [VVI acceptance and failure analysis](../../../variance-versus-invariance/experiment_log/analyses/20261130_INSNOTES_STFT_IBI_ACCEPTANCE.md).
 
+### Matched STFT continuation, 2026-12-01
+
+The user authorized continuing all three arms to 20k cumulative updates
+to check the late reconstruction trajectory. Jobs345824/345825/345826
+start from their own 10k final model and BN buffers, use the original batch
+sequence, frozen K12, and AdamW settings. AdamW moments start fresh because
+the parent finals store only model state. Retain the same validation loss
+selection and compare both new checkpoints to the fixed 10k test outcomes.
+Job345827 assembles 0–20k loss and validation metric plots after the three
+training jobs. [VVI continuation protocol](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-audio-stft-s1-r1----extend-the-matched-pilot-to-20k-updates).
+
 ### Evaluation contract
 
 - Full held-out pitch x instrument counts are balanced; diagnostics use labels,
