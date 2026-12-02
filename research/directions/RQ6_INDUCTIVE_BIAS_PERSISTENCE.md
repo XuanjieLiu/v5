@@ -394,6 +394,15 @@ selection and compare both new checkpoints to the fixed 10k test outcomes.
 Job345827 assembles 0–20k loss and validation metric plots after the three
 training jobs. [VVI continuation protocol](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-audio-stft-s1-r1----extend-the-matched-pilot-to-20k-updates).
 
+All three continuations and the aggregate report completed. Target test
+MSE is 5.58–6.42% below each arm's own 10k result. Fixed target pitch ends
+at 83.33% across arms. Keep V3 ends at 88.54% source pitch and 11 active
+codes after the source drop around 15k. The two reconstruction arms end at
+94.98% and 93.84% source pitch. Their validation loss minima are 18.5k
+and 19k, versus 20k with V3 retained. The joint IBI criterion remains
+unmet across best and final checkpoints.
+[20k acceptance and swap comparison](../../../variance-versus-invariance/experiment_log/analyses/20261202_INSNOTES_STFT_IBI_20K_ACCEPTANCE.md).
+
 ### Evaluation contract
 
 - Full held-out pitch x instrument counts are balanced; diagnostics use labels,
