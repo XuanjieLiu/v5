@@ -403,6 +403,17 @@ and 19k, versus 20k with V3 retained. The joint IBI criterion remains
 unmet across best and final checkpoints.
 [20k acceptance and swap comparison](../../../variance-versus-invariance/experiment_log/analyses/20261202_INSNOTES_STFT_IBI_20K_ACCEPTANCE.md).
 
+### Preserved IBI source and stock continuation, 2026-12-02
+
+The original file epoch7567 remains at its existing path and has a read-only
+copy at `variance-versus-invariance/logs/insnotes_ibi_source_anchor/cp_epoch7567.pt`
+on the cluster. Both match SHA-256
+`c2871928db426379f3c651f10bd87d34b173ef999ca51e98c22f0bf5bf7a534f`.
+Source job347280 starts separately from the newer epoch7570 and fills the
+remaining 2,429 stock pretraining epochs. Keep epoch7567 as the IBI source
+anchor when comparing later source checkpoints.
+[VVI source continuation protocol](../../../variance-versus-invariance/experiment_log/SETTINGS.md#insnotes-upstream-stft-s1-r1----complete-the-original-10k-epoch-budget).
+
 ### Evaluation contract
 
 - Full held-out pitch x instrument counts are balanced; diagnostics use labels,
