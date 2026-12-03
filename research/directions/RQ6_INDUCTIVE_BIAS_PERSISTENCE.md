@@ -414,6 +414,10 @@ remaining 2,429 stock pretraining epochs. Keep epoch7567 as the IBI source
 anchor when comparing later source checkpoints.
 [VVI source continuation protocol](../../../variance-versus-invariance/experiment_log/SETTINGS.md#insnotes-upstream-stft-s1-r1----complete-the-original-10k-epoch-budget).
 
+On 2026-12-03, the source continuation resumed under job349868 from
+the last committed file epoch8918 after a GPU memory failure on requeue.
+The independent epoch7567 copy still matches the IBI source hash.
+
 ### Evaluation contract
 
 - Full held-out pitch x instrument counts are balanced; diagnostics use labels,
