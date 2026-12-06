@@ -418,6 +418,13 @@ On 2026-12-03, the source continuation resumed under job349868 from
 the last committed file epoch8918 after a GPU memory failure on requeue.
 The independent epoch7567 copy still matches the IBI source hash.
 
+Job349868 completed 10,000 epochs (300,000 steps) and evaluated the stock
+InsNotes test on 2026-12-04. Validation-loss best is file9893 (.308709) and
+final is file9999 (.315060). Both give 100% codebook accuracy and global
+Hungarian one-to-one on 1,440 notes with 12 active codes. Their confusion
+matrices and mappings exactly match the preserved epoch7567 IBI source in
+that test. [VVI run archive](../../../variance-versus-invariance/experiment_log/ARCHIVE.md).
+
 ### Evaluation contract
 
 - Full held-out pitch x instrument counts are balanced; diagnostics use labels,
