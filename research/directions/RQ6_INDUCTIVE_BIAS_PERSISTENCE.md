@@ -436,6 +436,12 @@ uses zero-shot, validation-best and final, with the existing held-out
 reconstruction, fixed pitch, source retention and swap metrics.
 [VVI matched protocol](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-audio-stft-s2----matched-source-checkpoint-comparison).
 
+Preflight passed. The 7,568 → 9,894 zero-shot source fixed pitch is
+99.99% → 100%, and target fixed pitch is 60.40% → 55.52%. Target
+swap pitch is 60.83% → 50.83%, with instrument readout 26.88% → 26.25%.
+These are pre-fine-tuning results. Comparison jobs353881/353882 are queued
+after the matched 10k/20k arms for held-out comparisons and paired curves.
+
 ### Evaluation contract
 
 - Full held-out pitch x instrument counts are balanced; diagnostics use labels,
