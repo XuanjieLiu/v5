@@ -425,6 +425,17 @@ Hungarian one-to-one on 1,440 notes with 12 active codes. Their confusion
 matrices and mappings exactly match the preserved epoch7567 IBI source in
 that test. [VVI run archive](../../../variance-versus-invariance/experiment_log/ARCHIVE.md).
 
+### Matched source checkpoint comparison, 2026-12-06
+
+Repeat the 7,568-epoch source IBI design using the stock validation-loss
+best at 9,894 completed epochs. The new preflight353872 reuses the
+original LR, fixed mapping and ordered batch hashes. The three matched
+10k jobs are 353875/353877/353879; the 20k continuations are
+353876/353878/353880 and repeat the 10k optimizer reset. The comparison
+uses zero-shot, validation-best and final, with the existing held-out
+reconstruction, fixed pitch, source retention and swap metrics.
+[VVI matched protocol](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-audio-stft-s2----matched-source-checkpoint-comparison).
+
 ### Evaluation contract
 
 - Full held-out pitch x instrument counts are balanced; diagnostics use labels,
