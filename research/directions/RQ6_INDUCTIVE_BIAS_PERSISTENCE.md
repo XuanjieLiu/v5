@@ -439,8 +439,30 @@ reconstruction, fixed pitch, source retention and swap metrics.
 Preflight passed. The 7,568 → 9,894 zero-shot source fixed pitch is
 99.99% → 100%, and target fixed pitch is 60.40% → 55.52%. Target
 swap pitch is 60.83% → 50.83%, with instrument readout 26.88% → 26.25%.
-These are pre-fine-tuning results. Comparison jobs353881/353882 are queued
-after the matched 10k/20k arms for held-out comparisons and paired curves.
+All six fine-tuning stages and comparison jobs 353881/353882 completed by
+December 7. The table gives held-out final results with the original fixed
+code-to-pitch mapping. Each pair reads 7,568 → 9,894 source epochs.
+
+| Fine-tuning | Target pitch at 10k | Target pitch at 20k | Source pitch at 20k | Target swap pitch / instrument at 20k, 9,894 source |
+|---|---:|---:|---:|---:|
+| Organized, V3 retained | 87.50 → 56.25% | 83.33 → 39.58% | 88.54 → 40.95% | 60.62% / 100.00% |
+| Organized, reconstruction | 83.33 → 64.38% | 83.33 → 64.38% | 94.98 → 73.60% | 58.33% / 99.38% |
+| Mixed, reconstruction | 83.33 → 87.50% | 83.33 → 87.50% | 93.84 → 97.00% | 81.25% / 95.83% |
+
+For the 9,894 source, the mixed arm reached 100% fixed pitch on piano,
+electric piano and flute, and 50% on whistle at 20k. Its minimum target
+validation MSE occurred at 16k. Test MSE rose from .29142 at that checkpoint
+to .33027 at 20k with target pitch unchanged. The retained-V3 arm reached
+its validation minimum at 20k. Recalibrating its map on target train notes
+raised held-out pitch from 39.58% to 77.08%, with 11 active target codes.
+The 20k source swap instrument readout was 8.10–9.84% across the three arms,
+down from 66.78% before adaptation. Neither source met the joint IBI gate.
+This matched comparison covers two checkpoints from one source trajectory
+and one fine-tuning seed. Mixed and organized reconstruction see the same
+notes in each update, making their divergence insufficient to establish a
+general benefit of shuffling. The paired curves and test metrics are in the
+VVI run directories ending in `E9894-COMPARISON-10-K` and
+`E9894-COMPARISON-20-K`.
 
 ### Evaluation contract
 
