@@ -12,11 +12,18 @@ the matching config under `configs/` without the date prefix.
 
 | Run | Job | State | Purpose |
 |---|---|---|---|
-| 20261220__ibi_p0_hex_iid_full_s0_10k | pending | registered | Single-image reconstruction, all 128 combinations |
-| 20261220__ibi_p0_hex_iid_checkerboard_s0_10k | pending | registered | Balanced 64 training cells, 64 held out from training and validation |
+| 20261220__ibi_p0_hex_iid_full_s0_10k | 388195 | running ws-l5-018 | Single-image reconstruction, all 128 combinations |
+| 20261220__ibi_p0_hex_iid_checkerboard_s0_10k | 388196 | running ws-l5-024 | Balanced 64 training cells, 64 held out from training and validation |
+
+Submitted 2026-12-20 11:14:22 +04, ws-ia, one GPU per job, 12 h, revision
+`11abaa0`. [Receipts, paths, hashes and baseline](../experiment_records/ibi_hex_p0_20261220.json).
+At 11:18 +04 both jobs had written step 1 with zero VQ drift. Training pools
+32,768 vs 16,384. Both shared the same initial mapping and step-0 test scores
+(85.06% overall OOD, 86.68% even, 83.45% odd, 99.99875% old colors).
+The odd cells are withheld only from the checkerboard arm.
 
 [Source jobs and checkpoints](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md)
-are tracked by VVI under VVI-IBI-HEX-S1. Downstream FT from those sources
+are tracked by VVI under VVI-IBI-HEX-S1. Reconstruction 388197 and labels 388198 await QOSMaxJobsPerUserLimit. Downstream FT from those sources
 requires a source quality review.
 
 ## Earlier campaigns (2026-11-22)

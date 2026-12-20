@@ -47,8 +47,8 @@ retains same-style pages and mean-style decoding to match the teacher.
 |---|---|---|---|
 | IBP-H1 | V3's visual persistence extends to pitch/timbre audio | STFT target reconstruction improves and source pitch persists; target pitch and source timbre control fall short | same healthy pretrained model, keep/remove V3 loss on new instruments |
 | IBP-H2 | Organized data cease to be necessary after successful acquisition | STFT per-note reconstruction arms have identical target pitch confusion after batch reordering | compare grouping in an objective that uses it |
-| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | HexDigits source pilot registered 2026-12-20 | matched architecture/data/budget and source behavior; remove all label losses in FT |
-| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | reconstruction pilot registered, random-init pending | reconstruction-pretrained and random-init controls |
+| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | HexDigits source 388198 queued 2026-12-20 | matched architecture/data/budget and source behavior; remove all label losses in FT |
+| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | reconstruction source 388197 queued, random-init pending | reconstruction-pretrained and random-init controls |
 | IBP-H5 | Persistence occurs in another architecture/objective | deferred | beta-TCVAE then Ada-GVAE; do not change modality and architecture together |
 | IBI-H6 | Source factorization and later IBI can transfer through representation distillation without the student's own V3-loss training | HEX source pair complete; four-age matched transfer authorized | same teacher, source leakage covariates, matched recon-only FT |
 
@@ -534,6 +534,9 @@ to distinguish factorization from generic pretraining.
 - [EC2-VAE](https://arxiv.org/abs/1906.03626)
 
 ## Hex P0 pilot
+
+[Submission receipts and baseline](../../experiment_records/ibi_hex_p0_20261220.json)
+for adaptation 388195/388196 and sources 388197/388198.
 
 Registered 2026-12-20, seed 0. Does a learned factorization guide subsequent
 reconstruction-only learning after page structure disappears, and does it

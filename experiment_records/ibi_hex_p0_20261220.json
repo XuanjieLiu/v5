@@ -1,0 +1,132 @@
+{
+  "direction": "RQ6 IBI",
+  "stage": "HexDigits P0 seed-0 pilot",
+  "submitted_at": "2026-12-20T11:14:22+04:00",
+  "snapshot_at": "2026-12-20T11:18:00+04:00",
+  "cluster": "login-student-lab.mbzu.ae",
+  "partition": "ws-ia",
+  "resources_per_job": {
+    "gpu": 1,
+    "cpus": 4,
+    "mem": "32G"
+  },
+  "seed": 0,
+  "submitted_jobs": [
+    {
+      "id": 388195,
+      "mode": "full",
+      "repo": "v5",
+      "run": "20261220__ibi_p0_hex_iid_full_s0_10k",
+      "state": "RUNNING",
+      "node": "ws-l5-018",
+      "reason": null,
+      "submit_revision": "11abaa0da0307afbc94611788687e3e18d0f249e",
+      "config": "configs/ibi_p0_hex_iid_full_s0_10k.yaml",
+      "sha256": "7eb38e0024ead85678edd23f162b021c1fb0cd80864f24e8ed9d850d14a5ac41",
+      "output": "/home/xuanjie.liu/Projects/v5/runs/20261220__ibi_p0_hex_iid_full_s0_10k",
+      "slurm_log": "runs/20261220__ibi_p0_hex_iid_full_s0_10k-388195.out",
+      "wall_hours": 12,
+      "updates": 10000,
+      "batch_images": 510,
+      "started_at": "2026-12-20T11:14:22+04:00"
+    },
+    {
+      "id": 388196,
+      "mode": "checkerboard",
+      "repo": "v5",
+      "run": "20261220__ibi_p0_hex_iid_checkerboard_s0_10k",
+      "state": "RUNNING",
+      "node": "ws-l5-024",
+      "reason": null,
+      "submit_revision": "11abaa0da0307afbc94611788687e3e18d0f249e",
+      "config": "configs/ibi_p0_hex_iid_checkerboard_s0_10k.yaml",
+      "sha256": "d5af1630901cb9d6952cb70d382bd453b7ba6b8953dea74a83edec3bf4475629",
+      "output": "/home/xuanjie.liu/Projects/v5/runs/20261220__ibi_p0_hex_iid_checkerboard_s0_10k",
+      "slurm_log": "runs/20261220__ibi_p0_hex_iid_checkerboard_s0_10k-388196.out",
+      "wall_hours": 12,
+      "updates": 10000,
+      "batch_images": 510,
+      "started_at": "2026-12-20T11:14:22+04:00"
+    },
+    {
+      "id": 388197,
+      "mode": "reconstruction",
+      "repo": "variance-versus-invariance",
+      "run": "20261220__VVI-IBI-HEX-RECONSTRUCTION-S0",
+      "state": "PENDING",
+      "node": null,
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submit_revision": "795dc0f1bec957b3793bd63bb90059979c58751e",
+      "config": "configs/hex/v2/cfg_ibi_hex_reconstruction_s0.yaml",
+      "sha256": "1ef20aea88c10771d7858948ab35242a59b4d55ef660956235bce4a9e35bfeda",
+      "output": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261220__VVI-IBI-HEX-RECONSTRUCTION-S0",
+      "slurm_log": "slurm_logs/vvi-ibi-hex-reconstruction-s0-388197.out",
+      "wall_hours": 24,
+      "updates": 150000,
+      "batch_images": 512,
+      "started_at": null
+    },
+    {
+      "id": 388198,
+      "mode": "labels",
+      "repo": "variance-versus-invariance",
+      "run": "20261220__VVI-IBI-HEX-LABELS-S0",
+      "state": "PENDING",
+      "node": null,
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submit_revision": "795dc0f1bec957b3793bd63bb90059979c58751e",
+      "config": "configs/hex/v2/cfg_ibi_hex_labels_s0.yaml",
+      "sha256": "7a3989ab2ca87a82695a430af045a12dcbe2ef0c495636a4ef5c1545aca7591d",
+      "output": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261220__VVI-IBI-HEX-LABELS-S0",
+      "slurm_log": "slurm_logs/vvi-ibi-hex-labels-s0-388198.out",
+      "wall_hours": 24,
+      "updates": 150000,
+      "batch_images": 512,
+      "started_at": null
+    }
+  ],
+  "adaptation": {
+    "checkpoint": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt",
+    "initial_mapping_sha256": "1a9199e81dbb2e862b10ef02e5af9b36280bf19550d1e824080ccccaba6ce6e8",
+    "style_order": [
+      "cyan",
+      "gold",
+      "gray",
+      "lime",
+      "magenta",
+      "peru",
+      "pink",
+      "salmon"
+    ],
+    "common_step0_test_fixed": {
+      "ood": 0.85064697265625,
+      "even": {
+        "correct": 14201,
+        "count": 16384
+      },
+      "odd": {
+        "correct": 13673,
+        "count": 16384
+      },
+      "seen": 0.9999875
+    },
+    "verified": [
+      {
+        "id": 388195,
+        "train_images": 32768,
+        "val_images": 2048,
+        "step1_loss": 0.10743830353021622,
+        "step1_vq_max_abs_drift": 0
+      },
+      {
+        "id": 388196,
+        "train_images": 16384,
+        "val_images": 1024,
+        "step1_loss": 0.10208500921726227,
+        "step1_vq_max_abs_drift": 0
+      }
+    ],
+    "primary": "Fixed-mapping test accuracy change on odd cells, step 10000 minus step 0, reported within and across the two V3 adaptation arms."
+  },
+  "source_gate": "Review epoch 59 source factorization before downstream training without the classification heads. No downstream source-control jobs submitted."
+}
