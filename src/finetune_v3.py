@@ -1,4 +1,4 @@
-"""V3-only OOD fine-tuning on pages or same/mixed-style arithmetic triplets.
+"""V3-only OOD fine-tuning on pages, independent images, or arithmetic triplets.
 
 Train: OOD pages -> encoder -> optionally EMA-updated VQ + style -> decoder.
 Source pages are evaluation-only. Optional frozen codeRecon uses the same triplets.
@@ -28,6 +28,7 @@ from .pipelines.v3_finetuning import (
     iter_finetune_eval_batches, make_random_style_finetune_loader, select_finetune_batch,
 )
 from .pipelines.catalog import write_pipeline_snapshot
+from .pipelines.iid_finetuning import IIDReconstructionLoss, fixed_cell_metrics, make_iid_loader
 from .pipelines.frozen_operator import (
     build_finetune_teacher, frozen_operator_loss, evaluate_frozen_operator,
     encoder_gradient_diagnostics,
@@ -101,14 +102,22 @@ def resolve_finetune_config(config):
             raise ValueError(f"{key} must be a nonnegative integer")
     if config["finetune_train_pages_per_style"] and config["finetune_input_mode"] != "random_style_triplet":
         raise ValueError("Training page subsets currently require random_style_triplet")
-    if config["finetune_input_mode"] not in {"page", "same_style_triplet", "random_style_triplet"}:
-        raise ValueError("finetune_input_mode must be page, same_style_triplet or random_style_triplet")
+    if config["finetune_input_mode"] not in {"page", "same_style_triplet", "random_style_triplet", "iid_image"}:
+        raise ValueError("Unknown finetune_input_mode")
     structure_weight = float(config["finetune_structure_loss_weight"])
     if not math.isfinite(structure_weight) or structure_weight < 0:
         raise ValueError("finetune_structure_loss_weight must be finite and nonnegative")
     if config["finetune_input_mode"] == "random_style_triplet":
         if structure_weight != 0 or config["decoder_style_mode"] != "fragment":
             raise ValueError("Random-style triplets require structure weight 0 and fragment decoder style")
+    if config["finetune_input_mode"] == "iid_image":
+        if config.get("finetune_cell_split") not in {"full", "checkerboard", "complement"}:
+            raise ValueError("iid_image requires finetune_cell_split: full, checkerboard or complement")
+        if (structure_weight != 0 or recon_weight != 1 or config["decoder_style_mode"] != "fragment"
+                or config["ood_update_codebook"]):
+            raise ValueError("iid_image requires reconstruction weight 1, structure 0, fragment style and frozen VQ")
+    elif "finetune_cell_split" in config:
+        raise ValueError("finetune_cell_split requires iid_image")
     if int(config["finetune_triplet_eval_seed"]) < 0:
         raise ValueError("finetune_triplet_eval_seed must be nonnegative")
     config.setdefault("device", "cuda")
@@ -209,12 +218,24 @@ def finetune(config):
     page_kwargs = dict(batch_size=int(config["eval_page_batch_size"]),
                        fragment_len=int(config["fragment_len"]),
                        n_fragments=label_count, content_symbols=config["content_symbols"])
-    val_loader = make_limited_page_loader(
-        config["ood_val_dir"], max_pages=int(config["val_max_pages"]), **page_kwargs)
+    mode = config["finetune_input_mode"]
+    triplet_mode = mode in {"same_style_triplet", "random_style_triplet"}
+    iid = mode == "iid_image"
+    input_fragments = 1 if iid else 3 if triplet_mode else label_count
+    if iid:
+        loss_fn = IIDReconstructionLoss()
+        train_loader = make_iid_loader(config, resolve_path(config["ood_adapt_dir"]), training=True)
+        val_loader = make_iid_loader(config, resolve_path(config["ood_val_dir"]))
+        test_loader = make_iid_loader(config, resolve_path(config["ood_test_dir"]), test=True)
+        if not train_loader.dataset.styles == val_loader.dataset.styles == test_loader.dataset.styles:
+            raise ValueError("OOD train, val and test styles must agree for cell splits")
+        save_json(val_loader.dataset.sampling_manifest(), run_dir / "validation_data_manifest.json")
+    else:
+        val_loader = make_limited_page_loader(
+            config["ood_val_dir"], max_pages=int(config["val_max_pages"]), **page_kwargs)
     source_loader = make_limited_page_loader(
         config["source_replay_val_dir"],
         max_pages=int(config["source_replay_val_max_pages"]), **page_kwargs)
-    triplet_mode = config["finetune_input_mode"] != "page"
     objective_val_loader = (
         make_random_style_finetune_loader(config, resolve_path(config["ood_val_dir"]), training=False)
         if config["finetune_input_mode"] == "random_style_triplet" else val_loader)
@@ -240,13 +261,18 @@ def finetune(config):
     source_reference = collect_page_code_indices(v3, source_loader)
     save_json(initial_mapping, run_dir / "source_code_to_letter_mapping_initial.json")
 
-    def recognize(path, current, max_pages):
-        return evaluate_content_recognition(
+    def recognize(path, current, max_pages, *, loader=None):
+        result = evaluate_content_recognition(
             v3, path, current_code_to_label=current, fixed_code_to_label=fixed_mapping,
             batch_size=int(config["eval_page_batch_size"]),
             fragment_len=int(config["fragment_len"]), content_symbols=config["content_symbols"],
             operation_label_count=label_count, max_pages=int(max_pages),
+            page_loader=loader, report_fixed_cells=loader is not None,
         )
+        if loader is not None:
+            result.update(fixed_cell_metrics(result["fixed_by_cell"], loader.dataset.styles,
+                                             config["finetune_cell_split"]))
+        return result
 
     def evaluate(step, *, test=False):
         v3.eval()
@@ -254,7 +280,8 @@ def finetune(config):
         current = mapping_to_int_labels(mapping)
         payload = {
             "step": step,
-            "ood_val": recognize(config["ood_val_dir"], current, config["val_max_pages"]),
+            "ood_val": recognize(config["ood_val_dir"], current, config["val_max_pages"],
+                                 loader=val_loader if iid else None),
             "source_val": recognize(config["source_replay_val_dir"], current,
                                     config["source_replay_val_max_pages"]),
             "ood_val_v3_loss": evaluate_v3_page_loss(
@@ -273,7 +300,8 @@ def finetune(config):
                 payload["ood_val_v3_loss"]["v3_total_loss"]
                 + payload["ood_addition"]["weighted_arithmetic_loss"])
         if test:
-            payload["ood_test"] = recognize(config["ood_test_dir"], current, config["ood_test_max_pages"])
+            payload["ood_test"] = recognize(config["ood_test_dir"], current, config["ood_test_max_pages"],
+                                            loader=test_loader if iid else None)
             payload["seen_test"] = recognize(config["seen_test_dir"], current, config["seen_test_max_pages"])
         return payload, mapping
 
@@ -282,6 +310,9 @@ def finetune(config):
             ("ood", payload["ood_val"], config["ood_val_dir"]),
             ("source", payload["source_val"], config["source_replay_val_dir"]),
         ):
+            if domain == "ood" and iid and config["finetune_cell_split"] != "full":
+                # The legacy image bundle reloads complete pages from disk, including held-out cells.
+                continue
             write_adaptation_visual_bundle(
                 v3=v3, addition_model=teacher, config={**config, "adaptation_visual_data_dir": data_dir},
                 run_dir=run_dir, tag=tag, state_label=(
@@ -324,10 +355,9 @@ def finetune(config):
             "optim_structure_weight": float(config["finetune_structure_loss_weight"]),
             "optim_recon_weight": float(config["finetune_recon_loss_weight"]),
             "optim_bn_update_stats": config["finetune_update_bn_stats"],
-            "optim_input_fragments": 3 if triplet_mode else label_count,
+            "optim_input_fragments": input_fragments,
             "optim_batch_samples": batch_samples,
-            "optim_image_count": None if batch_samples is None else batch_samples * (
-                3 if triplet_mode else label_count),
+            "optim_image_count": None if batch_samples is None else batch_samples * input_fragments,
             "bn_max_abs_drift": max(
                 (float((value.detach().cpu().double() - initial_bn[name].double()).abs().max())
                  for name, value in v3.model.named_buffers() if name in initial_bn), default=0.0),
@@ -336,7 +366,7 @@ def finetune(config):
             raise RuntimeError("Frozen BatchNorm running statistics changed")
         for name, weight in config["resolved_loss_config"]["weights"].items():
             row[f"optim_weighted_{name}"] = (
-                None if losses is None else weight * float(losses[name].detach()))
+                None if losses is None else 0.0 if weight == 0 else weight * float(losses[name].detach()))
         if teacher is not None:
             teacher_drift = _max_state_drift(teacher, initial_teacher)
             teacher_grad = grad_global_norm(teacher.parameters())
@@ -375,20 +405,21 @@ def finetune(config):
     metrics(baseline, mapping)
     visuals(baseline, mapping, "baseline")
     plots()
-    train_loader = (make_random_style_finetune_loader(
-        config, resolve_path(config["ood_adapt_dir"]), training=True)
-        if config["finetune_input_mode"] == "random_style_triplet" else make_v3_page_loader(
-        resolve_path(config["ood_adapt_dir"]), batch_size=int(config["batch_size"]),
-        fragment_len=int(config["fragment_len"]), n_fragments=label_count,
-        content_symbols=config["content_symbols"], shuffle=True, deterministic=False,
-        sample_seed=int(config["seed"]), num_workers=int(config["num_workers"]),
-        pin_memory=bool(config["pin_memory"]), prefetch_factor=config["dataloader_prefetch_factor"],
-        generator=torch.Generator().manual_seed(int(config["seed"])),
-        drop_last=bool(config["finetune_drop_last"]),
-    ))
+    if mode == "random_style_triplet":
+        train_loader = make_random_style_finetune_loader(config, resolve_path(config["ood_adapt_dir"]), training=True)
+    elif not iid:
+        train_loader = make_v3_page_loader(
+            resolve_path(config["ood_adapt_dir"]), batch_size=int(config["batch_size"]),
+            fragment_len=int(config["fragment_len"]), n_fragments=label_count,
+            content_symbols=config["content_symbols"], shuffle=True, deterministic=False,
+            sample_seed=int(config["seed"]), num_workers=int(config["num_workers"]),
+            pin_memory=bool(config["pin_memory"]), prefetch_factor=config["dataloader_prefetch_factor"],
+            generator=torch.Generator().manual_seed(int(config["seed"])),
+            drop_last=bool(config["finetune_drop_last"]),
+        )
     if len(train_loader) == 0:
         raise ValueError("Empty OOD fine-tuning dataset.")
-    if config["finetune_input_mode"] == "random_style_triplet":
+    if iid or mode == "random_style_triplet":
         manifest = train_loader.dataset.sampling_manifest()
         manifest["full_batches_per_traversal"] = len(train_loader)
         source_manifest = resolve_path(config["ood_adapt_dir"]).parent / "manifest.json"

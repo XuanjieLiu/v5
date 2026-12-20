@@ -435,6 +435,8 @@ def evaluate_content_recognition(
     operation_label_count: int = 21,
     max_pages: int = 0,
     fixed_code_to_label: dict[int, int] | None = None,
+    page_loader=None,
+    report_fixed_cells: bool = False,
 ) -> dict:
     was_training = v3.model.training
     v3.model.eval()
@@ -445,7 +447,7 @@ def evaluate_content_recognition(
         raise ValueError(
             "operation_label_count must be within the configured content symbols."
         )
-    loader = make_limited_page_loader(
+    loader = page_loader if page_loader is not None else make_limited_page_loader(
         letter_dir,
         batch_size=batch_size,
         fragment_len=fragment_len,
@@ -459,6 +461,7 @@ def evaluate_content_recognition(
     code_label_counts = torch.zeros(n_codes, label_count, dtype=torch.long)
     code_counts = torch.zeros(n_codes, dtype=torch.long)
     per_style: dict[str, dict[str, int]] = {}
+    fixed_cells = {}
     page_records: list[dict] = []
     operation_total = operation_correct = all_total = all_correct = unknown = 0
     fixed_operation_correct = fixed_all_correct = fixed_unknown = 0
@@ -539,7 +542,14 @@ def evaluate_content_recognition(
                 row["operation_correct"] += int(prediction == label)
             if 0 <= prediction < label_count:
                 confusion[int(label), int(prediction)] += 1
-        for label, prediction in zip(labels.tolist(), fixed_predictions.tolist()):
+        for label, prediction, style_idx in zip(labels.tolist(), fixed_predictions.tolist(), styles.tolist()):
+            if report_fixed_cells:
+                style_name = idx_to_style[style_idx]
+                if style_name not in fixed_cells:
+                    fixed_cells[style_name] = [{"correct": 0, "count": 0} for _ in symbols]
+                cell = fixed_cells[style_name][label]
+                cell["correct"] += int(label == prediction)
+                cell["count"] += 1  # Unmapped predictions count as incorrect.
             if 0 <= prediction < label_count:
                 fixed_confusion[int(label), int(prediction)] += 1
 
@@ -626,6 +636,8 @@ def evaluate_content_recognition(
         "confusion": confusion.tolist(),
         "fixed_confusion": fixed_confusion.tolist(),
     }
+    if report_fixed_cells:
+        result["fixed_by_cell"] = fixed_cells
     v3.model.train(was_training)
     return result
 

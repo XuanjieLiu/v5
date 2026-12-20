@@ -47,8 +47,8 @@ retains same-style pages and mean-style decoding to match the teacher.
 |---|---|---|---|
 | IBP-H1 | V3's visual persistence extends to pitch/timbre audio | STFT target reconstruction improves and source pitch persists; target pitch and source timbre control fall short | same healthy pretrained model, keep/remove V3 loss on new instruments |
 | IBP-H2 | Organized data cease to be necessary after successful acquisition | STFT per-note reconstruction arms have identical target pitch confusion after batch reordering | compare grouping in an objective that uses it |
-| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | proposed supervised baseline | matched architecture/data/budget and source behavior; remove all label losses in FT |
-| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | pending | reconstruction-pretrained and random-init controls |
+| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | HexDigits source pilot registered 2026-12-20 | matched architecture/data/budget and source behavior; remove all label losses in FT |
+| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | reconstruction pilot registered, random-init pending | reconstruction-pretrained and random-init controls |
 | IBP-H5 | Persistence occurs in another architecture/objective | deferred | beta-TCVAE then Ada-GVAE; do not change modality and architecture together |
 | IBI-H6 | Source factorization and later IBI can transfer through representation distillation without the student's own V3-loss training | HEX source pair complete; four-age matched transfer authorized | same teacher, source leakage covariates, matched recon-only FT |
 
@@ -532,3 +532,36 @@ to distinguish factorization from generic pretraining.
 - [beta-TCVAE](https://arxiv.org/abs/1802.04942)
 - [Ada-GVAE / weakly supervised disentanglement](https://proceedings.mlr.press/v119/locatello20a.html)
 - [EC2-VAE](https://arxiv.org/abs/1906.03626)
+
+## Hex P0 pilot
+
+Registered 2026-12-20, seed 0. Does a learned factorization guide subsequent
+reconstruction-only learning after page structure disappears, and does it
+extend to unseen factor combinations? Separate improvement during learning
+from zero-shot performance, source retention and generic autoencoder transfer.
+The role of labels is one subquestion.
+
+- Start both V5 arms at the same MEAN-RANK2 K16 source, best macro epoch 59.
+  Use configs `ibi_p0_hex_iid_{full,checkerboard}_s0_10k.yaml`. Uniform
+  independent draws with replacement, 510 single images × 10,000 steps.
+  Train encoder, decoder and BN with reconstruction + 0.1 commitment.
+  Freeze VQ, decode individual styles. No replay, page loss, teacher or labels
+  in the loss. Report actual pool sizes and preserve the sampling manifest.
+- Full uses 16 characters × 8 new colors × 256 crops. Checkerboard uses
+  only even (zero-based hexadecimal index + index in sorted style names),
+  64 cells × 256 crops. Validate on eligible cells only. Both test on the
+  complete disjoint split. Compare the SAME odd cells under both conditions.
+  Equal draw budgets mean more repeats per eligible cell for checkerboard.
+- Primary readout is the change from step 0 to 10,000 in accuracy under the
+  frozen source mapping on odd cells. Report both gains and their difference,
+  even-cell gains, old-color retention and reconstruction. Validation-best
+  is secondary. If only exposed cells improve, evidence for compositional
+  transfer is weak. Inspect per-cell counts. A single seed and one mask cannot
+  support a causal claim. Reverse the mask, match unique images and replicate
+  on independent sources before generalizing.
+- In parallel VVI-IBI-HEX-S1 trains matched reconstruction and ground-truth
+  controls (IBP-H4/H3). See the [source design](../../../variance-versus-invariance/experiment_log/SETTINGS.md#vvi-ibi-hex-s1--hexdigits-source-controls-seed-0).
+  Use final epoch 59 and review alignment, leakage, swaps and reconstruction
+  before repeating identical FT without heads. Report weak sources separately
+  with remapped metrics and probes. Random initialization, free-code extension
+  and further seeds are outside this first batch.

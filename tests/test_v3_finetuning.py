@@ -9,6 +9,7 @@ import torch
 
 from src.finetune_v3 import resolve_finetune_config
 from src.finetune_visuals import recognition_limits
+from src.pipelines.iid_finetuning import IIDReconstructionLoss, fixed_cell_metrics, make_iid_loader
 from src.pipelines.v3_finetuning import (
     configure_finetune_parameters, forward_finetune_page, original_finetune_v3_config,
     select_finetune_batch, iter_finetune_eval_batches, make_random_style_finetune_loader,
@@ -18,6 +19,66 @@ from src.pipelines.catalog import describe_pipeline
 
 
 class V3FineTuneTest(unittest.TestCase):
+    def test_iid_recipe_guards_and_singleton_loss(self):
+        base = load_yaml("configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml")
+        iid = {**base, "finetune_input_mode": "iid_image", "finetune_cell_split": "full", "batch_size": 510}
+        self.assertEqual(resolve_finetune_config(iid)["v3_n_fragments"], 16)
+        for change in ({"finetune_cell_split": "bad"}, {"decoder_style_mode": "page_mean"},
+                       {"finetune_input_mode": "random_style_triplet"}, {"ood_update_codebook": True},
+                       {"finetune_structure_loss_weight": 1}, {"finetune_recon_loss_weight": 3}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                resolve_finetune_config({**iid, **change})
+        output = torch.ones(2, 1, 3, 4, 4, requires_grad=True)
+        commitment = torch.tensor(.5, requires_grad=True)
+        losses = IIDReconstructionLoss().compute_loss(output, None, None, commitment, None, torch.zeros_like(output))
+        self.assertAlmostEqual(losses["total_loss"].item(), 1.05)
+        losses["total_loss"].backward()
+        self.assertAlmostEqual(commitment.grad.item(), .1)
+        self.assertTrue(torch.isfinite(output.grad).all())
+
+    def test_iid_train_val_exclude_unseen_cells_and_test_covers_both(self):
+        from PIL import Image
+        config = dict(content_symbols="0123", fragment_len=4, seed=11, batch_size=5, num_workers=0,
+                      max_steps=10, pin_memory=False, val_max_pages=2, ood_test_max_pages=0,
+                      eval_page_batch_size=2, finetune_input_mode="iid_image")
+        with TemporaryDirectory() as directory:
+            for style_idx, style in enumerate(("cyan", "pink")):
+                for seq in ("3201", "1302"):
+                    page = Image.new("RGB", (16, 4))
+                    for pos, label in enumerate(seq):
+                        page.paste((int(label), style_idx, 0), (4 * pos, 0, 4 * pos + 4, 4))
+                    page.save(Path(directory) / f"{seq}_{style}.png")
+            for split in ("full", "checkerboard", "complement"):
+                config["finetune_cell_split"] = split
+                eligible = {(s, k) for s in range(2) for k in range(4)
+                            if split == "full" or (s + k) % 2 == int(split == "complement")}
+                train = make_iid_loader(config, directory, training=True)
+                self.assertEqual(len(train.dataset), 2 * len(eligible))
+                self.assertEqual(len(train), 10)
+                self.assertTrue(train.sampler.replacement)
+                self.assertEqual(list(train.sampler), list(make_iid_loader(config, directory, training=True).sampler))
+                draws = torch.cat([batch["images"] for batch in train])
+                self.assertEqual(draws.shape, (50, 1, 3, 4, 4))
+                pixels = ((draws[:, 0, :2, 0, 0] + 1) * 127.5).round().int().tolist()
+                self.assertTrue(all((s, k) in eligible for k, s in pixels))
+                val = next(iter(make_iid_loader(config, directory)))
+                self.assertEqual(val["style_name"], ["cyan", "pink"])
+                self.assertEqual({(s, k) for s, row in enumerate(val["content_labels"].tolist()) for k in row},
+                                 eligible)
+                test = make_iid_loader(config, directory, test=True)
+                self.assertEqual(sum(row["content_labels"].numel() for row in test), 16)
+
+    def test_fixed_metrics_distinguish_exposure_from_parity(self):
+        cells = {s: [{"count": 2, "correct": int(i == k) * 2} for k in range(2)]
+                 for i, s in enumerate(("cyan", "pink"))}
+        full = fixed_cell_metrics(cells, sorted(cells), "full")
+        split = fixed_cell_metrics(cells, sorted(cells), "checkerboard")
+        self.assertEqual(full["fixed_by_parity"], split["fixed_by_parity"])
+        self.assertEqual(full["fixed_by_exposure"]["exposed"]["accuracy"], .5)
+        self.assertIsNone(full["fixed_by_exposure"]["heldout"]["accuracy"])
+        self.assertEqual(split["fixed_by_exposure"]["exposed"]["accuracy"], 1.)
+        self.assertEqual(split["fixed_by_exposure"]["heldout"], {"count": 4, "correct": 0, "accuracy": 0.})
+
     def test_bn_and_reconstruction_controls_preserve_default_recipe(self):
         base = load_yaml("configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml")
         resolved = resolve_finetune_config(base)

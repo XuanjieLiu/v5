@@ -2,7 +2,24 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-11-22.
+Updated 2026-12-20 (Asia/Dubai).
+
+## RQ6 IBI · HexDigits P0 pilot
+
+[Registered design and interpretation](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#hex-p0-pilot).
+Each V5 run lives in `/home/xuanjie.liu/Projects/v5/runs/<run>`, with
+the matching config under `configs/` without the date prefix.
+
+| Run | Job | State | Purpose |
+|---|---|---|---|
+| 20261220__ibi_p0_hex_iid_full_s0_10k | pending | registered | Single-image reconstruction, all 128 combinations |
+| 20261220__ibi_p0_hex_iid_checkerboard_s0_10k | pending | registered | Balanced 64 training cells, 64 held out from training and validation |
+
+[Source jobs and checkpoints](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md)
+are tracked by VVI under VVI-IBI-HEX-S1. Downstream FT from those sources
+requires a source quality review.
+
+## Earlier campaigns (2026-11-22)
 
 The RD-V3 source-age campaign, E005 joint retry and all three E100 tasks are
 archived. H5 jobs259544/259545 completed 10,000 steps and are archived.

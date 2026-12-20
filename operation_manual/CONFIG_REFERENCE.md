@@ -30,7 +30,7 @@ choosing source ages from OOD results. [Protocol](../research/directions/RQ6_IND
 
 Use `python -m src.finetune_v3 --config ...`, not `src.adapt`, for
 `adaptation_mode: v3_only_ood`. This entry point instantiates no addition model,
-uses OOD pages or same/mixed-style triplets, updates encoder/style/decoder and (by default) BN statistics,
+uses OOD pages, independent images or same/mixed-style triplets, updates encoder/style/decoder and (by default) BN statistics,
 and by default freezes all VQ parameters and EMA state. Image-only EMA updates
 can be enabled explicitly below. Replay and arithmetic settings
 are rejected rather than silently ignored. Resume is currently unsupported;
@@ -52,9 +52,30 @@ an existing metrics file is never overwritten.
   cannot legitimately use V3's shared-style structure or averaged style.
   A training traversal has as many triplet draws as source OOD pages; draws
   are resampled by seeded DataLoader workers, not a static image-triplet cache.
+  `iid_image` samples individual images uniformly with replacement from the
+  eligible pool. A seeded sampler supplies exactly `max_steps × batch_size`
+  draws. Only images enter the model, with input shape `[B,1,C,H,W]`.
+  This mode requires frozen VQ, fragment style, reconstruction weight 1 and
+  structure weight 0. The loss is MSE + 0.1 × native commitment. Singleton
+  inputs skip the pairwise structure statistics, which require at least two images.
+- `finetune_cell_split` is required only with `iid_image`. Use `full` for
+  all cells, `checkerboard` for even (style index + content index), or
+  `complement` for odd. Index styles by sorted observed OOD names and content
+  by `content_symbols`, both from zero. Training and validation use the same
+  eligibility mask on separate pages. A capped evaluation subset takes pages
+  round-robin across styles. Evaluation batches group eligible images by page for
+  I/O with BN in eval mode and each image's own style. Restricted runs skip
+  full-page OOD validation visuals. See `training_data_manifest.json` and
+  `validation_data_manifest.json` for exact paths and eligible content indices.
+  In `adaptation_summary.json`, baseline, best and final `ood_test` cover the
+  entire cell grid. `fixed_by_exposure` gives exposed and heldout counts,
+  correct counts and accuracy against the frozen initial source mapping.
+  Exposure means eligible for optimization. Empty groups have null accuracy.
+  `fixed_by_parity` gives even and odd results for matching identical cells
+  across runs. `fixed_by_cell` stores counts by style and content index.
 - `finetune_structure_loss_weight`: default1, finite and nonnegative. Applied
   to each of content/style/sample/fragment, equivalently their unweighted sum.
-  Zero removes their optimization gradients but keeps raw diagnostics. Native
+  Zero removes their optimization gradients and keeps raw diagnostics except for `iid_image`. Native
   commitment stays0.1; relativity stays15. Complete-page source/OOD health
   losses always use the original reconstruction/structure weights1.
 - `finetune_recon_loss_weight`: default1, finite and nonnegative. Multiplies
@@ -122,7 +143,7 @@ an existing metrics file is never overwritten.
   zero depending on the quantizer; it is still logged and plotted.
 - `v3_adaptation_learning_rate`: default1e-4 for all unfrozen parameters.
   `v3_adaptation_weight_decay`: default0.01 (AdamW); no LR scheduler.
-- `batch_size`: input samples per step: pages, same-page triples, or mixed-style triples.
+- `batch_size` counts input samples per step, i.e. individual images in `iid_image`, pages, same-page triples, or mixed-style triples.
   Full-page configs use32 (512 HEX images); triplet configs use170 (510 images).
   `content_symbols` determines
   `v3_n_fragments` (HEX16); it must match the pretrained architecture.
@@ -131,7 +152,7 @@ an existing metrics file is never overwritten.
   architecture/page vocabulary; actual training input has3 fragments in triplet mode.
 - `ood_adapt_dir`: the only optimization stream. `ood_val_dir` determines the
   loss-selected best checkpoint using the ACTIVE objective on matching inputs
-  (fixed triplets for triplet mode, pages otherwise). `ood_test_dir` / `seen_test_dir` are evaluated
+  (fixed triplets for triplet mode, eligible images for `iid_image`, complete pages otherwise). `ood_test_dir` / `seen_test_dir` are evaluated
   only before training and at selected-best/final, never for selection.
 - `source_mapping_dir`, `mapping_max_pages`, `mapping_batch_size`: current
   source mapping is re-estimated before each evaluation, with balanced labels.

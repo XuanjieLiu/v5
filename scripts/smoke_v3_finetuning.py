@@ -40,7 +40,9 @@ def main():
         config = load_yaml(path)
         mode = Path(path).stem
         update_bn = config.get("finetune_update_bn_stats", True)
-        triplet_case = config.get("finetune_input_mode", "page") != "page"
+        triplet_case = config.get("finetune_input_mode") in {"same_style_triplet", "random_style_triplet"}
+        iid_case = config.get("finetune_input_mode") == "iid_image"
+        restricted = iid_case and config["finetune_cell_split"] != "full"
         random_case = config.get("finetune_input_mode") == "random_style_triplet"
         config.update(
             run_name=f"smoke_{args.stamp}__v3only_{mode}", max_steps=10,
@@ -65,6 +67,26 @@ def main():
             run_dir = finetune(config)
         rows = [json.loads(line) for line in (run_dir / "metrics.jsonl").read_text().splitlines()]
         assert [r["step"] for r in rows] == [0, 1, 5, 10]
+        if iid_case:
+            assert training_shapes == [(510, 1, 3, 48, 32)] * 10, training_shapes
+            assert not (run_dir / "validation_triplets.json").exists()
+            train = json.loads((run_dir / "training_data_manifest.json").read_text())
+            val = json.loads((run_dir / "validation_data_manifest.json").read_text())
+            assert train["sampling"] == "uniform_with_replacement"
+            assert train["selected_fragment_count"] == (16384 if restricted else 32768)
+            assert train["eligible_content_indices"] == val["eligible_content_indices"]
+            assert len(val["style_order"]) == 8 and set(val["style_page_counts"].values()) == {1}
+            summary = json.loads((run_dir / "adaptation_summary.json").read_text())
+            for key in ("baseline", "best", "final"):
+                validation = summary[key]["ood_val"]["fixed_by_exposure"]
+                assert validation["heldout"]["count"] == 0
+                assert validation["exposed"]["count"] == (64 if restricted else 128)
+                test = summary[key]["ood_test"]
+                assert test["fixed_by_exposure"]["heldout"]["count"] == (64 if restricted else 0)
+                assert all(cell["count"] == 1 for cells in test["fixed_by_cell"].values() for cell in cells)
+                assert all(group["count"] == 64 for group in test["fixed_by_parity"].values())
+                correct = sum(group["correct"] for group in test["fixed_by_exposure"].values())
+                assert correct / 128 == test["fixed_all_accuracy"]
         if triplet_case:
             assert training_shapes == [(170, 3, 3, 48, 32)] * 10, training_shapes
             manifest = json.loads((run_dir / "validation_triplets.json").read_text())
@@ -106,6 +128,11 @@ def main():
             assert all(math.isfinite(v) for v in parts)
             assert math.isclose(sum(parts), row["optim_loss"], rel_tol=1e-5, abs_tol=1e-6)
             assert not row["optim_ood_v3_rank_loss"]
+            if iid_case:
+                assert row["optim_input_fragments"] == 1
+                assert row["optim_image_count"] == row["optim_batch_samples"] == 510
+                assert math.isclose(row["optim_loss"], row["optim_ood_v3_recon_loss"]
+                                    + .1 * row["optim_ood_v3_commit_loss"], rel_tol=1e-5, abs_tol=1e-6)
             if triplet_case:
                 assert math.isfinite(row["ood_full_page_v3_total_loss"])
                 assert row["optim_input_fragments"] == 3
@@ -129,10 +156,11 @@ def main():
         for name in ("loss_curves.png", "adaptation_curves.png", "per_style_recognition.png",
                      "ood_foreground_color_curves.png", "ood_reconstruction_baseline.png",
                      "source_reconstruction_baseline.png", "ood_code_match_step_00000010_current.png"):
-            assert (run_dir / "vis" / name).exists(), name
+            assert (run_dir / "vis" / name).exists() == (not restricted or not name.startswith("ood_")), name
         assert not list((run_dir / "vis").glob("*addition*.png"))
         best = json.loads((run_dir / "best_1_evaluation.json").read_text())
-        assert (run_dir / "vis" / f"ood_reconstruction_best_step_{best['step']:08d}.png").exists()
+        domain = "source" if restricted else "ood"
+        assert (run_dir / "vis" / f"{domain}_reconstruction_best_step_{best['step']:08d}.png").exists()
         print(f"PASS {mode}: finite loss, encoder/decoder update, BN updates={update_bn}, frozen VQ, no teacher", flush=True)
         del initial, ckpt
         torch.cuda.empty_cache()

@@ -474,9 +474,10 @@ def describe_adaptation_pipeline(config: Mapping[str, object]) -> PipelineDescri
 
 def describe_finetuning_pipeline(config: Mapping[str, object]) -> PipelineDescription:
     fragments = len(str(config["content_symbols"]))
-    triplet_mode = config.get("finetune_input_mode", "page") != "page"
+    iid = config.get("finetune_input_mode") == "iid_image"
+    triplet_mode = config.get("finetune_input_mode") in {"same_style_triplet", "random_style_triplet"}
     mixed_styles = config.get("finetune_input_mode") == "random_style_triplet"
-    input_fragments = 3 if triplet_mode else fragments
+    input_fragments = 1 if iid else 3 if triplet_mode else fragments
     structure_weight = float(config.get("finetune_structure_loss_weight", 1.0))
     recon_weight = float(config.get("finetune_recon_loss_weight", 1.0))
     bn_state = ("trainable; BN statistics update" if config.get("finetune_update_bn_stats", True)
@@ -488,10 +489,12 @@ def describe_finetuning_pipeline(config: Mapping[str, object]) -> PipelineDescri
     return PipelineDescription(
         entrypoint="finetune_v3", mode=str(config.get("adaptation_mode", "v3_only_ood")),
         streams=(
-            DataStream("OOD random-style triplets" if mixed_styles else
+            DataStream("OOD individual images" if iid else "OOD random-style triplets" if mixed_styles else
                        "OOD same-page triplets" if triplet_mode else "OOD pages",
                        f"[B,{input_fragments},C,H,W]", str(config["ood_adapt_dir"]),
+                       "uniform draws with replacement from eligible images" if iid else
                        "independent unseen style/page per fragment" if mixed_styles else "one unseen style per sample",
+                       "V3 reconstruction/commitment" if iid else
                        "V3 reconstruction/commitment + optional frozen codeRecon" if with_teacher
                        else "V3 reconstruction/commitment + optional structure"),
             DataStream("Source pages (eval only)", f"[B,{fragments},C,H,W]",
@@ -530,8 +533,10 @@ def describe_finetuning_pipeline(config: Mapping[str, object]) -> PipelineDescri
                 if with_teacher else "No arithmetic teacher, label loss, replay, or rank penalty."),
                "Source mapping is recomputed before every evaluation in eval/no-grad mode.",
                "Best selection uses the unchanged V3 objective on fixed OOD validation inputs; arithmetic is diagnostic.",
-               "Recognition and source health always evaluate full balanced pages.",
-               ("Addition uses exactly these selected image triplets, without a second training encode."
+               ("OOD validation uses only eligible cells. Test covers all cells."
+                if iid else "Recognition and source health always evaluate full balanced pages."),
+               (f"Cell split: {config['finetune_cell_split']}. No arithmetic or page grouping during training."
+                if iid else "Addition uses exactly these selected image triplets, without a second training encode."
                 if with_teacher else "Triplets retain repeated operands/targets; no arithmetic prediction is computed.")) + (
                    (f"Training pool: {config['finetune_train_pages_per_style']} pages per style, "
                     f"fixed subset seed {config.get('finetune_subset_seed', 0)}; "

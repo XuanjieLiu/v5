@@ -34,7 +34,7 @@ def original_finetune_v3_config(source_config, decoder_style_mode, structure_wei
 
 def select_finetune_batch(batch, config, generator):
     """Select image fragments BEFORE encoding; labels only choose the dataset."""
-    if config.get("finetune_input_mode", "page") == "page":
+    if config.get("finetune_input_mode", "page") in {"page", "iid_image"}:
         return batch
     if config["finetune_input_mode"] == "random_style_triplet":
         if batch["images"].shape[1] != 3:

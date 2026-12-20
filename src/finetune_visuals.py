@@ -39,7 +39,7 @@ def plot_finetune_losses(metrics_path, output_path):
     with metrics_path.open(newline="") as handle:
         rows = list(csv.DictReader(handle))
     steps = [int(row["step"]) for row in rows]
-    input_name = "triplets" if rows[0].get("optim_input_fragments") == "3" else "pages"
+    input_name = {"1": "images", "3": "triplets"}.get(rows[0].get("optim_input_fragments"), "pages")
     structure_weight = float(rows[0].get("optim_structure_weight") or 1.0)
     arithmetic = "optim_weighted_arithmetic_loss" in rows[0]
     fig, axes = plt.subplots(3 if arithmetic else 2, 3, figsize=(16, 13 if arithmetic else 9))
@@ -70,6 +70,13 @@ def plot_finetune_losses(metrics_path, output_path):
         (axes[1, 0], "optim_ood", f"Raw OOD structure (train; weight={structure_weight:g})"),
         (axes[1, 1], "val", f"Raw OOD structure (val; weight={structure_weight:g})"),
     ):
+        if input_name == "images":
+            domain = "val" if prefix == "optim_ood" else "source_val"
+            plot(ax, f"{domain}_fixed_all_accuracy", "fixed source mapping")
+            plot(ax, f"{domain}_all_accuracy", "current mapping", 1)
+            ax.set_title("OOD recognition (eligible cells)" if domain == "val" else "Source recognition")
+            ax.set_ylim(0, 1)
+            continue
         for i, name in enumerate(("structure", "content", "style", "sample", "fragment")):
             plot(ax, f"{prefix}_v3_{name}_loss", "sum" if name == "structure" else name, i)
         ax.set_title(title)

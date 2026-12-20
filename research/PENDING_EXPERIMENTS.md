@@ -13,9 +13,9 @@ the user currently prioritizes IBI (previously IBP) source controls.
 |---|---|---|
 | Audio new-style V3 retained / removed | IBP-H1 | Await accepted mel V3 pretraining, register target data/budget/LR before launch |
 | Audio mixed-style reconstruction FT | IBP-H2 | Match the same target notes and optimizer; remove organization without mean-style pooling |
-| Supervised V3-shaped source + reconstruction FT | IBP-H3 | Proposed user baseline; match source factor behavior, architecture and budget; no source or OOD job submitted |
+| Supervised V3-shaped source + reconstruction FT | IBP-H3 | HexDigits source registered 2026-12-20 in VVI-IBI-HEX-S1. FT pending source quality review |
 | Matched original / RD-V3 reconstruction OOD FT | IBI-H6 | Authorized2026-11-21: four-age replica plus12 matched FT tasks, moved to ACTIVE; source312731 awaits preflight312730 |
-| Reconstruction-pretrained / random-init controls | IBP-H4 | Deferred at user request; baseline / pretraining-constraint ablation, not an observed failure |
+| Reconstruction-pretrained / random-init controls | IBP-H4 | HexDigits reconstruction source registered 2026-12-20. Random-init, downstream comparison and replication remain open |
 
 Details and gates: [canonical IBP plan](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md).
 The authorized mel REPO/MEAN source retry298789/298790 completed and was
