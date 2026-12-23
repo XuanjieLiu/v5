@@ -610,8 +610,8 @@ shows 16.06% vs 100% one-to-one for reconstruction B and supervised E. Raw
 style vectors predict characters at 100% and 75.71%, respectively. Inspect
 swaps, remove both supervised heads and repeat the paired FT at epoch 59.
 Keep the weak B source as a separate control with remapped metrics. Compare
-E at epoch 30 as a secondary check of late-training instability. No B/E
-transfer result has been measured yet.
+E at epoch 30 as a secondary check of late-training instability. This plan predates the
+[transfer results](#hex-transfer-results).
 
 ## Hex transfer follow-up
 
@@ -686,3 +686,65 @@ E starts at 15,040 correct (91.797%) versus V3's 13,673 (83.453%).
 E can gain at most 8.20 points. Compare residual errors and fraction
 of initial errors eliminated in addition to absolute change. The two
 500-step validation reports exclude all held-out cells.
+
+## Hex transfer results
+
+2026-12-23, seed 0. Jobs 404300–404305 completed 10,000 updates. All six
+saved final evaluations, probes and comparisons. Queue empty at 16:36 Dubai.
+Accounting was unavailable. Completion was checked against the logs and
+artifacts. All 42 records per run show zero VQ drift. See the
+[verified metrics and hashes](../../experiment_records/ibi_hex_transfer_results_20261223.json)
+and [run directories](../ARCHIVE.md). We report the registered final step.
+Best checkpoints were selected on visible validation cells only.
+
+### Transfer to withheld character and color combinations
+
+Each source keeps its own pre-adaptation majority dictionary. All rows
+use 16,384 held-out test images, with 256 per cell. The first three use
+the same odd targets. The reverse row tests a different set. Old accuracy
+covers all 160,000 old-color images. The last three columns are separate
+validation diagnostics on 2,048 targets per parity, using RGB templates
+after exchanging the factors from two visible combinations.
+
+| Source and job | Held out | Fixed correct before → final | Change (pp) | Old fixed | Swap character | Swap color | Swap joint |
+|---|---|---|---:|---:|---:|---:|---:|
+| V3 388196 | odd | 13,673 → 16,013 (83.45% → 97.74%) | +14.28 | 97.17% | 100% | 6.49% | 6.49% |
+| Labels E 404301 | odd | 15,040 → 16,384 (91.80% → 100%) | +8.20 | 100% | 99.71% | 96.78% | 96.78% |
+| Reconstruction B 404302 | odd | 1,573 → 1,186 (9.60% → 7.24%) | −2.36 | 7.64% | 0% | 100% | 0% |
+| V3 404300 | even | 14,201 → 16,006 (86.68% → 97.69%) | +11.02 | 96.76% | 100% | 4.88% | 4.88% |
+
+V3 reduced the number of errors by 86.32% and 82.68% across directions.
+Pink accounts for 330/371 and 367/378 residual errors. The swap uses a
+visible character donor. Perfect swap character accuracy can coexist with
+errors on directly encoded held-out images. Unmodified reconstructions also
+rarely match color (5.57% and 4.00%).
+
+E removed all 1,344 initial errors after both heads and labels were
+removed. Odd swap joint rose from 26.42% to 96.78%. The old fixed map
+remained perfect while old swap color fell from 94.09% to 32.98% and old
+validation MSE rose from 0.00977 to 0.16283. B had only 10 of 16 characters
+represented in its initial majority dictionary. Refitting the Hungarian
+map on the odd test set still gives 17.64% → 16.11% and purity falls
+from 19.57% to 16.77%. Every swapped character follows the style donor.
+
+### Full-coverage controls
+
+| Source and job | Unique training images | New fixed | Old fixed | New swap joint (all) |
+|---|---:|---:|---:|---:|
+| V3 388195 | 32,768 | 99.997% | 99.49% | 99.12% |
+| V3 404303 | 16,384 | 99.997% | 98.85% | 98.93% |
+| Labels E 404304 | 32,768 | 100% | 100% | 98.97% |
+| Reconstruction B 404305 | 32,768 | 6.43% | 6.72% | 0% |
+
+With the same 16,384-image budget as the two V3 masks, 128 images per
+cell across all 128 cells recover 99.02% odd and 98.83% even swap color.
+Total image count alone cannot explain the color gap.
+
+IBP-H3 has support for old characters in new colors. Per-example source
+labels can establish a preference that survives removal of supervision.
+Both V3 masks support character reuse, with weak control of held-out
+colors. Reconstruction B shows no such content-code evidence. B and E
+share initial backbone and input order. Historical V3 differs in source
+organization and decoding. One source seed and a weak B dictionary limit
+the inference for IBP-H4. Replicate paired source seeds, include a random
+start and check E at epoch 30 before ranking training methods.

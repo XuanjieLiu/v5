@@ -7,24 +7,11 @@ Updated 2026-12-23 (Asia/Dubai).
 Both RQ6 HexDigits single-image pilots and the two VVI source controls are
 complete. See the [V5 archive](ARCHIVE.md), [source review](../../variance-versus-invariance/experiment_log/analyses/20261223_IBI_HEX_P0_SOURCE.md)
 and [paired results](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#hex-p0-results).
-## HexDigits transfer follow-up · RQ6 / IBP-H3, H4 · seed 0
 
-[Protocol](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#hex-transfer-follow-up)
-and [source diagnostics](../experiment_records/ibi_hex_transfer_source_audit_20261223.json).
-[Launch receipts and first 500 steps](../experiment_records/ibi_hex_transfer_20261223.json).
-Submitted 12:05 Dubai, status at 12:09. V5 revision d9db150, 10,000 steps
-per run. Running jobs reached step 500 with zero VQ drift. Queued jobs
-are waiting for QOSMaxJobsPerUserLimit.
-All run IDs are under `/home/xuanjie.liu/Projects/v5/runs/`.
-
-| Run | Slurm | Launch snapshot |
-|---|---|---|
-| 20261223__ibi_p0_hex_v3_complement_s0_10k | 404300 | RUNNING ws-l2-002 |
-| 20261223__ibi_p0_hex_e_checkerboard_s0_10k | 404301 | RUNNING ws-l2-005 |
-| 20261223__ibi_p0_hex_b_checkerboard_s0_10k | 404302 | PENDING |
-| 20261223__ibi_p0_hex_v3_full128_s0_10k | 404303 | PENDING |
-| 20261223__ibi_p0_hex_e_full_s0_10k | 404304 | PENDING |
-| 20261223__ibi_p0_hex_b_full_s0_10k | 404305 | PENDING |
+All six HexDigits transfer jobs (404300–404305) finished 10,000 steps and
+saved the final swap diagnostics and comparisons. See the
+[results](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#hex-transfer-results)
+and [verified metrics](../experiment_records/ibi_hex_transfer_results_20261223.json).
 
 ## Earlier campaigns (2026-11-22)
 
