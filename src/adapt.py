@@ -476,7 +476,8 @@ def evaluate_content_recognition(
         # Global assignments per parity are diagnostic only. Match the IID pool's
         # sorted style order even on a loader with non-contiguous style ids.
         parity_counts = torch.zeros(2, n_codes, label_count, dtype=torch.long)
-        style_rank = {name: rank for rank, name in enumerate(sorted(idx_to_style.values()))}
+        observed = getattr(dataset, "styles", sorted(idx_to_style.values()))
+        style_rank = {name: rank for rank, name in enumerate(observed)}
     for batch in loader:
         images = batch["images"].to(v3.device, non_blocking=True)
         labels = batch["content_labels"].reshape(-1)

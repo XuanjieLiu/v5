@@ -56,7 +56,8 @@ class IBISourceTransferTest(unittest.TestCase):
 
     def test_weak_source_dictionary_does_not_hide_current_one_to_one(self):
         class Items(list):
-            style_to_idx = {"pink": 0}
+            style_to_idx = {"pink": 0, "black": 1}
+            styles = ["pink"]
 
         items = Items([{"images": torch.eye(2), "content_labels": torch.arange(2),
                         "style_labels": torch.zeros(2, dtype=torch.long),
@@ -74,6 +75,7 @@ class IBISourceTransferTest(unittest.TestCase):
         self.assertEqual(result["oracle_one_to_one_accuracy"], 1.)
         self.assertEqual(result["code_purity"], 1.)
         self.assertEqual(result["fixed_by_cell"]["pink"][1]["correct"], 0)
+        self.assertEqual(result["remapped_by_parity"]["even"]["code_label_counts"], [[1, 0], [0, 0]])
         for parity in ("even", "odd"):
             self.assertEqual(result["remapped_by_parity"][parity]["count"], 1)
             self.assertEqual(result["remapped_by_parity"][parity]["oracle_one_to_one_accuracy"], 1.)
