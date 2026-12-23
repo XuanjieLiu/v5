@@ -73,6 +73,23 @@ an existing metrics file is never overwritten.
   Exposure means eligible for optimization. Empty groups have null accuracy.
   `fixed_by_parity` gives even and odd results for matching identical cells
   across runs. `fixed_by_cell` stores counts by style and content index.
+  From the 2026-12-23 follow-up, `remapped_by_parity` also stores the
+  [code, label] counts, Hungarian accuracy and micro purity pooled over
+  each parity, or null if empty. The remapping uses the labels of the
+  corresponding evaluation subset and is diagnostic only.
+- `finetune_train_images_per_cell` defaults to 0, keeping every eligible image.
+  A positive integer requests the matched half-pool for `iid_image` with
+  `finetune_cell_split: full`. Each style must have exactly twice this many
+  training pages and each page must contain an even number of symbols.
+  A private RNG seeded by `finetune_subset_seed` randomly pairs pages of each
+  style, then assigns a random half of the symbols to one page and the rest
+  to its partner. With 128, this gives 128 images per color and symbol, eight
+  per page, 16,384 images total for HexDigits. Both checkerboards and this
+  control use the same ordered pages and the same sampler index stream for
+  equal training seeds. Validation and test remain unchanged.
+  `training_data_manifest.json` adds `images_per_cell`, `subset_seed`,
+  `content_indices` for each page and `subset_sha256` over the ordered
+  newline-terminated compact JSON rows `[filename,content_indices]`.
 - `finetune_structure_loss_weight`: default1, finite and nonnegative. Applied
   to each of content/style/sample/fragment, equivalently their unweighted sum.
   Zero removes their optimization gradients and keeps raw diagnostics except for `iid_image`. Native
@@ -131,10 +148,11 @@ an existing metrics file is never overwritten.
   when the selected page pool is smaller than the batch. Validation, test, source
   mappings and BN policy do not change. Saved `training_data_manifest.json`
   records exact paths, color/symbol counts and source manifest checksum.
-- `finetune_subset_seed`: default0, nonnegative integer. A private RNG shuffles
+- `finetune_subset_seed`: default0, nonnegative integer. For triplets a private RNG shuffles
   each style's sorted pages, then takes the requested prefix. The subset is
   fixed for the entire run, reproducible, nested across budgets with the same
-  seed, and does not consume the training sampler's RNG. It affects no eval data.
+  seed. For IID images this seed controls the page pairs and symbol assignment
+  above. Neither selection consumes the training sampler's RNG or affects eval data.
 - `v3_config`, `v3_checkpoint`, `v3_root`: source model provenance. A strict
   state-dict load verifies compatibility. The effective architecture and
   original-style objective are saved in `v3_effective_config.yaml`: reconstruction

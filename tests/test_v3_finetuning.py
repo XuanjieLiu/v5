@@ -23,6 +23,14 @@ class V3FineTuneTest(unittest.TestCase):
         base = load_yaml("configs/hex_rank2_v3only_ood_randomtriplet_structure0_10k.yaml")
         iid = {**base, "finetune_input_mode": "iid_image", "finetune_cell_split": "full", "batch_size": 510}
         self.assertEqual(resolve_finetune_config(iid)["v3_n_fragments"], 16)
+        matched = {**iid, "finetune_train_images_per_cell": 128}
+        self.assertEqual(resolve_finetune_config(matched)["finetune_train_images_per_cell"], 128)
+        for change in ({"finetune_train_images_per_cell": -1}, {"finetune_train_images_per_cell": True},
+                       {"finetune_train_images_per_cell": 1.5}, {"finetune_cell_split": "complement"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                resolve_finetune_config({**matched, **change})
+        with self.assertRaises(ValueError):
+            resolve_finetune_config({**base, "finetune_train_images_per_cell": 128})
         for change in ({"finetune_cell_split": "bad"}, {"decoder_style_mode": "page_mean"},
                        {"finetune_input_mode": "random_style_triplet"}, {"ood_update_codebook": True},
                        {"finetune_structure_loss_weight": 1}, {"finetune_recon_loss_weight": 3}):
@@ -67,6 +75,50 @@ class V3FineTuneTest(unittest.TestCase):
                                  eligible)
                 test = make_iid_loader(config, directory, test=True)
                 self.assertEqual(sum(row["content_labels"].numel() for row in test), 16)
+
+    def test_iid_matched_pool_balances_every_cell_and_preserves_page_draws(self):
+        from PIL import Image
+        config = dict(content_symbols="0123", fragment_len=4, seed=11, batch_size=5, num_workers=0,
+                      max_steps=10, pin_memory=False, val_max_pages=2, ood_test_max_pages=0,
+                      eval_page_batch_size=2, finetune_input_mode="iid_image", finetune_cell_split="full")
+        matched = {**config, "finetune_train_images_per_cell": 2, "finetune_subset_seed": 17}
+        with TemporaryDirectory() as directory:
+            for style in ("cyan", "pink"):
+                for seq in ("3201", "1302", "0123", "2013"):
+                    page = Image.new("RGB", (16, 4))
+                    for pos, label in enumerate(seq):
+                        page.paste((int(label), 0, 0), (4 * pos, 0, 4 * pos + 4, 4))
+                    page.save(Path(directory) / f"{seq}_{style}.png")
+
+            def train(**overrides):
+                return make_iid_loader({**matched, **overrides}, directory, training=True)
+
+            loader = train()
+            manifest = loader.dataset.sampling_manifest()
+            self.assertEqual(manifest["selected_fragment_count"], 16)
+            self.assertEqual(manifest["images_per_cell"], 2)
+            self.assertEqual(manifest["subset_sha256"], train().dataset.sampling_manifest()["subset_sha256"])
+            changed = train(finetune_subset_seed=18).dataset.sampling_manifest()
+            self.assertNotEqual(manifest["subset_sha256"], changed["subset_sha256"])
+            for style in ("cyan", "pink"):
+                labels = [k for p in manifest["pages"] if p["style"] == style for k in p["content_indices"]]
+                self.assertEqual(sorted(labels), sorted(list(range(4)) * 2))
+            for index, page in enumerate(manifest["pages"]):
+                self.assertEqual(len(set(page["content_indices"])), 2)
+                for offset, label in enumerate(page["content_indices"]):
+                    pixel = loader.dataset[index * 2 + offset]["images"][0, 0, 0, 0]
+                    self.assertEqual(round(float((pixel + 1) * 127.5)), label)
+            draws = list(loader.sampler)
+            for split in ("checkerboard", "complement"):
+                other = make_iid_loader({**config, "finetune_cell_split": split}, directory, training=True)
+                self.assertEqual(draws, list(other.sampler))
+                self.assertEqual(loader.dataset.pages, other.dataset.pages)
+                self.assertEqual(loader.dataset.per_page, other.dataset.per_page)
+            for test in (False, True):
+                self.assertEqual(make_iid_loader(matched, directory, test=test).dataset.sampling_manifest(),
+                                 make_iid_loader(config, directory, test=test).dataset.sampling_manifest())
+            with self.assertRaisesRegex(ValueError, "Matched half-pool"):
+                train(finetune_train_images_per_cell=3)
 
     def test_fixed_metrics_distinguish_exposure_from_parity(self):
         cells = {s: [{"count": 2, "correct": int(i == k) * 2} for k in range(2)]

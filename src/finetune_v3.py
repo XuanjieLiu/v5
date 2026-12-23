@@ -95,13 +95,18 @@ def resolve_finetune_config(config):
     config.setdefault("finetune_triplet_eval_seed", 7701)
     config.setdefault("finetune_drop_last", False)
     config.setdefault("finetune_train_pages_per_style", 0)
+    config.setdefault("finetune_train_images_per_cell", 0)
     config.setdefault("finetune_subset_seed", 0)
-    for key in ("finetune_train_pages_per_style", "finetune_subset_seed"):
+    for key in ("finetune_train_pages_per_style", "finetune_train_images_per_cell", "finetune_subset_seed"):
         value = config[key]
         if not isinstance(value, int) or isinstance(value, bool) or value < 0:
             raise ValueError(f"{key} must be a nonnegative integer")
     if config["finetune_train_pages_per_style"] and config["finetune_input_mode"] != "random_style_triplet":
         raise ValueError("Training page subsets currently require random_style_triplet")
+    if config["finetune_train_images_per_cell"] and (
+        config["finetune_input_mode"] != "iid_image" or config.get("finetune_cell_split") != "full"
+    ):
+        raise ValueError("finetune_train_images_per_cell requires iid_image with full cell coverage")
     if config["finetune_input_mode"] not in {"page", "same_style_triplet", "random_style_triplet", "iid_image"}:
         raise ValueError("Unknown finetune_input_mode")
     structure_weight = float(config["finetune_structure_loss_weight"])

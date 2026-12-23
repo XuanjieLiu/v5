@@ -472,12 +472,22 @@ def evaluate_content_recognition(
     )
     dataset = loader.dataset.dataset if isinstance(loader.dataset, Subset) else loader.dataset
     idx_to_style = {idx: name for name, idx in dataset.style_to_idx.items()}
+    if report_fixed_cells:
+        # Global assignments per parity are diagnostic only. Match the IID pool's
+        # sorted style order even on a loader with non-contiguous style ids.
+        parity_counts = torch.zeros(2, n_codes, label_count, dtype=torch.long)
+        style_rank = {name: rank for rank, name in enumerate(sorted(idx_to_style.values()))}
     for batch in loader:
         images = batch["images"].to(v3.device, non_blocking=True)
         labels = batch["content_labels"].reshape(-1)
         styles = batch["style_labels"].reshape(-1)
         _, _, _, indices, _ = v3.encode_and_quantize(images, freeze_codebook=True)
         indices = indices.reshape(-1).detach().cpu()
+        if report_fixed_cells:
+            ranks = torch.tensor([style_rank[idx_to_style[i]] for i in styles.tolist()])
+            parity = (ranks + labels) % 2
+            parity_counts.index_put_((parity, indices, labels), torch.ones_like(indices, dtype=torch.long),
+                                     accumulate=True)
         predictions = torch.tensor(
             [current_code_to_label.get(int(code), -1) for code in indices.tolist()],
             dtype=torch.long,
@@ -638,6 +648,11 @@ def evaluate_content_recognition(
     }
     if report_fixed_cells:
         result["fixed_by_cell"] = fixed_cells
+        result["remapped_by_parity"] = {
+            name: {"count": int(table.sum()), "code_label_counts": table.tolist(),
+                   **code_semantics(table.numpy())} if table.sum() else None
+            for name, table in zip(("even", "odd"), parity_counts)
+        }
     v3.model.train(was_training)
     return result
 

@@ -1,5 +1,8 @@
 """Independent image draws for reconstruction-only V3 adaptation."""
 from collections import Counter, defaultdict
+import hashlib
+import json
+import random
 
 import torch
 from torch.utils.data import DataLoader, RandomSampler
@@ -11,6 +14,25 @@ def cell_is_exposed(split, style_index, content_index):
     if split == "full":
         return True
     return (style_index + content_index) % 2 == {"checkerboard": 0, "complement": 1}[split]
+
+
+def _matched_half_pool(by_style, symbol_count, images_per_cell, seed):
+    """Keep the checkerboard's page order and crop budget, exposing every cell."""
+    if symbol_count % 2:
+        raise ValueError("Matched half-pool needs an even number of symbols")
+    rng = random.Random(seed)
+    selected = {}
+    for style, indices in sorted(by_style.items()):
+        if len(indices) != 2 * images_per_cell:
+            raise ValueError(f"Matched half-pool needs {2 * images_per_cell} pages for {style}, got {len(indices)}")
+        # Each random page pair contributes exactly one example of every symbol.
+        pages = rng.sample(indices, len(indices))
+        for first, second in zip(pages[::2], pages[1::2]):
+            labels = list(range(symbol_count))
+            rng.shuffle(labels)
+            selected[first] = sorted(labels[:symbol_count // 2])
+            selected[second] = sorted(labels[symbol_count // 2:])
+    return selected
 
 
 class IIDImageDataset(V3PageDataset):
@@ -34,6 +56,13 @@ class IIDImageDataset(V3PageDataset):
         }
         self.per_page = len(self.eligible[self.styles[0]])
         self.pages = list(range(len(self.page_index)))
+        self.images_per_cell = config.get("finetune_train_images_per_cell", 0) if training else 0
+        if self.images_per_cell:
+            if self.split != "full" or max_pages:
+                raise ValueError("Matched half-pool requires full cell coverage and all training pages")
+            self.subset_seed = config.get("finetune_subset_seed", 0)
+            self.page_labels = _matched_half_pool(by_style, len(symbols), self.images_per_cell, self.subset_seed)
+            self.per_page = len(symbols) // 2
         if 0 < max_pages < len(self.pages):
             # A lexicographic prefix can omit whole styles in small validation/smoke sets.
             if max_pages < len(self.styles):
@@ -48,8 +77,10 @@ class IIDImageDataset(V3PageDataset):
     def __getitem__(self, idx):
         if self.training:
             page, offset = divmod(idx, self.per_page)
-            record = self.page_index.records[self.pages[page]]
-            label = self.eligible[record.style][offset]
+            index = self.pages[page]
+            record = self.page_index.records[index]
+            allowed = self.page_labels[index] if self.images_per_cell else self.eligible[record.style]
+            label = allowed[offset]
             image, _, _ = self.page_index.fragment_from_record(self.content_symbols[label], record)
             return {"images": image.unsqueeze(0)}
         batch = super().__getitem__(self.pages[idx])
@@ -62,7 +93,7 @@ class IIDImageDataset(V3PageDataset):
 
     def sampling_manifest(self):
         pages = [self.page_index.records[i] for i in self.pages]
-        return {
+        manifest = {
             "cell_split": self.split, "style_order": self.styles, "content_symbols": self.content_symbols,
             "eligible_content_indices": self.eligible,
             "sampling": "uniform_with_replacement" if self.training else "exhaustive",
@@ -70,6 +101,16 @@ class IIDImageDataset(V3PageDataset):
             "style_page_counts": dict(Counter(record.style for record in pages)),
             "pages": [{"path": str(record.path), "style": record.style} for record in pages],
         }
+        if self.images_per_cell:
+            digest = hashlib.sha256()
+            for i, page, record in zip(self.pages, manifest["pages"], pages):
+                page["content_indices"] = self.page_labels[i]
+                # Portable across mount points. The source manifest covers data identity.
+                row = [record.path.name, self.page_labels[i]]
+                digest.update((json.dumps(row, separators=(",", ":")) + "\n").encode())
+            manifest.update(images_per_cell=self.images_per_cell, subset_seed=self.subset_seed,
+                            subset_sha256=digest.hexdigest())
+        return manifest
 
 
 def make_iid_loader(config, letter_dir, *, training=False, test=False):

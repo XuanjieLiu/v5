@@ -73,7 +73,12 @@ def main():
             train = json.loads((run_dir / "training_data_manifest.json").read_text())
             val = json.loads((run_dir / "validation_data_manifest.json").read_text())
             assert train["sampling"] == "uniform_with_replacement"
-            assert train["selected_fragment_count"] == (16384 if restricted else 32768)
+            cap = config.get("finetune_train_images_per_cell")
+            assert train["selected_fragment_count"] == (16384 if restricted or cap else 32768)
+            if cap:
+                assert train["images_per_cell"] == cap == 128 and len(train["subset_sha256"]) == 64
+                assert all(len(page["content_indices"]) == 8 for page in train["pages"])
+                assert "subset_sha256" not in val
             assert train["eligible_content_indices"] == val["eligible_content_indices"]
             assert len(val["style_order"]) == 8 and set(val["style_page_counts"].values()) == {1}
             summary = json.loads((run_dir / "adaptation_summary.json").read_text())
@@ -85,6 +90,13 @@ def main():
                 assert test["fixed_by_exposure"]["heldout"]["count"] == (64 if restricted else 0)
                 assert all(cell["count"] == 1 for cells in test["fixed_by_cell"].values() for cell in cells)
                 assert all(group["count"] == 64 for group in test["fixed_by_parity"].values())
+                for parity, scores in test["remapped_by_parity"].items():
+                    assert scores["count"] == sum(map(sum, scores["code_label_counts"])) == 64
+                    assert 0 <= scores["oracle_one_to_one_accuracy"] <= scores["code_purity"] <= 1
+                    assert test["fixed_by_parity"][parity]["accuracy"] <= scores["code_purity"]
+                    expected = not restricted or parity == (
+                        "odd" if config["finetune_cell_split"] == "complement" else "even")
+                    assert (summary[key]["ood_val"]["remapped_by_parity"][parity] is not None) == expected
                 correct = sum(group["correct"] for group in test["fixed_by_exposure"].values())
                 assert correct / 128 == test["fixed_all_accuracy"]
         if triplet_case:

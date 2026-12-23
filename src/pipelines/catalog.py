@@ -536,6 +536,9 @@ def describe_finetuning_pipeline(config: Mapping[str, object]) -> PipelineDescri
                ("OOD validation uses only eligible cells. Test covers all cells."
                 if iid else "Recognition and source health always evaluate full balanced pages."),
                (f"Cell split: {config['finetune_cell_split']}. No arithmetic or page grouping during training."
+                + (f" Training only: {config['finetune_train_images_per_cell']} images per cell, "
+                   f"half the characters per page, subset seed {config.get('finetune_subset_seed', 0)}."
+                   if config.get("finetune_train_images_per_cell") else "")
                 if iid else "Addition uses exactly these selected image triplets, without a second training encode."
                 if with_teacher else "Triplets retain repeated operands/targets; no arithmetic prediction is computed.")) + (
                    (f"Training pool: {config['finetune_train_pages_per_style']} pages per style, "
