@@ -4,7 +4,7 @@ This ledger contains experiments that are intended to run but have not yet been
 submitted to SLURM. A queued SLURM job belongs in `ACTIVE_RUNS.md`, not here.
 Smoke tests and uncommitted ideas are excluded.
 
-Updated 2026-12-20. Earlier arithmetic proposals below are historical priorities;
+Updated 2026-12-23. Earlier arithmetic proposals below are historical priorities;
 the user currently prioritizes IBI (previously IBP) source controls.
 
 ## IBI conditional queue
@@ -13,9 +13,9 @@ the user currently prioritizes IBI (previously IBP) source controls.
 |---|---|---|
 | Audio new-style V3 retained / removed | IBP-H1 | Await accepted mel V3 pretraining, register target data/budget/LR before launch |
 | Audio mixed-style reconstruction FT | IBP-H2 | Match the same target notes and optimizer; remove organization without mean-style pooling |
-| Reconstruction FT after supervised pretraining | IBP-H3 | Await review of source 388198, then remove both classification heads |
+| Reconstruction FT after supervised pretraining | IBP-H3 | 388198 achieved perfect source alignment, with character leakage into style. Check swaps and remove both classification heads for FT. Use epoch 59 as primary, epoch 30 for sensitivity. |
 | Matched original / RD-V3 reconstruction OOD FT | IBI-H6 | Authorized2026-11-21: four-age replica plus12 matched FT tasks, moved to ACTIVE; source312731 awaits preflight312730 |
-| Reconstruction-pretrained FT / random-init controls | IBP-H4 | Await review of source 388197 for downstream comparison. Random initialization, reverse mask and replications remain open |
+| Reconstruction-pretrained FT / random-init controls | IBP-H4 | 388197 has weak source alignment. Report remapped and probe scores in addition to fixed scores. Random initialization, reversed mask, equal unique-image control and replications remain open |
 
 Details and gates: [canonical IBP plan](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md).
 The authorized mel REPO/MEAN source retry298789/298790 completed and was

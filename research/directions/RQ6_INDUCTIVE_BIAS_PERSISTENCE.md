@@ -47,8 +47,8 @@ retains same-style pages and mean-style decoding to match the teacher.
 |---|---|---|---|
 | IBP-H1 | V3's visual persistence extends to pitch/timbre audio | STFT target reconstruction improves and source pitch persists; target pitch and source timbre control fall short | same healthy pretrained model, keep/remove V3 loss on new instruments |
 | IBP-H2 | Organized data cease to be necessary after successful acquisition | STFT per-note reconstruction arms have identical target pitch confusion after batch reordering | compare grouping in an objective that uses it |
-| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | HexDigits source 388198 queued 2026-12-20 | matched architecture/data/budget and source behavior; remove all label losses in FT |
-| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | reconstruction source 388197 queued, random-init pending | reconstruction-pretrained and random-init controls |
+| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | 388198 completed, perfect source assignment with style leakage, FT pending | matched architecture/data/budget and source behavior; remove all label losses in FT |
+| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | 388197 completed with weak source assignment, FT and random-init pending | reconstruction-pretrained and random-init controls |
 | IBP-H5 | Persistence occurs in another architecture/objective | deferred | beta-TCVAE then Ada-GVAE; do not change modality and architecture together |
 | IBI-H6 | Source factorization and later IBI can transfer through representation distillation without the student's own V3-loss training | HEX source pair complete; four-age matched transfer authorized | same teacher, source leakage covariates, matched recon-only FT |
 
@@ -568,3 +568,47 @@ The role of labels is one subquestion.
   before repeating identical FT without heads. Report weak sources separately
   with remapped metrics and probes. Random initialization, free-code extension
   and further seeds are outside this first batch.
+
+## Hex P0 results
+
+Reviewed 2026-12-23. [Counts, hashes and best/final scores](../../experiment_records/ibi_hex_p0_20261223_results.json).
+Both logs end in a 10,000-step completion message. Each run has 42 evaluation
+records, zero VQ drift and an independent test summary. Slurm accounting was
+unavailable. Evidence comes from the completed runs, including their logs,
+checkpoints and metrics. See the [original receipts](../../experiment_records/ibi_hex_p0_20261220.json)
+for the launch snapshot and absolute paths.
+
+| Frozen source mapping | Step 0 | Full 388195 final | Checkerboard 388196 final |
+|---|---:|---:|---:|
+| Same 64 odd combinations, n = 16,384 | 13,673 | 16,383 | 16,013 |
+| Odd accuracy | 83.453% | 99.994% | 97.736% |
+| Odd gain, percentage points | — | +16.54 | +14.28 |
+| Even accuracy, n = 16,384 | 86.676% | 100% | 100% |
+| All new colors, n = 32,768 | 85.065% | 99.997% | 98.868% |
+| Old-color test, n = 160,000 | 99.999% | 99.486% | 97.174% |
+| Old-color validation MSE | 0.05120 | 0.12208 | 0.14952 |
+
+The initial mapping hash, test filenames, 256-image cell sizes and starting
+cell counts match. Only checkerboard excludes the odd cells from both training
+and validation. At identical draw budgets its gain trails full by 2.26 points.
+All 18 initially imperfect odd cells improved. Of the 46 initially perfect
+ones, 45 stayed perfect and cyan × f lost one example. Pink accounts for 330
+of 371 residual errors, including pink × 5 (21 to 101 of 256) and pink × 1
+(0 to 132). This supports generalization to unobserved combinations within
+this single run. Source retention and reconstruction deteriorated. The result
+cannot identify a pretraining-specific effect or establish independent style
+control.
+
+The validation-selected full checkpoint at step 9,750 ties the final new-color
+test and has 99.441% old-color accuracy. For checkerboard the selected and
+final checkpoint coincide. Compare held-out test counts, since validation
+loss is measured on different sets. Reverse the mask and match unique image
+counts before replication.
+
+[Source validation](../../../variance-versus-invariance/experiment_log/analyses/20261223_IBI_HEX_P0_SOURCE.md)
+shows 16.06% vs 100% one-to-one for reconstruction B and supervised E. Raw
+style vectors predict characters at 100% and 75.71%, respectively. Inspect
+swaps, remove both supervised heads and repeat the paired FT at epoch 59.
+Keep the weak B source as a separate control with remapped metrics. Compare
+E at epoch 30 as a secondary check of late-training instability. No B/E
+transfer result has been measured yet.
