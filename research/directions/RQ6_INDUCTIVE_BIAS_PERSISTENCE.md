@@ -7,7 +7,82 @@ implementation, configuration and run lifecycle:
 [audio protocol](../../../variance-versus-invariance/manuals/insnotes_mel_ibp.md),
 [active runs](../../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
 
-## Question and scope
+## When does internalization emerge?
+
+Updated 2026-12-23. The study asks whether a learned factorization changes
+the solution selected during subsequent learning. Disentanglement provides a
+controlled test of this broader hypothesis. V3, its rank variants, RD and
+music are existing evidence and later generality checks. No claim covers
+all inductive biases. [Project page](https://ibi-research-lab.duskyhotel4.chatgpt.site/).
+
+### What would count as evidence?
+
+1. **Accessibility.** Score both true factors from both latent halves on
+   disjoint examples. Distinguish head accuracy from these common readouts.
+2. **Use.** Measure unmodified reconstructions and controlled swaps against
+   real-image controls. Track both directions of donor following. A decoded
+   output can ignore information that a probe detects.
+3. **Subsequent preference.** After discarding supervision, hold the
+   adaptation stream and objective fixed. Test whether training changes
+   unseen-combination behavior systematically with source supervision,
+   conditional on starting behavior, visible fit and old-domain retention.
+   Compare to zero updates, BN recalibration and encoder freezing.
+
+The timing hypothesis IBI-T1 predicts that source representation ability
+may appear before the corresponding transfer preference. Test both onset
+orderings and never declare a lag from a single pair of epochs. Predefine
+criteria using pilot validation before confirmatory seeds. Treat a missing
+onset as censored, retain nonmonotonic trajectories and show continuous
+scores. The 5- vs 100-epoch RD rank reversal under the older protocol is
+a motivation. Active source training by itself cannot establish IBI.
+
+### First source batch
+
+[IBI-R18-HEX-S1](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-r18-hex-s1--supervised-source-trajectories)
+trains a continuous ResNet-18 AE with 128+128 dimensions on HexDigitsV2.
+Each seed-0 arm starts from identical weights, shuffles individual images
+in the same order and uses per-image RGB reconstruction. No quantizer,
+commitment, page loss, rank penalty or teacher. Labels never feed the
+decoder. Only these source runs and MPI3D data preparation are in scope now.
+
+| Supervision | Head targets for c = 0…15 and s = 0…7 | Comparison |
+|---|---|---|
+| Content | c from the content half | Is content supervision sufficient? |
+| Factorized | c and s from separate halves | Stable color meaning across characters |
+| Joint | 8c + s from the full vector | Same information in a single 128-way task |
+| Entangled | c and (s + c) mod 8, from separate halves | Same head sizes and invertible labels with character-dependent color meanings |
+
+Factorized vs Entangled is the primary contrast. Joint changes the head
+and optimization problem. Content removes color information. Report fit
+difficulty, true-factor readouts and source controls before attributing
+differences to acquired preferences. Ordinary reconstruction B is a weak
+negative control. No decoder intervention assumes a pure factor by design.
+
+Save step 0 and steps 1, 10, 25, 50, 100, 250, 500, 1250, 1875, followed by
+each epoch from 1 through 10 and every fifth epoch from 15 through 100.
+The 38 model snapshots per arm are held for matched downstream transfers.
+The latest full recovery state is distinct. See
+[checkpoint review](../../../variance-versus-invariance/manuals/ibi_checkpoint_review.md).
+Record path, bytes, SHA-256, dependent experiments and reason per file. After
+all related runs and analyses close, designate KEEP or CANDIDATE manually.
+HOLD covers dependencies and unreviewed states. Never prune automatically.
+Use this same decision policy for legacy V3, RD, audio and V5 artifacts.
+Never infer disposability from age, validation loss or filename alone.
+
+### Next experiments in order
+
+| Priority | Proposed comparison | Primary question and decision |
+|---|---|---|
+| P0 | Frozen source probes and independent recon-only transfers across matched ages | Remove all heads, fresh optimizer, no replay. Track step 0, learning curves, held-out gains, swaps and old retention. Fixed probes are primary, refits diagnostic. Check full, complementary masks and matched-size controls. |
+| P0 | Gradually reconnect the two checkerboard blocks | Hold 64 training cells, sample count and marginal frequencies fixed. Exchange cells in 2×2 blocks. Use 0, 2, 8, 16, 32 cross-block cells with 32 common test cells and common visible donors. Rotate splits and control color difficulty. |
+| P0 | MPI3D-Real and shared latent | Validate the [physical data](../../../variance-versus-invariance/manuals/mpi3d_real.md) first. Balance size, position, viewpoint and background, reserve unseen colors and combinations. Repeat with both heads reading one representation. Use fixed probes when swaps lack a defined subspace. |
+| P1 | Replicate the primary contrast and characterize timing | Three independent paired source seeds initially, target five for primary reporting. Treat downstream seeds as nested repeats. Compare trajectories using source and initial OOD fit, never select by final test. |
+| P1 | BN-only, BN fixed, freeze or reinitialize encoder and decoder | Remeasure step 0 after intervention. Quantify simple calibration, decoder dependence and feature updates independently. |
+| P1 | SmallNORB and ViT; V3 and RD under the new protocol | Change one factor at a time. Test a different visual transformation and backbone, then compare grouped, supervised and distilled sources. |
+| P2 | UT-Zappos and NSynth; Ada-GVAE | Test real attribute combinations and new instruments with balanced support. Check pair-based learning without pair aggregation. |
+| Deferred | New content, free codes and further V3 sweeps | Keep KMeans, replay, remapping and extra capacity separate from old-content IBI. |
+
+### Prior question and scope
 
 After explicit training constraints establish disentangled representations, can
 those representations remain useful and factorized during reconstruction-driven
@@ -46,11 +121,11 @@ retains same-style pages and mean-style decoding to match the teacher.
 | ID | Hypothesis | Current status | Decisive control |
 |---|---|---|---|
 | IBP-H1 | V3's visual persistence extends to pitch/timbre audio | STFT target reconstruction improves and source pitch persists; target pitch and source timbre control fall short | same healthy pretrained model, keep/remove V3 loss on new instruments |
-| IBP-H2 | Organized data cease to be necessary after successful acquisition | STFT per-note reconstruction arms have identical target pitch confusion after batch reordering | compare grouping in an objective that uses it |
-| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | 388198 completed, perfect source assignment with style leakage, FT pending | matched architecture/data/budget and source behavior; remove all label losses in FT |
-| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | 388197 completed with weak source assignment, FT and random-init pending | reconstruction-pretrained and random-init controls |
+| IBP-H2 | Organized data cease to be necessary after successful acquisition | Mixed and organized share notes per update. Hex IID holds out combinations and removes page grouping | compare grouping in an objective that uses it |
+| IBP-H3 | Persistence can follow supervised factor learning, not only V3 | E seed 0 held-out reaches 100% fixed and 96.78% swap joint, old color control degrades | matched architecture/data/budget and source behavior; remove all label losses in FT |
+| IBP-H4 | Observed transfer requires useful pretrained factorization, not just an easy target task | B weak at source and after FT, used as a negative control. Strong comparisons now take priority | reconstruction-pretrained and random-init controls |
 | IBP-H5 | Persistence occurs in another architecture/objective | deferred | beta-TCVAE then Ada-GVAE; do not change modality and architecture together |
-| IBI-H6 | Source factorization and later IBI can transfer through representation distillation without the student's own V3-loss training | HEX source pair complete; four-age matched transfer authorized | same teacher, source leakage covariates, matched recon-only FT |
+| IBI-H6 | Source factorization and later IBI can transfer through representation distillation without the student's own V3-loss training | Five RD ages measured on one trajectory. Earlier study kept source page-mean decoding | same teacher, source leakage covariates, matched recon-only FT |
 
 ## RD-V3 source-age transfer, 2026-11-21
 

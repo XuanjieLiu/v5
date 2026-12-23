@@ -7,7 +7,22 @@ Smoke tests and uncommitted ideas are excluded.
 Updated 2026-12-23. Earlier arithmetic proposals below are historical priorities;
 the user currently prioritizes IBI (previously IBP) source controls.
 
-## IBI conditional queue
+## Current IBI priorities
+
+The [timing study](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#when-does-internalization-emerge)
+starts with the four ResNet-18 source trajectories tracked in
+[VVI](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+Keep all 38 ages per arm protected through downstream review.
+
+| Priority | Pending study | Prerequisite |
+|---|---|---|
+| P0 | Matched reconstruction-only transfer across source ages and bridge counts | Audit initialization, sampling, validation and snapshot hashes first |
+| P0 | Shared latent and MPI3D-Real | Fix factor readouts and held-out splits before adaptation |
+| P1 | Independent pretraining seeds and interventions | Specify onset criteria and controls on pilot validation |
+| P1 | SmallNORB, ViT, V3 and RD | Compare one change at a time |
+| P2 | Natural image attributes, NSynth, pair-based encoders | Establish comparable support and readouts |
+
+## Earlier IBI conditional queue
 
 | Run family | Hypothesis | Status / launch condition |
 |---|---|---|
