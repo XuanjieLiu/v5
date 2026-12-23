@@ -612,3 +612,65 @@ swaps, remove both supervised heads and repeat the paired FT at epoch 59.
 Keep the weak B source as a separate control with remapped metrics. Compare
 E at epoch 30 as a secondary check of late-training instability. No B/E
 transfer result has been measured yet.
+
+## Hex transfer follow-up
+
+Registered 2026-12-23, seed 0. RQ6 / IBP-H3, H4. The two primary checkpoints
+are B (388197) and E (388198), each current epoch 59. Load their backbones
+strictly, drop the separate heads, initialize a fresh optimizer. Compare to
+V3 388195 (full) and 388196 (even training), using the same step-0 majority
+protocol on 512 original training pages and matching every test image.
+All six arms use the pilot's seed, optimizer, LR, architecture, BN updates,
+frozen VQ, 510 independent draws per step and 10,000 steps. No supervised
+loss, source replay, grouping, teacher, structure or rank during FT.
+
+- V3 complement trains and selects on the 64 odd cells. Test the 64 even
+  cells starting at 14,201/16,384. Compare to those same cells under full
+  coverage, and check whether color-specific errors persist under reversal.
+- V3 full128 covers all 128 cells using 128 distinct images per cell, matching
+  both masks' 16,384-image pool, page order, page draws and exposure budget.
+  Compare each parity to the corresponding held-out parity. Validation
+  covers all cells for both full-coverage runs. Report selection separately.
+- B and E each use full and even training, exactly like 388195/388196.
+  For each source, measure step-0 to final change in fixed accuracy on
+  identical odd test cells. Compare the gain and remaining gap to full
+  coverage, the gain on seen cells and old-color retention. Report available
+  headroom and the number of distinct mapped labels. A weak or incomplete
+  dictionary bounds B's fixed score. Report Hungarian, purity, raw/whitened
+  readout, reconstruction and decoder swaps separately. The late-stage E
+  sensitivity check, other source seeds and random initialization are deferred.
+
+Primary evidence for content reuse requires improvement on unseen cells
+with the original mapping and a smaller gap to full coverage than explained
+by training only exposed cells. Perfect zero-step performance is retention,
+not evidence of learning. A new assignment alone cannot prove retention.
+Only claim independent style control if swaps work for both factors, relative
+to real and self reconstructions. Interpret changing old-color reconstruction
+separately. Only B/E isolate added supervision. Single seeds cannot identify
+a general causal mechanism.
+
+### Independent source and decoder audit
+
+[Slurm 404275](../../experiment_records/ibi_hex_transfer_source_audit_20261223.json)
+compares three sources and the two pilot finals on disjoint 256 fit + 256
+score validation pages per palette (4,096 score crops). Additional diagnostic
+validation covers both parities, independent of the FT selector. Each target
+takes content from a different color and style from another character. Both
+donors are from the opposite parity. Score against the 128 RGB cell means.
+Real controls reach 100% joint on both palettes. Swaps are diagnostics of
+decoder use, with no gradients or selection feedback.
+
+Old-color swapped character / color matches are 0% / 100% for B,
+97.80% / 94.09% for E and 100% / 49.12% for V3. B follows the style
+donor's character 100% of the time. On odd new-color targets, 388196
+achieves 100% character but only 6.49% color matches after swapping, versus
+100% / 99.41% for 388195. The corresponding unmodified reconstructions
+match color 5.57% vs 99.66%. This limits claims of full factor control.
+The images are validation probes, distinct from fixed-code test examples.
+
+Submit with `sbatch` on ws-ia, 1 GPU, 4 CPUs, 32G, 12h using
+`bash scripts/run_ibi_hex_transfer_slurm.sh SOURCE SETTING`. This calls
+the standard V3 launcher, then evaluates the final checkpoint in a separate
+process. See `transfer_probes_final.json` and `transfer_comparison.json` in
+each run, alongside baseline, best and final test metrics. The contrast uses
+identical test filenames and checks the matched training manifests.
