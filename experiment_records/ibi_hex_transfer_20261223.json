@@ -1,0 +1,247 @@
+{
+  "direction": "RQ6 HexDigitsV2 IBI",
+  "hypotheses": [
+    "IBP-H3",
+    "IBP-H4"
+  ],
+  "cluster": "login-student-lab.mbzu.ae",
+  "working_directory": "/home/xuanjie.liu/Projects/v5",
+  "submit_revision": "d9db1509e0c98bdf08531c846e54a965f26b4434",
+  "vvi_revision": "e40d312",
+  "partition": "ws-ia",
+  "resources_per_job": {
+    "gpu": 1,
+    "cpus": 4,
+    "mem": "32G",
+    "wall": "12:00:00"
+  },
+  "seed": 0,
+  "updates": 10000,
+  "batch_images": 510,
+  "launch": "bash scripts/run_ibi_hex_transfer_slurm.sh <source> <setting>",
+  "reference": {
+    "full": 388195,
+    "checkerboard": 388196,
+    "audit": 404275
+  },
+  "receipt": "runs/20261223__ibi_hex_transfer_audit/submitted.tsv",
+  "snapshot_at": "2026-12-23T12:09:31+04:00",
+  "jobs": [
+    {
+      "source": "v3",
+      "setting": "complement",
+      "split": "complement",
+      "run": "20261223__ibi_p0_hex_v3_complement_s0_10k",
+      "config": "configs/ibi_p0_hex_v3_complement_s0_10k.yaml",
+      "ckpt": "20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt",
+      "jobName": "ih-v3-odd",
+      "submitted_at": "2026-12-23T12:05:19+04:00",
+      "id": 404300,
+      "sha256": "5f8f15069f727ea190164d428cf06161333cfeeb7521af75e3f66f3a0b66716e",
+      "state": "RUNNING",
+      "elapsed": "4:12",
+      "node": "ws-l2-002",
+      "reason": null,
+      "started_at": "2026-12-23T12:05:19+04:00",
+      "output": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_v3_complement_s0_10k",
+      "source_sha256": "0dd986ed363a266653de7e7e4e73c85d0730161d4039fd68d918f5e1c1a636a9",
+      "slurm_log": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_v3_complement_s0_10k-404300.out",
+      "source_checkpoint": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt"
+    },
+    {
+      "source": "e",
+      "setting": "checkerboard",
+      "split": "checkerboard",
+      "run": "20261223__ibi_p0_hex_e_checkerboard_s0_10k",
+      "config": "configs/ibi_p0_hex_e_checkerboard_s0_10k.yaml",
+      "ckpt": "20261220__VVI-IBI-HEX-LABELS-S0/cp_current_epoch59.pt",
+      "jobName": "ih-e-even",
+      "submitted_at": "2026-12-23T12:05:19+04:00",
+      "id": 404301,
+      "sha256": "0e471fedb3a4ad37dedaf1350d09e5172a26b84cfe713ee492f3643f6f17ce03",
+      "state": "RUNNING",
+      "elapsed": "4:12",
+      "node": "ws-l2-005",
+      "reason": null,
+      "started_at": "2026-12-23T12:05:19+04:00",
+      "output": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_e_checkerboard_s0_10k",
+      "source_sha256": "8588bf533d4632aa7720d2c8cb063649669b2876dd1ee9203317e4533d502e3a",
+      "slurm_log": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_e_checkerboard_s0_10k-404301.out",
+      "source_checkpoint": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261220__VVI-IBI-HEX-LABELS-S0/cp_current_epoch59.pt"
+    },
+    {
+      "source": "b",
+      "setting": "checkerboard",
+      "split": "checkerboard",
+      "run": "20261223__ibi_p0_hex_b_checkerboard_s0_10k",
+      "config": "configs/ibi_p0_hex_b_checkerboard_s0_10k.yaml",
+      "ckpt": "20261220__VVI-IBI-HEX-RECONSTRUCTION-S0/cp_current_epoch59.pt",
+      "jobName": "ih-b-even",
+      "submitted_at": "2026-12-23T12:05:19+04:00",
+      "id": 404302,
+      "sha256": "85fd3c0dfe2f3f27e3206885cb83024a04c2e96d6f7823e091ec31043e5e2ebd",
+      "state": "PENDING",
+      "elapsed": "0:00",
+      "node": null,
+      "reason": "QOSMaxJobsPerUserLimit",
+      "started_at": null,
+      "output": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_b_checkerboard_s0_10k",
+      "source_sha256": "00de8cd1a1fe6d39e05a21edae44f11c13a2397f9e833a23bc13c5d5b6b04500",
+      "slurm_log": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_b_checkerboard_s0_10k-404302.out",
+      "source_checkpoint": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261220__VVI-IBI-HEX-RECONSTRUCTION-S0/cp_current_epoch59.pt"
+    },
+    {
+      "source": "v3",
+      "setting": "full128",
+      "split": "full",
+      "run": "20261223__ibi_p0_hex_v3_full128_s0_10k",
+      "config": "configs/ibi_p0_hex_v3_full128_s0_10k.yaml",
+      "ckpt": "20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt",
+      "jobName": "ih-v3-full128",
+      "submitted_at": "2026-12-23T12:05:19+04:00",
+      "id": 404303,
+      "sha256": "b37a64e7c78baedf595c9f3d30166da143c12a3f918e3ae9d160c303cfc9ef39",
+      "state": "PENDING",
+      "elapsed": "0:00",
+      "node": null,
+      "reason": "QOSMaxJobsPerUserLimit",
+      "started_at": null,
+      "output": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_v3_full128_s0_10k",
+      "source_sha256": "0dd986ed363a266653de7e7e4e73c85d0730161d4039fd68d918f5e1c1a636a9",
+      "slurm_log": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_v3_full128_s0_10k-404303.out",
+      "source_checkpoint": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261008-1623__VVI-HEX-K16-MEAN-RANK2-S0/cp_best_macro_atom_purity_epoch59.pt"
+    },
+    {
+      "source": "e",
+      "setting": "full",
+      "split": "full",
+      "run": "20261223__ibi_p0_hex_e_full_s0_10k",
+      "config": "configs/ibi_p0_hex_e_full_s0_10k.yaml",
+      "ckpt": "20261220__VVI-IBI-HEX-LABELS-S0/cp_current_epoch59.pt",
+      "jobName": "ih-e-full",
+      "submitted_at": "2026-12-23T12:05:19+04:00",
+      "id": 404304,
+      "sha256": "9571aed8701f0f5c77835ee1cafdc25b94093edf568ecca769b6f39f5ce6989e",
+      "state": "PENDING",
+      "elapsed": "0:00",
+      "node": null,
+      "reason": "QOSMaxJobsPerUserLimit",
+      "started_at": null,
+      "output": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_e_full_s0_10k",
+      "source_sha256": "8588bf533d4632aa7720d2c8cb063649669b2876dd1ee9203317e4533d502e3a",
+      "slurm_log": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_e_full_s0_10k-404304.out",
+      "source_checkpoint": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261220__VVI-IBI-HEX-LABELS-S0/cp_current_epoch59.pt"
+    },
+    {
+      "source": "b",
+      "setting": "full",
+      "split": "full",
+      "run": "20261223__ibi_p0_hex_b_full_s0_10k",
+      "config": "configs/ibi_p0_hex_b_full_s0_10k.yaml",
+      "ckpt": "20261220__VVI-IBI-HEX-RECONSTRUCTION-S0/cp_current_epoch59.pt",
+      "jobName": "ih-b-full",
+      "submitted_at": "2026-12-23T12:05:19+04:00",
+      "id": 404305,
+      "sha256": "0d4a021e5db8586302e9a05413ccecd096f252363f06d7d64f4218fbd45a1f49",
+      "state": "PENDING",
+      "elapsed": "0:00",
+      "node": null,
+      "reason": "QOSMaxJobsPerUserLimit",
+      "started_at": null,
+      "output": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_b_full_s0_10k",
+      "source_sha256": "00de8cd1a1fe6d39e05a21edae44f11c13a2397f9e833a23bc13c5d5b6b04500",
+      "slurm_log": "/home/xuanjie.liu/Projects/v5/runs/20261223__ibi_p0_hex_b_full_s0_10k-404305.out",
+      "source_checkpoint": "/home/xuanjie.liu/Projects/variance-versus-invariance/logs/20261220__VVI-IBI-HEX-RECONSTRUCTION-S0/cp_current_epoch59.pt"
+    }
+  ],
+  "check_at_launch": "Both running arms matched pilot OOD and old-color test paths. E checkerboard FT train and validation manifests match 388196. V3 complement uses identical pages and disjoint, exhaustive opposite cells. All three source hashes from independent audit.",
+  "columns": [
+    "step",
+    "eligible_new_val_objective",
+    "eligible_new_val_fixed",
+    "old_val_fixed",
+    "codebook_max_abs_drift"
+  ],
+  "initial_snapshot": {
+    "404300": {
+      "step": 500,
+      "rows": [
+        [
+          "0",
+          "0.13707",
+          "83.30%",
+          "100.00%",
+          0
+        ],
+        [
+          "1",
+          "0.12939",
+          "84.08%",
+          "100.00%",
+          0
+        ],
+        [
+          "250",
+          "0.01971",
+          "93.26%",
+          "90.43%",
+          0
+        ],
+        [
+          "500",
+          "0.01281",
+          "99.32%",
+          "98.24%",
+          0
+        ]
+      ],
+      "odd": 0.83453369140625,
+      "even": 0.86676025390625,
+      "old": 0.9999875,
+      "new": 0.85064697265625,
+      "odd_correct": 13673,
+      "even_correct": 14201,
+      "coverage": 16
+    },
+    "404301": {
+      "step": 500,
+      "rows": [
+        [
+          "0",
+          "0.09911",
+          "99.61%",
+          "100.00%",
+          0
+        ],
+        [
+          "1",
+          "0.09439",
+          "99.71%",
+          "100.00%",
+          0
+        ],
+        [
+          "250",
+          "0.00316",
+          "100.00%",
+          "100.00%",
+          0
+        ],
+        [
+          "500",
+          "0.00259",
+          "100.00%",
+          "100.00%",
+          0
+        ]
+      ],
+      "odd": 0.91796875,
+      "even": 0.99493408203125,
+      "old": 1,
+      "new": 0.956451416015625,
+      "odd_correct": 15040,
+      "even_correct": 16301,
+      "coverage": 16
+    }
+  }
+}

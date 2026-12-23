@@ -11,17 +11,20 @@ and [paired results](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#hex-p0-results
 
 [Protocol](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#hex-transfer-follow-up)
 and [source diagnostics](../experiment_records/ibi_hex_transfer_source_audit_20261223.json).
-Single-image OOD reconstruction, 10,000 steps. V5 owns the downstream runs.
+[Launch receipts and first 500 steps](../experiment_records/ibi_hex_transfer_20261223.json).
+Submitted 12:05 Dubai, status at 12:09. V5 revision d9db150, 10,000 steps
+per run. Running jobs reached step 500 with zero VQ drift. Queued jobs
+are waiting for QOSMaxJobsPerUserLimit.
 All run IDs are under `/home/xuanjie.liu/Projects/v5/runs/`.
 
-| Run | Slurm | State at registration |
+| Run | Slurm | Launch snapshot |
 |---|---|---|
-| 20261223__ibi_p0_hex_v3_complement_s0_10k | — | Registered |
-| 20261223__ibi_p0_hex_e_checkerboard_s0_10k | — | Registered |
-| 20261223__ibi_p0_hex_b_checkerboard_s0_10k | — | Registered |
-| 20261223__ibi_p0_hex_v3_full128_s0_10k | — | Registered |
-| 20261223__ibi_p0_hex_e_full_s0_10k | — | Registered |
-| 20261223__ibi_p0_hex_b_full_s0_10k | — | Registered |
+| 20261223__ibi_p0_hex_v3_complement_s0_10k | 404300 | RUNNING ws-l2-002 |
+| 20261223__ibi_p0_hex_e_checkerboard_s0_10k | 404301 | RUNNING ws-l2-005 |
+| 20261223__ibi_p0_hex_b_checkerboard_s0_10k | 404302 | PENDING |
+| 20261223__ibi_p0_hex_v3_full128_s0_10k | 404303 | PENDING |
+| 20261223__ibi_p0_hex_e_full_s0_10k | 404304 | PENDING |
+| 20261223__ibi_p0_hex_b_full_s0_10k | 404305 | PENDING |
 
 ## Earlier campaigns (2026-11-22)
 

@@ -674,3 +674,15 @@ the standard V3 launcher, then evaluates the final checkpoint in a separate
 process. See `transfer_probes_final.json` and `transfer_comparison.json` in
 each run, alongside baseline, best and final test metrics. The contrast uses
 identical test filenames and checks the matched training manifests.
+
+### Launch checks
+
+[Six receipts and early validation](../../experiment_records/ibi_hex_transfer_20261223.json)
+at 12:09 Dubai. Initial V3 complement matches the prior per-cell baseline
+and shares the same pages with complementary training and validation cells.
+E's even training and validation manifests match 388196 exactly. All old
+and new test filenames match. On the identical 16,384 odd test cases,
+E starts at 15,040 correct (91.797%) versus V3's 13,673 (83.453%).
+E can gain at most 8.20 points. Compare residual errors and fraction
+of initial errors eliminated in addition to absolute change. The two
+500-step validation reports exclude all held-out cells.

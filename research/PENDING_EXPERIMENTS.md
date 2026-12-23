@@ -13,9 +13,9 @@ the user currently prioritizes IBI (previously IBP) source controls.
 |---|---|---|
 | Audio new-style V3 retained / removed | IBP-H1 | Await accepted mel V3 pretraining, register target data/budget/LR before launch |
 | Audio mixed-style reconstruction FT | IBP-H2 | Match the same target notes and optimizer; remove organization without mean-style pooling |
-| Reconstruction FT after supervised pretraining | IBP-H3 | 388198 achieved perfect source alignment, with character leakage into style. Check swaps and remove both classification heads for FT. Use epoch 59 as primary, epoch 30 for sensitivity. |
+| Label-source checkpoint sensitivity | IBP-H3 | Primary E epoch 59 runs 404301/404304 are active. Secondary epoch 30 after acceptance |
 | Matched original / RD-V3 reconstruction OOD FT | IBI-H6 | Authorized2026-11-21: four-age replica plus12 matched FT tasks, moved to ACTIVE; source312731 awaits preflight312730 |
-| Reconstruction-pretrained FT / random-init controls | IBP-H4 | 388197 has weak source alignment. Report remapped and probe scores in addition to fixed scores. Random initialization, reversed mask, equal unique-image control and replications remain open |
+| Random initialization and additional source seeds | IBP-H4 | B epoch 59 runs 404302/404305, reversed V3 mask 404300 and equal-image control 404303 are submitted. Replication pending |
 
 Details and gates: [canonical IBP plan](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md).
 The authorized mel REPO/MEAN source retry298789/298790 completed and was
