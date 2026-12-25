@@ -4,20 +4,20 @@ This ledger contains experiments that are intended to run but have not yet been
 submitted to SLURM. A queued SLURM job belongs in `ACTIVE_RUNS.md`, not here.
 Smoke tests and uncommitted ideas are excluded.
 
-Updated 2026-12-23. Earlier arithmetic proposals below are historical priorities;
+Updated 2026-12-25. Earlier arithmetic proposals below are historical priorities;
 the user currently prioritizes IBI (previously IBP) source controls.
 
 ## Current IBI priorities
 
 The [timing study](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#when-does-internalization-emerge)
-starts with the four ResNet-18 source trajectories tracked in
+has four completed ResNet-18 source trajectories. The epoch-100 transfers are tracked in
 [VVI](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
 Keep all 38 ages per arm protected through downstream review.
 
 | Priority | Pending study | Prerequisite |
 |---|---|---|
-| P0 | Matched reconstruction-only transfer across source ages and bridge counts | Audit initialization, sampling, validation and snapshot hashes first |
-| P0 | Shared latent and MPI3D-Real | Fix factor readouts and held-out splits before adaptation |
+| P0 | Earlier source ages and controlled bridge counts | Review the paired epoch-100 transfer curves and zero-step headroom first |
+| P0 | Shared latent and [MPI3D-Real](directions/IBI_MPI3D_REAL_PROTOCOL.md) | Verify the visual factor IDs and disjoint row manifests, then register the source pair |
 | P1 | Independent pretraining seeds and interventions | Specify onset criteria and controls on pilot validation |
 | P1 | SmallNORB, ViT, V3 and RD | Compare one change at a time |
 | P2 | Natural image attributes, NSynth, pair-based encoders | Establish comparable support and readouts |

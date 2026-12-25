@@ -9,7 +9,7 @@ implementation, configuration and run lifecycle:
 
 ## When does internalization emerge?
 
-Updated 2026-12-23. The study asks whether a learned factorization changes
+Updated 2026-12-25. The study asks whether a learned factorization changes
 the solution selected during subsequent learning. Disentanglement provides a
 controlled test of this broader hypothesis. V3, its rank variants, RD and
 music are existing evidence and later generality checks. No claim covers
@@ -43,7 +43,7 @@ trains a continuous ResNet-18 AE with 128+128 dimensions on HexDigitsV2.
 Each seed-0 arm starts from identical weights, shuffles individual images
 in the same order and uses per-image RGB reconstruction. No quantizer,
 commitment, page loss, rank penalty or teacher. Labels never feed the
-decoder. Only these source runs and MPI3D data preparation are in scope now.
+decoder. The first batch comprised source training and MPI3D data preparation.
 
 | Supervision | Head targets for c = 0…15 and s = 0…7 | Comparison |
 |---|---|---|
@@ -68,6 +68,64 @@ all related runs and analyses close, designate KEEP or CANDIDATE manually.
 HOLD covers dependencies and unreviewed states. Never prune automatically.
 Use this same decision policy for legacy V3, RD, audio and V5 artifacts.
 Never infer disposability from age, validation loss or filename alone.
+
+### Matched transfers from epoch 100
+
+On 2026-12-25 all four sources ended with exit code 0, 110 finite
+validation records each and identical initialization and sampling hashes.
+Each source has 38 protected snapshots plus a recovery file. The last age
+also minimized validation loss among saved positive ages in all four cases.
+
+| Arm | Final validation RGB MSE | Self joint | Swapped character | Swapped color | Swap joint |
+|---|---:|---:|---:|---:|---:|
+| Factorized | 0.001851 | 100% | 100% | 93.07% | 93.07% |
+| Entangled | 0.001858 | 100% | 100% | 44.19% | 44.19% |
+| Content | 0.001848 | 100% | 100% | 12.60% | 12.60% |
+| Joint | 0.001879 | 100% | 45.65% | 22.90% | 7.15% |
+
+MSE uses 160,000 validation crops. Output diagnostics use 4,096
+held-aside crops and nearest RGB templates from separate pages. The swap
+tests recovery of true factors from designated halves. Entangled learns
+character-dependent color labels, and Joint has no half-specific target.
+The difference measures source behavior. Initial cross-branch probes are
+already nearly saturated on the source, so report their limited headroom.
+
+[IBI-R18-FT-S1](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-r18-ft-s1--matched-new-color-adaptation)
+crosses these four endpoints with even, odd and connected balanced random
+masks. Each exposes 64 of 128 old-character/new-color cells, 256 crops
+per visible cell. Use RGB reconstruction only, 510 iid draws × 10,000
+steps. Fresh optimizer, no heads or replay. Hold the full-vector character
+probe fixed from source validation. Score all 16,384 unseen test crops,
+plus visible fit, old-domain retention and controlled swaps. Compare
+step-0 to final changes within masks, especially Factorized vs Entangled,
+and check a BN-only clone given the first 100 batches. Rank checkpoints
+on visible validation MSE only for secondary reports. Preserve full learning
+curves and the fixed endpoint even if the validation optimum is earlier.
+
+Keep the parity interaction in view. Both checkerboards are disconnected.
+The balanced mask mixes parity within each row and column but also changes
+connectivity. Individual masks share source weights and provide no
+independent seed replication. Replicate promising results before claims
+about generality. Use the [MPI3D-Real pilot protocol](IBI_MPI3D_REAL_PROTOCOL.md)
+to test the idea with physical objects. Only protocol preparation has been
+authorized for that dataset at this stage.
+
+[Job receipts, source audit and early readouts](../../experiment_records/ibi_r18_ft_20261225.json)
+record twelve distinct submissions (423591–423602) on 2026-12-25. At
+14:28 Dubai time the first two checkerboard transfers were training and
+ten were queued under the per-user concurrency limit. The pair has
+identical pool and draw hashes. Its diagnostic snapshot follows.
+
+| Checker arm | Held probe 0 / BN only / 500 | Held swap joint 0 / BN only / 500 | Old probe 500 |
+|---|---|---|---:|
+| Factorized | 83.59 / 95.66 / 99.99% | 35.89 / 44.27 / 64.24% | 100% |
+| Entangled | 85.94 / 96.82 / 100% | 11.96 / 16.00 / 28.95% | 100% |
+
+BN calibration alone moves the readout substantially. Both character
+readouts approach ceiling quickly, while swap accuracy differs even at
+baseline. Keep the registered endpoint and report absolute levels,
+remaining headroom and calibration alongside gains. No endpoint claim
+follows from this early pair.
 
 ### Next experiments in order
 

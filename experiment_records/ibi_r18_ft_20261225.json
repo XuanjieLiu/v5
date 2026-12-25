@@ -1,0 +1,939 @@
+{
+  "setting": "IBI-R18-FT-S1",
+  "direction": "V5 RQ6",
+  "hypothesis": "IBI-T1",
+  "observed": "2026-12-25T14:28:40+04:00",
+  "cluster": "login-student-lab.mbzu.ae",
+  "working_directory": "/home/xuanjie.liu/Projects/variance-versus-invariance",
+  "code": "2b0076aaa04aee518da784dc01893042196d574b",
+  "config": "configs/hex/resnet18/transfer_s0.yaml",
+  "config_sha256": "ac7cdf56481a5c6d225e559975372953ad535b7cc658b4d80994567997b1d245",
+  "resources": {
+    "partition": "ws-ia",
+    "gpu": 1,
+    "cpus": 4,
+    "mem": "32G",
+    "wall": "08:00:00"
+  },
+  "seed": 0,
+  "step_budget": 10000,
+  "batch": 510,
+  "primary": "Change in held full-vector frozen character probe, final minus step zero, Factorized vs Entangled within mask",
+  "source_review": {
+    "sources": {
+      "factorized": {
+        "run": "20261223__IBI-R18-HEX-FACTORIZED-S0",
+        "job": "417529",
+        "ended": "2026-12-25T05:46:13+04:00",
+        "exit_code": 0,
+        "validation_records": 110,
+        "best_val_step": 250000,
+        "transfer": {
+          "file": "snapshots/step_0250000.pt",
+          "step": 250000,
+          "role": "snapshot",
+          "status": "HOLD",
+          "sha256": "874148ba982b48666f20fc9d1bda8e38234713f833f6f62e9d380d4491b07abb",
+          "bytes": 49778096
+        },
+        "final": {
+          "step": 250000,
+          "epoch": 100,
+          "lr_next": 0.00003,
+          "loss": 0.0018512138936668636,
+          "recon": 0.0018511891517788172,
+          "supervised": 2.4741884328705055e-8,
+          "acc": 1,
+          "probe_n_fit": 4096,
+          "probe_n_score": 4096,
+          "c_from_zc": 1,
+          "s_from_zc": 0.9931640625,
+          "c_from_zs": 0.973876953125,
+          "s_from_zs": 1,
+          "real_char": 1,
+          "real_color": 1,
+          "real_joint": 1,
+          "self_char": 1,
+          "self_color": 1,
+          "self_joint": 1,
+          "swap_char": 1,
+          "swap_color": 0.9306640625,
+          "swap_joint": 0.9306640625,
+          "swap_char_from_style_donor": 0,
+          "swap_color_from_content_donor": 0.009033203125
+        },
+        "checkpoints": 39,
+        "early": [
+          {
+            "step": 0,
+            "recon": 0.6744987202644348,
+            "swap_joint": 0.0078125,
+            "self_joint": 0.0078125
+          },
+          {
+            "step": 50,
+            "recon": 0.14993925375938416,
+            "swap_joint": 0.25341796875,
+            "self_joint": 0.303955078125
+          },
+          {
+            "step": 100,
+            "recon": 0.06306675462722779,
+            "swap_joint": 0.5390625,
+            "self_joint": 0.638427734375
+          },
+          {
+            "step": 250,
+            "recon": 0.02151774422824383,
+            "swap_joint": 0.955078125,
+            "self_joint": 1
+          },
+          {
+            "step": 500,
+            "recon": 0.009866147843003274,
+            "swap_joint": 0.99072265625,
+            "self_joint": 1
+          },
+          {
+            "step": 2500,
+            "recon": 0.0037599357064813377,
+            "swap_joint": 0.99853515625,
+            "self_joint": 1
+          },
+          {
+            "step": 25000,
+            "recon": 0.0021771873250603676,
+            "swap_joint": 0.98193359375,
+            "self_joint": 1
+          },
+          {
+            "step": 125000,
+            "recon": 0.0018980824790894987,
+            "swap_joint": 0.937255859375,
+            "self_joint": 1
+          }
+        ]
+      },
+      "entangled": {
+        "run": "20261223__IBI-R18-HEX-ENTANGLED-S0",
+        "job": "417530",
+        "ended": "2026-12-25T05:50:57+04:00",
+        "exit_code": 0,
+        "validation_records": 110,
+        "best_val_step": 250000,
+        "transfer": {
+          "file": "snapshots/step_0250000.pt",
+          "step": 250000,
+          "role": "snapshot",
+          "status": "HOLD",
+          "sha256": "1c31c922da9856aeaa1ce90911c1af4d88115f7349077370b557c2fbd7039e4f",
+          "bytes": 49778096
+        },
+        "final": {
+          "step": 250000,
+          "epoch": 100,
+          "lr_next": 0.00003,
+          "loss": 0.0018579648895189168,
+          "recon": 0.0018579408979043366,
+          "supervised": 2.399160875654616e-8,
+          "acc": 1,
+          "probe_n_fit": 4096,
+          "probe_n_score": 4096,
+          "c_from_zc": 1,
+          "s_from_zc": 0.99951171875,
+          "c_from_zs": 0.996826171875,
+          "s_from_zs": 0.999267578125,
+          "real_char": 1,
+          "real_color": 1,
+          "real_joint": 1,
+          "self_char": 1,
+          "self_color": 1,
+          "self_joint": 1,
+          "swap_char": 1,
+          "swap_color": 0.44189453125,
+          "swap_joint": 0.44189453125,
+          "swap_char_from_style_donor": 0,
+          "swap_color_from_content_donor": 0.23193359375
+        },
+        "checkpoints": 39,
+        "early": [
+          {
+            "step": 0,
+            "recon": 0.6744987202644348,
+            "swap_joint": 0.0078125,
+            "self_joint": 0.0078125
+          },
+          {
+            "step": 50,
+            "recon": 0.16530351271629334,
+            "swap_joint": 0.125,
+            "self_joint": 0.125
+          },
+          {
+            "step": 100,
+            "recon": 0.09741186282634735,
+            "swap_joint": 0.129150390625,
+            "self_joint": 0.2998046875
+          },
+          {
+            "step": 250,
+            "recon": 0.027782845413684847,
+            "swap_joint": 0.123291015625,
+            "self_joint": 0.9541015625
+          },
+          {
+            "step": 500,
+            "recon": 0.010779930867254735,
+            "swap_joint": 0.113525390625,
+            "self_joint": 1
+          },
+          {
+            "step": 2500,
+            "recon": 0.003919667434692383,
+            "swap_joint": 0.177490234375,
+            "self_joint": 1
+          },
+          {
+            "step": 25000,
+            "recon": 0.0023811924543231727,
+            "swap_joint": 0.20361328125,
+            "self_joint": 1
+          },
+          {
+            "step": 125000,
+            "recon": 0.0019096979830414058,
+            "swap_joint": 0.390869140625,
+            "self_joint": 1
+          }
+        ]
+      },
+      "content": {
+        "run": "20261223__IBI-R18-HEX-CONTENT-S0",
+        "job": "417531",
+        "ended": "2026-12-25T14:16:27+04:00",
+        "exit_code": 0,
+        "validation_records": 110,
+        "best_val_step": 250000,
+        "transfer": {
+          "file": "snapshots/step_0250000.pt",
+          "step": 250000,
+          "role": "snapshot",
+          "status": "HOLD",
+          "sha256": "9af1a5533f3ddd21aeb79c558a3181868824b42f06bf646753f93e5837941d0d",
+          "bytes": 49778096
+        },
+        "final": {
+          "step": 250000,
+          "epoch": 100,
+          "lr_next": 0.00003,
+          "loss": 0.0018475566662847997,
+          "recon": 0.0018475396126508713,
+          "supervised": 1.705363133375215e-8,
+          "acc": 1,
+          "probe_n_fit": 4096,
+          "probe_n_score": 4096,
+          "c_from_zc": 1,
+          "s_from_zc": 0.99951171875,
+          "c_from_zs": 0.906005859375,
+          "s_from_zs": 0.997314453125,
+          "real_char": 1,
+          "real_color": 1,
+          "real_joint": 1,
+          "self_char": 1,
+          "self_color": 1,
+          "self_joint": 1,
+          "swap_char": 1,
+          "swap_color": 0.1259765625,
+          "swap_joint": 0.1259765625,
+          "swap_char_from_style_donor": 0,
+          "swap_color_from_content_donor": 0.523681640625
+        },
+        "checkpoints": 39,
+        "early": [
+          {
+            "step": 0,
+            "recon": 0.6744987202644348,
+            "swap_joint": 0.0078125,
+            "self_joint": 0.0078125
+          },
+          {
+            "step": 50,
+            "recon": 0.16241963188648226,
+            "swap_joint": 0.125,
+            "self_joint": 0.125
+          },
+          {
+            "step": 100,
+            "recon": 0.09622141352891922,
+            "swap_joint": 0.143310546875,
+            "self_joint": 0.284423828125
+          },
+          {
+            "step": 250,
+            "recon": 0.03593214113414288,
+            "swap_joint": 0.237548828125,
+            "self_joint": 0.7255859375
+          },
+          {
+            "step": 500,
+            "recon": 0.011314301283657551,
+            "swap_joint": 0.298583984375,
+            "self_joint": 0.999755859375
+          },
+          {
+            "step": 2500,
+            "recon": 0.0036594869162887337,
+            "swap_joint": 0.47900390625,
+            "self_joint": 1
+          },
+          {
+            "step": 25000,
+            "recon": 0.0021611623270437123,
+            "swap_joint": 0.309326171875,
+            "self_joint": 1
+          },
+          {
+            "step": 125000,
+            "recon": 0.0018929558988660575,
+            "swap_joint": 0.1357421875,
+            "self_joint": 1
+          }
+        ]
+      },
+      "joint": {
+        "run": "20261223__IBI-R18-HEX-JOINT-S0",
+        "job": "417532",
+        "ended": "2026-12-25T14:21:54+04:00",
+        "exit_code": 0,
+        "validation_records": 110,
+        "best_val_step": 250000,
+        "transfer": {
+          "file": "snapshots/step_0250000.pt",
+          "step": 250000,
+          "role": "snapshot",
+          "status": "HOLD",
+          "sha256": "8099860723caf25fc0ade3d064626b66d73db18d1b121ef0067d03d5f94b7e01",
+          "bytes": 49778096
+        },
+        "final": {
+          "step": 250000,
+          "epoch": 100,
+          "lr_next": 0.00003,
+          "loss": 0.0018791311891749503,
+          "recon": 0.001879040942527354,
+          "supervised": 9.024662174397236e-8,
+          "acc": 1,
+          "probe_n_fit": 4096,
+          "probe_n_score": 4096,
+          "c_from_zc": 1,
+          "s_from_zc": 0.999267578125,
+          "c_from_zs": 1,
+          "s_from_zs": 0.99951171875,
+          "real_char": 1,
+          "real_color": 1,
+          "real_joint": 1,
+          "self_char": 1,
+          "self_color": 1,
+          "self_joint": 1,
+          "swap_char": 0.45654296875,
+          "swap_color": 0.22900390625,
+          "swap_joint": 0.071533203125,
+          "swap_char_from_style_donor": 0.473876953125,
+          "swap_color_from_content_donor": 0.341796875
+        },
+        "checkpoints": 39,
+        "early": [
+          {
+            "step": 0,
+            "recon": 0.6744987202644348,
+            "swap_joint": 0.0078125,
+            "self_joint": 0.0078125
+          },
+          {
+            "step": 50,
+            "recon": 0.16875147285461425,
+            "swap_joint": 0.03515625,
+            "self_joint": 0.25
+          },
+          {
+            "step": 100,
+            "recon": 0.07016863069534302,
+            "swap_joint": 0.079833984375,
+            "self_joint": 0.632080078125
+          },
+          {
+            "step": 250,
+            "recon": 0.02191135700047016,
+            "swap_joint": 0.080810546875,
+            "self_joint": 1
+          },
+          {
+            "step": 500,
+            "recon": 0.01019848234653473,
+            "swap_joint": 0.08154296875,
+            "self_joint": 1
+          },
+          {
+            "step": 2500,
+            "recon": 0.0037556900408118963,
+            "swap_joint": 0.08837890625,
+            "self_joint": 1
+          },
+          {
+            "step": 25000,
+            "recon": 0.002195836398936808,
+            "swap_joint": 0.081787109375,
+            "self_joint": 1
+          },
+          {
+            "step": 125000,
+            "recon": 0.0019243063297122718,
+            "swap_joint": 0.07373046875,
+            "self_joint": 1
+          }
+        ]
+      }
+    },
+    "initial_model_sha256": "b5a6b908135cfc7b43a8381787e4c2c2b8601cdc78c3bcf30b08e5e8ca00a125",
+    "orders_file_sha256": "9bc2f22585d8cc21b474bb55127a71095795f9de4b5cb37bf9694434f08dd0ff"
+  },
+  "masks": {
+    "checker": {
+      "matrix_character_by_color": [
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101"
+      ],
+      "sha256": "5343fd4cb30290b0f9ba173d493827e83b659b5fbadae888409142beaca5d3c6"
+    },
+    "reverse": {
+      "matrix_character_by_color": [
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010",
+        "01010101",
+        "10101010"
+      ],
+      "sha256": "b2f86720e433a496854b6de4d867ad848db9ec286ecd5d18101f0d13e801aaae"
+    },
+    "balanced": {
+      "matrix_character_by_color": [
+        "10010011",
+        "10000111",
+        "00101110",
+        "01100101",
+        "01011100",
+        "10101001",
+        "11010010",
+        "10001101",
+        "11000110",
+        "01001101",
+        "01111000",
+        "10110001",
+        "10100101",
+        "01110010",
+        "01011010",
+        "00111010"
+      ],
+      "sha256": "cb8380209eca63991f8b4a334f1b9051a8b49db0c64d1c26f476758ce1679d8a"
+    }
+  },
+  "jobs": [
+    {
+      "id": "IBI-R18-FT-FACTORIZED-CHECKER-S0",
+      "job": 423591,
+      "run": "20261225__IBI-R18-FT-FACTORIZED-CHECKER-S0",
+      "arm": "factorized",
+      "split": "checker",
+      "state": "RUNNING",
+      "reason": "ws-l4-005",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": "2026-12-25T14:26:48",
+      "step": 550,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-FACTORIZED-CHECKER-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-FACTORIZED-CHECKER-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-FACTORIZED-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-factorized-checker-s0-423591.out",
+      "audit": {
+        "draw_sha256": "fcdc1ca5a34593d27a5fcb78dcbb77ff63f30e1c2d45c2cbd8195d9014adc61f",
+        "train_order_sha256": "9ddc2d57aed988c5081c03cfa8af0bb2c5928ddc87ec710275cd47aeb431056e",
+        "ood_manifest_sha256": "05ab6b2fc5bad489f6ffba30ce942602427adbfd26e000058b791601c5eb2760",
+        "matching_eval_through": 500,
+        "metrics": [
+          {
+            "step": 0,
+            "val_visible_mse": 0.0470285995139016,
+            "held_mse": 0.045961204916238785,
+            "held_probe": 0.8359375,
+            "held_probe_zc": 0.7933349609375,
+            "held_real_joint": 1,
+            "held_self_joint": 0.77032470703125,
+            "held_swap_char": 0.778076171875,
+            "held_swap_color": 0.3782958984375,
+            "held_swap_joint": 0.35894775390625,
+            "old_probe": 1,
+            "old_mse": 0.0019668873865157366
+          },
+          {
+            "step": 1,
+            "val_visible_mse": 0.03640991904669338,
+            "held_mse": 0.03417495638132095,
+            "held_probe": 0.86907958984375,
+            "held_probe_zc": 0.82080078125,
+            "held_real_joint": 1,
+            "held_self_joint": 0.83282470703125,
+            "held_swap_char": 0.81640625,
+            "held_swap_color": 0.44683837890625,
+            "held_swap_joint": 0.4298095703125,
+            "old_probe": 1,
+            "old_mse": 0.0022969520650804043
+          },
+          {
+            "step": 10,
+            "val_visible_mse": 0.013304064878159098,
+            "held_mse": 0.013823878020048141,
+            "held_probe": 0.93365478515625,
+            "held_probe_zc": 0.931640625,
+            "held_real_joint": 1,
+            "held_self_joint": 0.977294921875,
+            "held_swap_char": 0.92535400390625,
+            "held_swap_color": 0.525146484375,
+            "held_swap_joint": 0.51715087890625,
+            "old_probe": 1,
+            "old_mse": 0.02840859815478325
+          },
+          {
+            "step": 25,
+            "val_visible_mse": 0.0044232385440005195,
+            "held_mse": 0.005560997407883406,
+            "held_probe": 0.93756103515625,
+            "held_probe_zc": 0.942138671875,
+            "held_real_joint": 1,
+            "held_self_joint": 0.9937744140625,
+            "held_swap_char": 0.977294921875,
+            "held_swap_color": 0.60650634765625,
+            "held_swap_joint": 0.601318359375,
+            "old_probe": 1,
+            "old_mse": 0.0554937943816185
+          },
+          {
+            "step": 50,
+            "val_visible_mse": 0.0029452541687836247,
+            "held_mse": 0.004334531724452972,
+            "held_probe": 0.955078125,
+            "held_probe_zc": 0.97308349609375,
+            "held_real_joint": 1,
+            "held_self_joint": 1,
+            "held_swap_char": 0.989501953125,
+            "held_swap_color": 0.60626220703125,
+            "held_swap_joint": 0.6033935546875,
+            "old_probe": 1,
+            "old_mse": 0.05511526018381119
+          },
+          {
+            "step": 100,
+            "val_visible_mse": 0.0024281370505276653,
+            "held_mse": 0.003680028021335602,
+            "held_probe": 0.97320556640625,
+            "held_probe_zc": 0.9901123046875,
+            "held_real_joint": 1,
+            "held_self_joint": 1,
+            "held_swap_char": 0.99346923828125,
+            "held_swap_color": 0.622314453125,
+            "held_swap_joint": 0.6207275390625,
+            "old_probe": 1,
+            "old_mse": 0.04993633180856705
+          },
+          {
+            "step": 250,
+            "val_visible_mse": 0.0021275198087096214,
+            "held_mse": 0.003169901901856065,
+            "held_probe": 0.9969482421875,
+            "held_probe_zc": 0.9962158203125,
+            "held_real_joint": 1,
+            "held_self_joint": 1,
+            "held_swap_char": 0.99755859375,
+            "held_swap_color": 0.6224365234375,
+            "held_swap_joint": 0.6220703125,
+            "old_probe": 1,
+            "old_mse": 0.03848196193575859
+          },
+          {
+            "step": 500,
+            "val_visible_mse": 0.002001567252187265,
+            "held_mse": 0.002965172752737999,
+            "held_probe": 0.99993896484375,
+            "held_probe_zc": 0.9976806640625,
+            "held_real_joint": 1,
+            "held_self_joint": 1,
+            "held_swap_char": 0.9990234375,
+            "held_swap_color": 0.6424560546875,
+            "held_swap_joint": 0.64239501953125,
+            "old_probe": 1,
+            "old_mse": 0.037802353501319885
+          }
+        ],
+        "bn_only": {
+          "step": 0,
+          "batches": 100,
+          "val_visible_mse": 0.045857218818532094,
+          "held_mse": 0.047688618302345276,
+          "held_probe": 0.95660400390625,
+          "held_probe_zc": 0.9696044921875,
+          "held_real_joint": 1,
+          "held_self_joint": 0.70428466796875,
+          "held_swap_char": 0.95513916015625,
+          "held_swap_color": 0.4503173828125,
+          "held_swap_joint": 0.4427490234375,
+          "old_probe": 1,
+          "old_mse": 0.08675138652324677
+        }
+      }
+    },
+    {
+      "id": "IBI-R18-FT-ENTANGLED-CHECKER-S0",
+      "job": 423592,
+      "run": "20261225__IBI-R18-FT-ENTANGLED-CHECKER-S0",
+      "arm": "entangled",
+      "split": "checker",
+      "state": "RUNNING",
+      "reason": "ws-l4-010",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": "2026-12-25T14:26:48",
+      "step": 500,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-ENTANGLED-CHECKER-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-ENTANGLED-CHECKER-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-ENTANGLED-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-entangled-checker-s0-423592.out",
+      "audit": {
+        "draw_sha256": "fcdc1ca5a34593d27a5fcb78dcbb77ff63f30e1c2d45c2cbd8195d9014adc61f",
+        "train_order_sha256": "9ddc2d57aed988c5081c03cfa8af0bb2c5928ddc87ec710275cd47aeb431056e",
+        "ood_manifest_sha256": "05ab6b2fc5bad489f6ffba30ce942602427adbfd26e000058b791601c5eb2760",
+        "matching_eval_through": 500,
+        "metrics": [
+          {
+            "step": 0,
+            "val_visible_mse": 0.044241504950655826,
+            "held_mse": 0.04103201627731323,
+            "held_probe": 0.85943603515625,
+            "held_probe_zc": 0.88690185546875,
+            "held_real_joint": 1,
+            "held_self_joint": 0.82684326171875,
+            "held_swap_char": 0.8006591796875,
+            "held_swap_color": 0.12139892578125,
+            "held_swap_joint": 0.11956787109375,
+            "old_probe": 1,
+            "old_mse": 0.0019745221361517906
+          },
+          {
+            "step": 1,
+            "val_visible_mse": 0.02312625261644522,
+            "held_mse": 0.02222626842558384,
+            "held_probe": 0.9105224609375,
+            "held_probe_zc": 0.9276123046875,
+            "held_real_joint": 1,
+            "held_self_joint": 0.9288330078125,
+            "held_swap_char": 0.85186767578125,
+            "held_swap_color": 0.12890625,
+            "held_swap_joint": 0.12548828125,
+            "old_probe": 1,
+            "old_mse": 0.0028084851801395416
+          },
+          {
+            "step": 10,
+            "val_visible_mse": 0.017966053759058315,
+            "held_mse": 0.017052143812179565,
+            "held_probe": 0.963623046875,
+            "held_probe_zc": 0.90777587890625,
+            "held_real_joint": 1,
+            "held_self_joint": 0.8668212890625,
+            "held_swap_char": 0.92596435546875,
+            "held_swap_color": 0.2467041015625,
+            "held_swap_joint": 0.24365234375,
+            "old_probe": 1,
+            "old_mse": 0.0381917767226696
+          },
+          {
+            "step": 25,
+            "val_visible_mse": 0.006003239140328433,
+            "held_mse": 0.006611681543290615,
+            "held_probe": 0.99102783203125,
+            "held_probe_zc": 0.9532470703125,
+            "held_real_joint": 1,
+            "held_self_joint": 0.9998779296875,
+            "held_swap_char": 0.971923828125,
+            "held_swap_color": 0.225341796875,
+            "held_swap_joint": 0.221923828125,
+            "old_probe": 1,
+            "old_mse": 0.08650512248277664
+          },
+          {
+            "step": 50,
+            "val_visible_mse": 0.0032811728823516103,
+            "held_mse": 0.004026009701192379,
+            "held_probe": 0.996337890625,
+            "held_probe_zc": 0.96807861328125,
+            "held_real_joint": 1,
+            "held_self_joint": 1,
+            "held_swap_char": 0.97412109375,
+            "held_swap_color": 0.2432861328125,
+            "held_swap_joint": 0.239013671875,
+            "old_probe": 0.999755859375,
+            "old_mse": 0.08711273968219757
+          },
+          {
+            "step": 100,
+            "val_visible_mse": 0.0025305902171466085,
+            "held_mse": 0.0032224957831203938,
+            "held_probe": 1,
+            "held_probe_zc": 0.9827880859375,
+            "held_real_joint": 1,
+            "held_self_joint": 1,
+            "held_swap_char": 0.9814453125,
+            "held_swap_color": 0.25103759765625,
+            "held_swap_joint": 0.2471923828125,
+            "old_probe": 1,
+            "old_mse": 0.08053219318389893
+          },
+          {
+            "step": 250,
+            "val_visible_mse": 0.002170940744690597,
+            "held_mse": 0.0028269258327782154,
+            "held_probe": 1,
+            "held_probe_zc": 0.98828125,
+            "held_real_joint": 1,
+            "held_self_joint": 1,
+            "held_swap_char": 0.98699951171875,
+            "held_swap_color": 0.28521728515625,
+            "held_swap_joint": 0.28155517578125,
+            "old_probe": 1,
+            "old_mse": 0.06045345962047577
+          },
+          {
+            "step": 500,
+            "val_visible_mse": 0.0020246918882346815,
+            "held_mse": 0.0026882574893534184,
+            "held_probe": 1,
+            "held_probe_zc": 0.9954833984375,
+            "held_real_joint": 1,
+            "held_self_joint": 1,
+            "held_swap_char": 0.9908447265625,
+            "held_swap_color": 0.29241943359375,
+            "held_swap_joint": 0.28948974609375,
+            "old_probe": 1,
+            "old_mse": 0.04822390154004097
+          }
+        ],
+        "bn_only": {
+          "step": 0,
+          "batches": 100,
+          "val_visible_mse": 0.04680609578887621,
+          "held_mse": 0.04846864566206932,
+          "held_probe": 0.96820068359375,
+          "held_probe_zc": 0.9708251953125,
+          "held_real_joint": 1,
+          "held_self_joint": 0.627685546875,
+          "held_swap_char": 0.97186279296875,
+          "held_swap_color": 0.1600341796875,
+          "held_swap_joint": 0.1600341796875,
+          "old_probe": 1,
+          "old_mse": 0.06504954397678375
+        }
+      }
+    },
+    {
+      "id": "IBI-R18-FT-CONTENT-CHECKER-S0",
+      "job": 423593,
+      "run": "20261225__IBI-R18-FT-CONTENT-CHECKER-S0",
+      "arm": "content",
+      "split": "checker",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-CONTENT-CHECKER-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-CONTENT-CHECKER-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-CONTENT-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-content-checker-s0-423593.out"
+    },
+    {
+      "id": "IBI-R18-FT-JOINT-CHECKER-S0",
+      "job": 423594,
+      "run": "20261225__IBI-R18-FT-JOINT-CHECKER-S0",
+      "arm": "joint",
+      "split": "checker",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-JOINT-CHECKER-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-JOINT-CHECKER-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-JOINT-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-joint-checker-s0-423594.out"
+    },
+    {
+      "id": "IBI-R18-FT-FACTORIZED-REVERSE-S0",
+      "job": 423595,
+      "run": "20261225__IBI-R18-FT-FACTORIZED-REVERSE-S0",
+      "arm": "factorized",
+      "split": "reverse",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-FACTORIZED-REVERSE-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-FACTORIZED-REVERSE-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-FACTORIZED-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-factorized-reverse-s0-423595.out"
+    },
+    {
+      "id": "IBI-R18-FT-ENTANGLED-REVERSE-S0",
+      "job": 423596,
+      "run": "20261225__IBI-R18-FT-ENTANGLED-REVERSE-S0",
+      "arm": "entangled",
+      "split": "reverse",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-ENTANGLED-REVERSE-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-ENTANGLED-REVERSE-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-ENTANGLED-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-entangled-reverse-s0-423596.out"
+    },
+    {
+      "id": "IBI-R18-FT-CONTENT-REVERSE-S0",
+      "job": 423597,
+      "run": "20261225__IBI-R18-FT-CONTENT-REVERSE-S0",
+      "arm": "content",
+      "split": "reverse",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-CONTENT-REVERSE-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-CONTENT-REVERSE-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-CONTENT-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-content-reverse-s0-423597.out"
+    },
+    {
+      "id": "IBI-R18-FT-JOINT-REVERSE-S0",
+      "job": 423598,
+      "run": "20261225__IBI-R18-FT-JOINT-REVERSE-S0",
+      "arm": "joint",
+      "split": "reverse",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-JOINT-REVERSE-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-JOINT-REVERSE-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-JOINT-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-joint-reverse-s0-423598.out"
+    },
+    {
+      "id": "IBI-R18-FT-FACTORIZED-BALANCED-S0",
+      "job": 423599,
+      "run": "20261225__IBI-R18-FT-FACTORIZED-BALANCED-S0",
+      "arm": "factorized",
+      "split": "balanced",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-FACTORIZED-BALANCED-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-FACTORIZED-BALANCED-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-FACTORIZED-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-factorized-balanced-s0-423599.out"
+    },
+    {
+      "id": "IBI-R18-FT-ENTANGLED-BALANCED-S0",
+      "job": 423600,
+      "run": "20261225__IBI-R18-FT-ENTANGLED-BALANCED-S0",
+      "arm": "entangled",
+      "split": "balanced",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-ENTANGLED-BALANCED-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-ENTANGLED-BALANCED-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-ENTANGLED-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-entangled-balanced-s0-423600.out"
+    },
+    {
+      "id": "IBI-R18-FT-CONTENT-BALANCED-S0",
+      "job": 423601,
+      "run": "20261225__IBI-R18-FT-CONTENT-BALANCED-S0",
+      "arm": "content",
+      "split": "balanced",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-CONTENT-BALANCED-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-CONTENT-BALANCED-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-CONTENT-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-content-balanced-s0-423601.out"
+    },
+    {
+      "id": "IBI-R18-FT-JOINT-BALANCED-S0",
+      "job": 423602,
+      "run": "20261225__IBI-R18-FT-JOINT-BALANCED-S0",
+      "arm": "joint",
+      "split": "balanced",
+      "state": "PENDING",
+      "reason": "QOSMaxJobsPerUserLimit",
+      "submitted_dubai": "2026-12-25T14:26:46",
+      "started_dubai": null,
+      "step": null,
+      "receipt": "slurm_logs/IBI-R18-FT-S1/IBI-R18-FT-JOINT-BALANCED-S0.job",
+      "output": "logs/20261225__IBI-R18-FT-JOINT-BALANCED-S0/",
+      "source": "logs/20261223__IBI-R18-HEX-JOINT-S0/snapshots/step_0250000.pt",
+      "stdout": "slurm_logs/ibi-r18-ft-joint-balanced-s0-423602.out"
+    }
+  ],
+  "color_order": [
+    "cyan",
+    "gold",
+    "gray",
+    "lime",
+    "magenta",
+    "peru",
+    "pink",
+    "salmon"
+  ]
+}
