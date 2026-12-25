@@ -18,7 +18,7 @@ Keep all 38 ages per arm protected through downstream review.
 |---|---|---|
 | P0 | Earlier source ages and controlled bridge counts | Predefine onset and retention tests that handle ceiling effects |
 | P0 | Shared latent and [MPI3D-Real](directions/IBI_MPI3D_REAL_PROTOCOL.md) | Verify the visual factor IDs and disjoint row manifests, then register the source pair |
-| P0 | Replicate swap contrast with independent paired seeds | Separate BN statistics, affine updates and old-domain recalibration |
+| P1 | Replicate BN interventions across seeds if warranted | Review [the active replication and seed-0 controls](ACTIVE_RUNS.md) first, including old-domain recovery and held swaps |
 | P1 | SmallNORB, ViT, V3 and RD | Compare one change at a time |
 | P2 | Natural image attributes, NSynth, pair-based encoders | Establish comparable support and readouts |
 

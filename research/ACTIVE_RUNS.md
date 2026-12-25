@@ -4,6 +4,13 @@ Smoke and exploratory runs are excluded.
 
 Updated 2026-12-25 (Asia/Dubai).
 
+[IBI-R18-NEXT-S1](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#paired-replication-and-bn-interventions)
+submitted 42 jobs at 19:15. At 19:17, 424558 and 424559 were training,
+22 jobs awaited slots and 18 awaited successful source completion. See
+[job IDs, dependencies and paths](../experiment_records/ibi_r18_next_20261225.json)
+and the [VVI ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+All existing and new checkpoints remain on HOLD.
+
 The 12 R18 epoch-100 OOD transfers in [RQ6](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#matched-transfers-from-epoch-100)
 completed 10,000 steps each. See the [VVI archive](../../variance-versus-invariance/experiment_log/ARCHIVE.md) and [BN checks](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#epoch-100-transfer-results-and-bn-controls).
 The [MPI3D-Real study](directions/IBI_MPI3D_REAL_PROTOCOL.md) is at protocol stage.

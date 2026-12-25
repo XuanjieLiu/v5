@@ -204,6 +204,67 @@ Use a less saturated primary measure for a new preregistered experiment.
 Do not treat the three masks as independent training seeds.
 
 
+### Old-domain recalibration and swap examples
+
+On 2026-12-25, GPU job 424549 evaluated copies of the six standard seed-0
+10k endpoints. All six checkpoint hashes match the independent swap replay.
+Maximum absolute discrepancy from the recorded endpoints was below 4e-9.
+From old train only, sample 128 pages per color and make 100 fixed IID
+batches of 510 draws from 16,384 crops. Start from each endpoint, no
+reset. Update only BN running state at momentum .1 without gradients.
+The original weights and buffers are intact. Use the original probes and
+test images. [Raw rates, hashes and paths](../../experiment_records/ibi_r18_old_bn_20261225.json).
+
+All entries are before → after in percent. Old color is measured on
+self-reconstructions. Held joint requires both character and color.
+
+| Source and mask | Old color | Held swap joint | Held self joint |
+|---|---:|---:|---:|
+| Factorized checker | 60.62 → 75.27 | 63.98 → 31.47 | 100.00 → 64.24 |
+| Factorized reverse | 78.00 → 75.81 | 62.60 → 34.39 | 100.00 → 64.40 |
+| Factorized balanced | 65.60 → 76.00 | 68.00 → 38.54 | 100.00 → 67.40 |
+| **Factorized mean** | **68.07 → 75.69** | **64.86 → 34.80** | **100.00 → 65.34** |
+| Entangled checker | 97.05 → 83.45 | 26.67 → 18.59 | 99.84 → 62.49 |
+| Entangled reverse | 97.00 → 81.37 | 27.78 → 23.61 | 99.99 → 63.60 |
+| Entangled balanced | 99.56 → 79.49 | 31.95 → 26.75 | 100.00 → 62.95 |
+| **Entangled mean** | **97.87 → 81.44** | **28.80 → 22.98** | **99.94 → 63.02** |
+
+Old-domain probes and reconstructed characters stay at 100%. The old
+color baseline was 100% for both sources. Factorized recovers 7.62 points
+on average but loses ground on reverse. Entangled loses 16.43 points.
+Old MSE moves from .04206 to .03523 and from .01567 to .03268 respectively.
+Both lose held self and swap quality. Old-data calibration alone fails to
+restore both domains here. The test cannot identify irreversible forgetting.
+
+Job 424550 recomputed five swap metrics for all 12 original endpoints,
+exactly matching stored values before RGB conversion. Each mask covers
+16,384 held swaps. [Gallery](https://ibi-research-lab.duskyhotel4.chatgpt.site/#examples)
+shows one case per target color sampled without seeing predictions plus
+one per F/E joint-correctness category per mask. Images use the same
+visible donors across models. The real held target is for reference only.
+See logs/IBI-R18-SWAPS-424550/manifest.json under the VVI clone.
+
+### Paired replication and BN interventions
+
+[Setting and decision rule](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-r18-next-s1--paired-replication-and-bn-interventions)
+and [42 job receipts](../../experiment_records/ibi_r18_next_20261225.json).
+GPU preflight 424556 covered source pairing, four FT modes, calibration
+and frozen-layer checks. All 42 jobs were submitted under fc6dd77.
+
+- Replicate the pilot's +8.17 point matched swap gain difference with
+  paired seeds 1–3. Six new source jobs keep 38 ages each. Eighteen
+  afterok transfers start at epoch 100, with FT draw seed 0. Recalibrate
+  both source and endpoint on the same final 256 visible batches. Report
+  per-pair mask means, range and balanced-mask mean separately from seed 0.
+- Seed 0 crosses two arms and three masks with three new controls. In
+  all 23 BN layers fix source running statistics during training, freeze
+  gamma/beta, or do both. Compare to existing standard FT. Running in
+  eval mode changes the normalization in the forward pass and gradients.
+  Audit frozen state, validation fit, source retention and transfer.
+  Repeat old calibration on copies of every new endpoint.
+- Keep all checkpoints on HOLD through paired review. Never use these
+  test results to select weights or transfer length.
+
 ### Next experiments in order
 
 | Priority | Proposed comparison | Primary question and decision |
@@ -211,8 +272,8 @@ Do not treat the three masks as independent training seeds.
 | P0 | Frozen source probes and independent recon-only transfers across matched ages | Remove all heads, fresh optimizer, no replay. Track step 0, learning curves, held-out gains, swaps and old retention. Fixed probes are primary, refits diagnostic. Check full, complementary masks and matched-size controls. |
 | P0 | Gradually reconnect the two checkerboard blocks | Hold 64 training cells, sample count and marginal frequencies fixed. Exchange cells in 2×2 blocks. Use 0, 2, 8, 16, 32 cross-block cells with 32 common test cells and common visible donors. Rotate splits and control color difficulty. |
 | P0 | MPI3D-Real and shared latent | Validate the [physical data](../../../variance-versus-invariance/manuals/mpi3d_real.md) first. Balance size, position, viewpoint and background, reserve unseen colors and combinations. Repeat with both heads reading one representation. Use fixed probes when swaps lack a defined subspace. |
-| P1 | Replicate the primary contrast and characterize timing | Three independent paired source seeds initially, target five for primary reporting. Treat downstream seeds as nested repeats. Compare trajectories using source and initial OOD fit, never select by final test. |
-| P1 | BN-only, BN fixed, freeze or reinitialize encoder and decoder | Remeasure step 0 after intervention. Quantify simple calibration, decoder dependence and feature updates independently. |
+| P1 | Characterize timing across independent trajectories | Three new pairs submitted for the endpoint. Target five for primary reporting. Treat downstream seeds as nested repeats. Compare trajectories using source and initial OOD fit, never select by final test. |
+| P1 | Freeze or reinitialize encoder and decoder | Review BN controls first. Remeasure step 0 after intervention. Quantify decoder dependence and feature updates independently. |
 | P1 | SmallNORB and ViT; V3 and RD under the new protocol | Change one factor at a time. Test a different visual transformation and backbone, then compare grouped, supervised and distilled sources. |
 | P2 | UT-Zappos and NSynth; Ada-GVAE | Test real attribute combinations and new instruments with balanced support. Check pair-based learning without pair aggregation. |
 | Deferred | New content, free codes and further V3 sweeps | Keep KMeans, replay, remapping and extra capacity separate from old-content IBI. |

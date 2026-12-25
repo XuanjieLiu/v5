@@ -1,0 +1,857 @@
+{
+  "runs": [
+    "20261225__IBI-R18-FT-FACTORIZED-CHECKER-S0",
+    "20261225__IBI-R18-FT-ENTANGLED-CHECKER-S0",
+    "20261225__IBI-R18-FT-FACTORIZED-REVERSE-S0",
+    "20261225__IBI-R18-FT-ENTANGLED-REVERSE-S0",
+    "20261225__IBI-R18-FT-FACTORIZED-BALANCED-S0",
+    "20261225__IBI-R18-FT-ENTANGLED-BALANCED-S0"
+  ],
+  "smoke": false,
+  "job": "424549",
+  "git": "59ecbf781cd06761b91984a44ecb4fcd2b369142",
+  "host": "ws-l1-018",
+  "method": "Frozen 10k pilot clones. Old train only, EMA 0.1, no reset. Equal weight per mask.",
+  "output": "logs/IBI-R18-OLD-BN-424549",
+  "gallery": {
+    "job": "424550",
+    "output": "logs/IBI-R18-SWAPS-424550",
+    "cases": 36,
+    "files": 252,
+    "per_mask": {
+      "checker": {
+        "n": 16384,
+        "counts": {
+          "both": 4252,
+          "factorized_only": 6230,
+          "entangled_only": 118,
+          "neither": 5784
+        },
+        "examples": [
+          [
+            "checker-13518",
+            "fixed"
+          ],
+          [
+            "checker-10264",
+            "fixed"
+          ],
+          [
+            "checker-09494",
+            "fixed"
+          ],
+          [
+            "checker-04392",
+            "fixed"
+          ],
+          [
+            "checker-05750",
+            "fixed"
+          ],
+          [
+            "checker-00595",
+            "fixed"
+          ],
+          [
+            "checker-01946",
+            "fixed"
+          ],
+          [
+            "checker-00801",
+            "fixed"
+          ],
+          [
+            "checker-07267",
+            "both"
+          ],
+          [
+            "checker-08691",
+            "factorized_only"
+          ],
+          [
+            "checker-13571",
+            "entangled_only"
+          ],
+          [
+            "checker-15787",
+            "neither"
+          ]
+        ]
+      },
+      "reverse": {
+        "n": 16384,
+        "counts": {
+          "both": 4455,
+          "factorized_only": 5802,
+          "entangled_only": 96,
+          "neither": 6031
+        },
+        "examples": [
+          [
+            "reverse-12494",
+            "fixed"
+          ],
+          [
+            "reverse-11288",
+            "fixed"
+          ],
+          [
+            "reverse-08470",
+            "fixed"
+          ],
+          [
+            "reverse-05416",
+            "fixed"
+          ],
+          [
+            "reverse-04726",
+            "fixed"
+          ],
+          [
+            "reverse-01619",
+            "fixed"
+          ],
+          [
+            "reverse-00922",
+            "fixed"
+          ],
+          [
+            "reverse-01825",
+            "fixed"
+          ],
+          [
+            "reverse-07237",
+            "both"
+          ],
+          [
+            "reverse-08134",
+            "factorized_only"
+          ],
+          [
+            "reverse-10566",
+            "entangled_only"
+          ],
+          [
+            "reverse-15888",
+            "neither"
+          ]
+        ]
+      },
+      "balanced": {
+        "n": 16384,
+        "counts": {
+          "both": 5110,
+          "factorized_only": 6031,
+          "entangled_only": 125,
+          "neither": 5118
+        },
+        "examples": [
+          [
+            "balanced-14542",
+            "fixed"
+          ],
+          [
+            "balanced-11288",
+            "fixed"
+          ],
+          [
+            "balanced-07446",
+            "fixed"
+          ],
+          [
+            "balanced-03368",
+            "fixed"
+          ],
+          [
+            "balanced-03702",
+            "fixed"
+          ],
+          [
+            "balanced-00851",
+            "fixed"
+          ],
+          [
+            "balanced-03994",
+            "fixed"
+          ],
+          [
+            "balanced-02849",
+            "fixed"
+          ],
+          [
+            "balanced-07290",
+            "both"
+          ],
+          [
+            "balanced-08310",
+            "factorized_only"
+          ],
+          [
+            "balanced-11104",
+            "entangled_only"
+          ],
+          [
+            "balanced-15857",
+            "neither"
+          ]
+        ]
+      }
+    }
+  },
+  "rates": {
+    "factorized": {
+      "old_self_color": [
+        0.6807454427083334,
+        0.7569173177083334
+      ],
+      "old_self_char": [
+        1,
+        1
+      ],
+      "old_probe": [
+        1,
+        1
+      ],
+      "old_self_joint": [
+        0.6807454427083334,
+        0.7569173177083334
+      ],
+      "old_mse": [
+        0.04205579807360967,
+        0.03523525347312292
+      ],
+      "held_self_joint": [
+        1,
+        0.6534423828125
+      ],
+      "held_swap_joint": [
+        0.6486002604166666,
+        0.3479817708333333
+      ],
+      "held_probe": [
+        0.99993896484375,
+        0.9850056966145834
+      ],
+      "val_visible_mse": [
+        0.0018474253506779118,
+        0.025756907614844813
+      ]
+    },
+    "entangled": {
+      "old_self_color": [
+        0.9786783854166666,
+        0.8143717447916666
+      ],
+      "old_self_char": [
+        1,
+        1
+      ],
+      "old_probe": [
+        1,
+        1
+      ],
+      "old_self_joint": [
+        0.9786783854166666,
+        0.8143717447916666
+      ],
+      "old_mse": [
+        0.015667165940006573,
+        0.03267453114191691
+      ],
+      "held_self_joint": [
+        0.9994303385416666,
+        0.6301676432291666
+      ],
+      "held_swap_joint": [
+        0.2880045572916667,
+        0.22983805338541666
+      ],
+      "held_probe": [
+        1,
+        0.955078125
+      ],
+      "val_visible_mse": [
+        0.0018501913097376625,
+        0.02620346982170034
+      ]
+    }
+  },
+  "results": [
+    {
+      "run": "20261225__IBI-R18-FT-FACTORIZED-CHECKER-S0",
+      "arm": "factorized",
+      "split": "checker",
+      "step": 10000,
+      "source_job": "423591",
+      "eval_job": "424549",
+      "code": "59ecbf781cd06761b91984a44ecb4fcd2b369142",
+      "checkpoint_sha256": "40ccd96de252b3e957c48193af12d88e92b69ed42b5781e31ac68ca8188b2b77",
+      "max_original_abs_error": 3.725290298461914e-9,
+      "calibration_seed": 0,
+      "calibration_split": "train",
+      "pages_per_style": 128,
+      "batches": 100,
+      "batch_size": 510,
+      "draw_sha256": "4781cfa86662a47faeeb876f642d68165e9d030880d3fbefe776f9e14acd2b82",
+      "old_data": "HexDigitsV2/train",
+      "momentum": 0.1,
+      "model_sha256": "c3ce81cf3ebac9d40ad1515242a1ed11b469735047c86fca9ce5c0809a9de535",
+      "before": {
+        "val_visible_mse": 0.0018457797769871021,
+        "old_mse": 0.046470191329717636,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.59619140625,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.606201171875,
+        "old_self_joint": 0.606201171875,
+        "visible_mse": 0.001813852577470243,
+        "visible_probe": 1,
+        "visible_probe_zc": 1,
+        "visible_probe_zs": 0.8929443359375,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 1,
+        "visible_self_joint": 1,
+        "held_mse": 0.003047254867851734,
+        "held_probe": 1,
+        "held_probe_zc": 1,
+        "held_probe_zs": 0.8411865234375,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 1,
+        "held_self_color": 1,
+        "held_self_joint": 1,
+        "held_swap_char": 0.9998779296875,
+        "held_swap_color": 0.63983154296875,
+        "held_swap_joint": 0.6397705078125,
+        "held_swap_char_from_style_donor": 0,
+        "held_swap_color_from_content_donor": 0.087158203125
+      },
+      "after": {
+        "val_visible_mse": 0.02634851158493095,
+        "old_mse": 0.03567482531070709,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.91064453125,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.752685546875,
+        "old_self_joint": 0.752685546875,
+        "visible_mse": 0.026250217109918594,
+        "visible_probe": 0.99871826171875,
+        "visible_probe_zc": 0.9720458984375,
+        "visible_probe_zs": 0.5091552734375,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 0.79412841796875,
+        "visible_self_joint": 0.79412841796875,
+        "held_mse": 0.032133135944604874,
+        "held_probe": 0.99517822265625,
+        "held_probe_zc": 0.990234375,
+        "held_probe_zs": 0.477783203125,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 0.99993896484375,
+        "held_self_color": 0.6424560546875,
+        "held_self_joint": 0.64239501953125,
+        "held_swap_char": 0.89788818359375,
+        "held_swap_color": 0.374755859375,
+        "held_swap_joint": 0.314697265625,
+        "held_swap_char_from_style_donor": 0.0098876953125,
+        "held_swap_color_from_content_donor": 0.277099609375
+      }
+    },
+    {
+      "run": "20261225__IBI-R18-FT-ENTANGLED-CHECKER-S0",
+      "arm": "entangled",
+      "split": "checker",
+      "step": 10000,
+      "source_job": "423592",
+      "eval_job": "424549",
+      "code": "59ecbf781cd06761b91984a44ecb4fcd2b369142",
+      "checkpoint_sha256": "467eea788e416b80cff456076b922d45b617b34ccedbb997f36637acd4bce61d",
+      "max_original_abs_error": 2.5870071493003244e-11,
+      "calibration_seed": 0,
+      "calibration_split": "train",
+      "pages_per_style": 128,
+      "batches": 100,
+      "batch_size": 510,
+      "draw_sha256": "4781cfa86662a47faeeb876f642d68165e9d030880d3fbefe776f9e14acd2b82",
+      "old_data": "HexDigitsV2/train",
+      "momentum": 0.1,
+      "model_sha256": "30a88d09d7436f6a5bd011b3b5e4508a0f744f3db995ba82a0b0cd2083f170ea",
+      "before": {
+        "val_visible_mse": 0.0018499559826321071,
+        "old_mse": 0.016348369419574738,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.5654296875,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.970458984375,
+        "old_self_joint": 0.970458984375,
+        "visible_mse": 0.0018178651807829738,
+        "visible_probe": 1,
+        "visible_probe_zc": 1,
+        "visible_probe_zs": 0.8929443359375,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 1,
+        "visible_self_joint": 1,
+        "held_mse": 0.0029263736214488745,
+        "held_probe": 1,
+        "held_probe_zc": 1,
+        "held_probe_zs": 0.85748291015625,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 1,
+        "held_self_color": 0.99835205078125,
+        "held_self_joint": 0.99835205078125,
+        "held_swap_char": 0.9981689453125,
+        "held_swap_color": 0.26763916015625,
+        "held_swap_joint": 0.2667236328125,
+        "held_swap_char_from_style_donor": 0.00030517578125,
+        "held_swap_color_from_content_donor": 0.37872314453125
+      },
+      "after": {
+        "val_visible_mse": 0.026550924819376733,
+        "old_mse": 0.033194415271282196,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.953369140625,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.83447265625,
+        "old_self_joint": 0.83447265625,
+        "visible_mse": 0.026430312544107437,
+        "visible_probe": 0.968505859375,
+        "visible_probe_zc": 0.96234130859375,
+        "visible_probe_zs": 0.44403076171875,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 0.9906005859375,
+        "visible_self_color": 0.80767822265625,
+        "visible_self_joint": 0.79827880859375,
+        "held_mse": 0.028609389439225197,
+        "held_probe": 0.9576416015625,
+        "held_probe_zc": 0.9437255859375,
+        "held_probe_zs": 0.46856689453125,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 0.98687744140625,
+        "held_self_color": 0.6380615234375,
+        "held_self_joint": 0.62493896484375,
+        "held_swap_char": 0.85015869140625,
+        "held_swap_color": 0.233642578125,
+        "held_swap_joint": 0.1859130859375,
+        "held_swap_char_from_style_donor": 0.0162353515625,
+        "held_swap_color_from_content_donor": 0.33392333984375
+      }
+    },
+    {
+      "run": "20261225__IBI-R18-FT-FACTORIZED-REVERSE-S0",
+      "arm": "factorized",
+      "split": "reverse",
+      "step": 10000,
+      "source_job": "423595",
+      "eval_job": "424549",
+      "code": "59ecbf781cd06761b91984a44ecb4fcd2b369142",
+      "checkpoint_sha256": "66e094ede91959de81b9ec166281ccdcc5721976d6d871cbe6a0077480cac1a4",
+      "max_original_abs_error": 1.2935035638081405e-11,
+      "calibration_seed": 0,
+      "calibration_split": "train",
+      "pages_per_style": 128,
+      "batches": 100,
+      "batch_size": 510,
+      "draw_sha256": "4781cfa86662a47faeeb876f642d68165e9d030880d3fbefe776f9e14acd2b82",
+      "old_data": "HexDigitsV2/train",
+      "momentum": 0.1,
+      "model_sha256": "9930818d9c4c3d9d0ea6c6deee4103770802cecad2b3a4ba8e53bf4287244191",
+      "before": {
+        "val_visible_mse": 0.0018499541717271009,
+        "old_mse": 0.036373209208250046,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.5595703125,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.780029296875,
+        "old_self_joint": 0.780029296875,
+        "visible_mse": 0.001817870419472456,
+        "visible_probe": 1,
+        "visible_probe_zc": 1,
+        "visible_probe_zs": 0.87567138671875,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 1,
+        "visible_self_joint": 1,
+        "held_mse": 0.0028795329853892326,
+        "held_probe": 0.99981689453125,
+        "held_probe_zc": 0.9976806640625,
+        "held_probe_zs": 0.83856201171875,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 1,
+        "held_self_color": 1,
+        "held_self_joint": 1,
+        "held_swap_char": 0.99932861328125,
+        "held_swap_color": 0.62652587890625,
+        "held_swap_joint": 0.62603759765625,
+        "held_swap_char_from_style_donor": 0.00030517578125,
+        "held_swap_color_from_content_donor": 0.08587646484375
+      },
+      "after": {
+        "val_visible_mse": 0.023845470406942897,
+        "old_mse": 0.03506702184677124,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.892333984375,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.758056640625,
+        "old_self_joint": 0.758056640625,
+        "visible_mse": 0.02360609546303749,
+        "visible_probe": 0.99969482421875,
+        "visible_probe_zc": 0.9735107421875,
+        "visible_probe_zs": 0.5205078125,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 0.8218994140625,
+        "visible_self_joint": 0.8218994140625,
+        "held_mse": 0.027281690388917923,
+        "held_probe": 0.966796875,
+        "held_probe_zc": 0.91741943359375,
+        "held_probe_zs": 0.4573974609375,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 1,
+        "held_self_color": 0.64398193359375,
+        "held_self_joint": 0.64398193359375,
+        "held_swap_char": 0.91265869140625,
+        "held_swap_color": 0.4033203125,
+        "held_swap_joint": 0.3438720703125,
+        "held_swap_char_from_style_donor": 0.01483154296875,
+        "held_swap_color_from_content_donor": 0.2935791015625
+      }
+    },
+    {
+      "run": "20261225__IBI-R18-FT-ENTANGLED-REVERSE-S0",
+      "arm": "entangled",
+      "split": "reverse",
+      "step": 10000,
+      "source_job": "423596",
+      "eval_job": "424549",
+      "code": "59ecbf781cd06761b91984a44ecb4fcd2b369142",
+      "checkpoint_sha256": "651317bf88d55004436b4c60abc2a513861a2eec3bf3ae43e4d5b5e2f7acc320",
+      "max_original_abs_error": 2.5870071493003244e-11,
+      "calibration_seed": 0,
+      "calibration_split": "train",
+      "pages_per_style": 128,
+      "batches": 100,
+      "batch_size": 510,
+      "draw_sha256": "4781cfa86662a47faeeb876f642d68165e9d030880d3fbefe776f9e14acd2b82",
+      "old_data": "HexDigitsV2/train",
+      "momentum": 0.1,
+      "model_sha256": "b7c272e601023cc703cbeac77d01dc5b90c5e26fd3acf34ee7ca8328c54315f1",
+      "before": {
+        "val_visible_mse": 0.00185048371915602,
+        "old_mse": 0.015962563455104828,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.624755859375,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.969970703125,
+        "old_self_joint": 0.969970703125,
+        "visible_mse": 0.0018176578450948,
+        "visible_probe": 1,
+        "visible_probe_zc": 1,
+        "visible_probe_zs": 0.8856201171875,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 1,
+        "visible_self_joint": 1,
+        "held_mse": 0.0027843471616506577,
+        "held_probe": 1,
+        "held_probe_zc": 1,
+        "held_probe_zs": 0.87908935546875,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 1,
+        "held_self_color": 0.99993896484375,
+        "held_self_joint": 0.99993896484375,
+        "held_swap_char": 0.995849609375,
+        "held_swap_color": 0.2779541015625,
+        "held_swap_joint": 0.27777099609375,
+        "held_swap_char_from_style_donor": 0.00164794921875,
+        "held_swap_color_from_content_donor": 0.34375
+      },
+      "after": {
+        "val_visible_mse": 0.02434618646899859,
+        "old_mse": 0.03279949724674225,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.953857421875,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.813720703125,
+        "old_self_joint": 0.813720703125,
+        "visible_mse": 0.02426058053970337,
+        "visible_probe": 0.97509765625,
+        "visible_probe_zc": 0.96875,
+        "visible_probe_zs": 0.48675537109375,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 0.99945068359375,
+        "visible_self_color": 0.7900390625,
+        "visible_self_joint": 0.78948974609375,
+        "held_mse": 0.027920149266719818,
+        "held_probe": 0.95306396484375,
+        "held_probe_zc": 0.94732666015625,
+        "held_probe_zs": 0.4052734375,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 0.98956298828125,
+        "held_self_color": 0.646484375,
+        "held_self_joint": 0.63604736328125,
+        "held_swap_char": 0.8572998046875,
+        "held_swap_color": 0.28167724609375,
+        "held_swap_joint": 0.23614501953125,
+        "held_swap_char_from_style_donor": 0.02166748046875,
+        "held_swap_color_from_content_donor": 0.30364990234375
+      }
+    },
+    {
+      "run": "20261225__IBI-R18-FT-FACTORIZED-BALANCED-S0",
+      "arm": "factorized",
+      "split": "balanced",
+      "step": 10000,
+      "source_job": "423599",
+      "eval_job": "424549",
+      "code": "59ecbf781cd06761b91984a44ecb4fcd2b369142",
+      "checkpoint_sha256": "bc557c974d1865cd3218cc02bbc93749e5d01f1ffdc15f05040b9e964d049af1",
+      "max_original_abs_error": 0,
+      "calibration_seed": 0,
+      "calibration_split": "train",
+      "pages_per_style": 128,
+      "batches": 100,
+      "batch_size": 510,
+      "draw_sha256": "4781cfa86662a47faeeb876f642d68165e9d030880d3fbefe776f9e14acd2b82",
+      "old_data": "HexDigitsV2/train",
+      "momentum": 0.1,
+      "model_sha256": "3cae72f36ba10d24679b676ac99c1634ef376bc3d938fb9645d2970332149779",
+      "before": {
+        "val_visible_mse": 0.0018465421033195322,
+        "old_mse": 0.04332399368286133,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.537353515625,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.656005859375,
+        "old_self_joint": 0.656005859375,
+        "visible_mse": 0.0018147125374525785,
+        "visible_probe": 1,
+        "visible_probe_zc": 1,
+        "visible_probe_zs": 0.8720703125,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 1,
+        "visible_self_joint": 1,
+        "held_mse": 0.00255125155672431,
+        "held_probe": 1,
+        "held_probe_zc": 1,
+        "held_probe_zs": 0.8670654296875,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 1,
+        "held_self_color": 1,
+        "held_self_joint": 1,
+        "held_swap_char": 0.99810791015625,
+        "held_swap_color": 0.68157958984375,
+        "held_swap_joint": 0.67999267578125,
+        "held_swap_char_from_style_donor": 0.00067138671875,
+        "held_swap_color_from_content_donor": 0.0904541015625
+      },
+      "after": {
+        "val_visible_mse": 0.0270767408526606,
+        "old_mse": 0.03496391326189041,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.89990234375,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.760009765625,
+        "old_self_joint": 0.760009765625,
+        "visible_mse": 0.026940811425447464,
+        "visible_probe": 0.9989013671875,
+        "visible_probe_zc": 0.970947265625,
+        "visible_probe_zs": 0.46539306640625,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 0.7469482421875,
+        "visible_self_joint": 0.7469482421875,
+        "held_mse": 0.026178255677223206,
+        "held_probe": 0.9930419921875,
+        "held_probe_zc": 0.9835205078125,
+        "held_probe_zs": 0.4849853515625,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 0.99853515625,
+        "held_self_color": 0.6754150390625,
+        "held_self_joint": 0.6739501953125,
+        "held_swap_char": 0.93603515625,
+        "held_swap_color": 0.426513671875,
+        "held_swap_joint": 0.3853759765625,
+        "held_swap_char_from_style_donor": 0.005615234375,
+        "held_swap_color_from_content_donor": 0.33734130859375
+      }
+    },
+    {
+      "run": "20261225__IBI-R18-FT-ENTANGLED-BALANCED-S0",
+      "arm": "entangled",
+      "split": "balanced",
+      "step": 10000,
+      "source_job": "423600",
+      "eval_job": "424549",
+      "code": "59ecbf781cd06761b91984a44ecb4fcd2b369142",
+      "checkpoint_sha256": "c442a56e0fca03ac9827fc0a575fdf5a6983cacdcde20d451253e39fd37a881a",
+      "max_original_abs_error": 3.880510713108465e-11,
+      "calibration_seed": 0,
+      "calibration_split": "train",
+      "pages_per_style": 128,
+      "batches": 100,
+      "batch_size": 510,
+      "draw_sha256": "4781cfa86662a47faeeb876f642d68165e9d030880d3fbefe776f9e14acd2b82",
+      "old_data": "HexDigitsV2/train",
+      "momentum": 0.1,
+      "model_sha256": "865aead8fe2e2368976bf1734577e304d365cc64ef7d4a6cbd41c2e7dbe73775",
+      "before": {
+        "val_visible_mse": 0.00185013422742486,
+        "old_mse": 0.014690564945340157,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.62158203125,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.99560546875,
+        "old_self_joint": 0.99560546875,
+        "visible_mse": 0.0018180266488343477,
+        "visible_probe": 1,
+        "visible_probe_zc": 1,
+        "visible_probe_zs": 0.8521728515625,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 1,
+        "visible_self_color": 1,
+        "visible_self_joint": 1,
+        "held_mse": 0.002480939030647278,
+        "held_probe": 1,
+        "held_probe_zc": 0.99993896484375,
+        "held_probe_zs": 0.87506103515625,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 1,
+        "held_self_color": 1,
+        "held_self_joint": 1,
+        "held_swap_char": 0.98773193359375,
+        "held_swap_color": 0.3204345703125,
+        "held_swap_joint": 0.31951904296875,
+        "held_swap_char_from_style_donor": 0.0009765625,
+        "held_swap_color_from_content_donor": 0.41693115234375
+      },
+      "after": {
+        "val_visible_mse": 0.027713298176725704,
+        "old_mse": 0.03202968090772629,
+        "old_probe": 1,
+        "old_probe_zc": 1,
+        "old_probe_zs": 0.96044921875,
+        "old_real_char": 1,
+        "old_real_color": 1,
+        "old_real_joint": 1,
+        "old_self_char": 1,
+        "old_self_color": 0.794921875,
+        "old_self_joint": 0.794921875,
+        "visible_mse": 0.027653591707348824,
+        "visible_probe": 0.96856689453125,
+        "visible_probe_zc": 0.96514892578125,
+        "visible_probe_zs": 0.4642333984375,
+        "visible_real_char": 1,
+        "visible_real_color": 1,
+        "visible_real_joint": 1,
+        "visible_self_char": 0.99957275390625,
+        "visible_self_color": 0.75146484375,
+        "visible_self_joint": 0.75103759765625,
+        "held_mse": 0.03122241608798504,
+        "held_probe": 0.95452880859375,
+        "held_probe_zc": 0.94964599609375,
+        "held_probe_zs": 0.457763671875,
+        "held_real_char": 1,
+        "held_real_color": 1,
+        "held_real_joint": 1,
+        "held_self_char": 0.98370361328125,
+        "held_self_color": 0.64581298828125,
+        "held_self_joint": 0.6295166015625,
+        "held_swap_char": 0.8704833984375,
+        "held_swap_color": 0.31884765625,
+        "held_swap_joint": 0.2674560546875,
+        "held_swap_char_from_style_donor": 0.01202392578125,
+        "held_swap_color_from_content_donor": 0.36175537109375
+      }
+    }
+  ]
+}
