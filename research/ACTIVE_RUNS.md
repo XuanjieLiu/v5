@@ -5,7 +5,7 @@ Smoke and exploratory runs are excluded.
 Updated 2026-12-25 (Asia/Dubai).
 
 The 12 R18 epoch-100 OOD transfers in [RQ6](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#matched-transfers-from-epoch-100)
-are owned by the [VVI ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+completed 10,000 steps each. See the [VVI archive](../../variance-versus-invariance/experiment_log/ARCHIVE.md) and [BN checks](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#epoch-100-transfer-results-and-bn-controls).
 The [MPI3D-Real study](directions/IBI_MPI3D_REAL_PROTOCOL.md) is at protocol stage.
 
 Both RQ6 HexDigits single-image pilots and the two VVI source controls are

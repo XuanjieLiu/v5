@@ -110,22 +110,99 @@ about generality. Use the [MPI3D-Real pilot protocol](IBI_MPI3D_REAL_PROTOCOL.md
 to test the idea with physical objects. Only protocol preparation has been
 authorized for that dataset at this stage.
 
-[Job receipts, source audit and early readouts](../../experiment_records/ibi_r18_ft_20261225.json)
-record twelve distinct submissions (423591–423602) on 2026-12-25. At
-14:28 Dubai time the first two checkerboard transfers were training and
-ten were queued under the per-user concurrency limit. The pair has
-identical pool and draw hashes. Its diagnostic snapshot follows.
+[Launch receipts](../../experiment_records/ibi_r18_ft_20261225.json) ·
+[Final records and BN checks](../../experiment_records/ibi_r18_ft_results_20261225.json) ·
+[Interactive curves](https://ibi-research-lab.duskyhotel4.chatgpt.site/#transfer)
 
-| Checker arm | Held probe 0 / BN only / 500 | Held swap joint 0 / BN only / 500 | Old probe 500 |
-|---|---|---|---:|
-| Factorized | 83.59 / 95.66 / 99.99% | 35.89 / 44.27 / 64.24% | 100% |
-| Entangled | 85.94 / 96.82 / 100% | 11.96 / 16.00 / 28.95% | 100% |
+### Epoch 100 transfer results and BN controls
 
-BN calibration alone moves the readout substantially. Both character
-readouts approach ceiling quickly, while swap accuracy differs even at
-baseline. Keep the registered endpoint and report absolute levels,
-remaining headroom and calibration alongside gains. No endpoint claim
-follows from this early pair.
+All 12 jobs (423591–423602) finished 10,000 updates on 2026-12-25.
+The last completed at 16:41:04 Dubai time. Slurm accounting was unavailable.
+Exit logs, completion files and training traces agree. Each run has 46
+finite evaluations, complete draw and support checks, and 100% real-image
+template accuracy. Both current and best-visible-validation files verified
+against their indices and remain on HOLD. Source timing and replication
+dependencies remain open.
+
+**Decision.** The primary fixed character readout saturates. It gives
+insufficient evidence for a Factorized-specific preference. The secondary
+swap test shows an additional gain in generating unseen combinations with
+the intended colors, consistent across three masks in this paired seed.
+The two conclusions have different scope. Neither establishes timing.
+
+All rates below are percentages, averaged equally across the three masks.
+Each mask has 16,384 held-out test glyphs. The first table uses the
+original endpoint BN state. Swap joint requires both factors from separate
+visible donors to be correct.
+
+| Source | Held character 0 / 10k | Swap joint 0 / 10k | Swap character / color at 10k | Old probe / old color reconstruction at 10k |
+|---|---:|---:|---:|---:|
+| Factorized | 84.19 / 99.99 | 33.49 / 64.86 | 99.91 / 64.93 | 100 / 68.07 |
+| Entangled | 86.10 / 100 | 13.70 / 28.80 | 99.39 / 28.87 | 100 / 97.87 |
+| Content | 84.76 / 100 | 15.93 / 7.30 | 99.85 / 7.30 | 100 / 72.96 |
+| Joint | 82.12 / 99.96 | 5.53 / 9.08 | 47.91 / 22.76 | 98.61 / 92.30 |
+
+The registered Factorized minus Entangled difference in held character
+gain is +1.90 percentage points, almost completely accounted for by their
+different starting scores. The final visible validation MSEs are 0.001847
+and 0.001850. Held self-reconstruction joint scores are 100% and 99.94%.
+The difference on swaps comes mainly from color. The output follows the
+wrong color, from the character donor, 8.78% vs 37.98% of the time. No
+half-specific target was assigned to Joint. A low swap score under this
+intervention cannot measure the absence of factor information.
+
+#### Two matched controls
+
+1. On exactly the same first 100 batches, compare full step 100 against
+   the original BN-only clone. Swap joint rises by 18.08 points for
+   Factorized and 8.95 for Entangled. The 9.13-point difference favors
+   Factorized. The analogous contrast on characters is −1.02 points.
+2. Post hoc, jobs 424510 (Factorized and Entangled) and 424509 (Content
+   and Joint) recalibrated both sets of frozen weights on the same last
+   256 visible batches. Start from source running buffers in each case.
+   With momentum 0.1 the old buffer coefficient is about 1.93e−12. This
+   approximates terminal calibration without replaying 10,000 batches.
+   The maximum absolute deviation on rescoring original endpoints was
+   below 4e−9. See the [worker](../../../variance-versus-invariance/ibi_resnet/audit_transfer_bn.py)
+   and the per-run JSON paths in the results file.
+
+| Source | Recalibrated character, source / final | Recalibrated swap, source / final | Swap gain (points) |
+|---|---:|---:|---:|
+| Factorized | 95.63 / 99.99 | 44.27 / 65.10 | +20.83 |
+| Entangled | 97.02 / 100 | 16.80 / 29.46 | +12.66 |
+| Content | 96.66 / 100 | 10.44 / 7.37 | −3.07 |
+| Joint | 95.84 / 99.96 | 4.65 / 8.98 | +4.33 |
+
+Paired contrasts below subtract Entangled's change from Factorized's
+change in percentage points. All differences use unrounded rates.
+
+| Mask | Character 100 vs BN100 | Character matched terminal | Swap 100 vs BN100 | Swap matched terminal |
+|---|---:|---:|---:|---:|
+| Checker | −1.52 | +1.20 | +9.08 | +8.49 |
+| Reverse | −0.16 | +3.09 | +10.34 | +8.11 |
+| Balanced | −1.39 | −0.17 | +7.96 | +7.92 |
+| Mean | −1.02 | +1.37 | +9.13 | +8.17 |
+
+**Interpretation.** Most of the swap gap is present before updating
+weights. Recalibrated source weights differ by 27.47 points and
+recalibrated endpoints by 35.64. Their 8.17-point difference indicates
+an adaptation effect beyond statistics-only recalibration in this setup.
+The same calibration policy yields different buffers as activations change.
+Forcing the source-calibrated buffers into the final models collapses held
+self-reconstruction joint accuracy to 51.35% and 76.32%, and swap joint
+to 20.19% and 16.29%. This mismatch prevents a clean causal attribution
+to weights in isolation. Both affine BN parameters and normalization
+during training remain potential mechanisms.
+
+Old-domain generation also matters. The primary pair retained 100% old
+character readout and reconstructed characters correctly, yet Factorized
+reconstructed old colors much less reliably with target-domain buffers.
+Neither permanent forgetting nor free compositional transfer follows.
+Prioritize independent paired source seeds, separately freeze running
+statistics and affine terms, and re-evaluate with old-domain calibration.
+Use a less saturated primary measure for a new preregistered experiment.
+Do not treat the three masks as independent training seeds.
+
 
 ### Next experiments in order
 

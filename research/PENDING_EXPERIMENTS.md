@@ -10,15 +10,15 @@ the user currently prioritizes IBI (previously IBP) source controls.
 ## Current IBI priorities
 
 The [timing study](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#when-does-internalization-emerge)
-has four completed ResNet-18 source trajectories. The epoch-100 transfers are tracked in
-[VVI](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+has four completed ResNet-18 source trajectories. The 12 epoch-100 transfers and
+[matched BN checks](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#epoch-100-transfer-results-and-bn-controls) are complete.
 Keep all 38 ages per arm protected through downstream review.
 
 | Priority | Pending study | Prerequisite |
 |---|---|---|
-| P0 | Earlier source ages and controlled bridge counts | Review the paired epoch-100 transfer curves and zero-step headroom first |
+| P0 | Earlier source ages and controlled bridge counts | Predefine onset and retention tests that handle ceiling effects |
 | P0 | Shared latent and [MPI3D-Real](directions/IBI_MPI3D_REAL_PROTOCOL.md) | Verify the visual factor IDs and disjoint row manifests, then register the source pair |
-| P1 | Independent pretraining seeds and interventions | Specify onset criteria and controls on pilot validation |
+| P0 | Replicate swap contrast with independent paired seeds | Separate BN statistics, affine updates and old-domain recalibration |
 | P1 | SmallNORB, ViT, V3 and RD | Compare one change at a time |
 | P2 | Natural image attributes, NSynth, pair-based encoders | Establish comparable support and readouts |
 
