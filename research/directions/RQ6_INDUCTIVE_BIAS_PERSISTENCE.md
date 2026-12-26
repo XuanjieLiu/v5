@@ -265,6 +265,58 @@ and frozen-layer checks. All 42 jobs were submitted under fc6dd77.
 - Keep all checkpoints on HOLD through paired review. Never use these
   test results to select weights or transfer length.
 
+### December 26 interim results
+
+The [review file](../../experiment_records/ibi_r18_next_review_20261226.json)
+records all 42 jobs, the [original launches](../../experiment_records/ibi_r18_next_20261225.json)
+and the matched controls. Ten jobs finished with wrapper exit 0. Two seed-2
+sources are training, 18 await slots and 12 await successful source jobs.
+Accounting was unavailable. Receipt IDs, queue, stdout, empty stderr,
+completion markers, metrics and indexed file sizes agree. SHA-256 values
+for the 94 retained checkpoint files come from their indices. No model
+files were rewritten or rehashed. All remain on HOLD.
+
+**Source representation.** At epoch 100, seed 1 produced 99.56% vs 25.61%
+joint swap on source validation (Factorized vs Entangled), compared with
+93.07% vs 44.19% for seed 0. Both new models score 100% on self generation
+and swap character accuracy. Validation pixel MSE is .001824 vs .001857.
+The pair shares initialization and all 100 epoch orders. Both have 110
+validation points and all 38 fixed snapshots. The contrast in source color
+control replicated. No independent OOD replication has finished.
+
+**Adaptation with frozen BN.** Each row compares the same two seed-0
+sources on the same mask. Use the original step 0 and step 10,000 with
+each job's own running state. Gain difference is (F10k − F0) − (E10k − E0),
+in percentage points. Do not pool it with the pilot's separate +8.17
+matched terminal recalibration contrast. Checker starts at 35.89% vs
+11.96%. Reverse starts at 33.86% vs 13.32%. Standard reuses prior jobs.
+
+| Mask | Frozen during FT | Jobs F / E | Swap joint F / E (%) | Gain difference | Old color F / E (%) |
+|---|---|---|---|---:|---|
+| Checker | None | 423591 / 423592 | 63.98 / 26.67 | +13.37 | 60.62 / 97.05 |
+| Checker | Affine | 424562 / 424563 | 63.76 / 26.42 | +13.40 | 61.30 / 96.90 |
+| Checker | Statistics | 424558 / 424559 | 70.50 / 28.32 | +18.24 | 63.48 / 84.01 |
+| Checker | Both | 424564 / 424565 | 70.62 / 28.73 | +17.96 | 60.99 / 83.79 |
+| Reverse | None | 423595 / 423596 | 62.60 / 27.78 | +14.29 | 78.00 / 97.00 |
+| Reverse | Statistics | 424566 / 424567 | 70.42 / 29.50 | +20.37 | 67.21 / 99.15 |
+
+All eight transfers passed the 23-layer audit and 46-point curve checks.
+Draw and data manifests matched the corresponding standard condition.
+Visible validation MSE ranges from .001841 to .001853 across the twelve
+entries above. With both frozen, checker swap characters are 99.98% vs
+99.59%, swap colors 70.64% vs 28.92%, and both frozen probes are at 100%.
+The additional joint gain therefore persists without adapting BN running
+state or affine parameters. Holding statistics fixed also changes training
+normalization and gradients. The comparison cannot remove BN itself, or
+the prior learned structure, from the explanation.
+
+**Recovery.** Recalibrating copies on old data after both were frozen
+during FT changes old colors from 60.99% to 91.28% for F and 83.79% to
+88.06% for E. Held swaps fall to 46.33% and 25.59% respectively. Recovery
+depends on training conditions and incurs a new-domain cost. Complete the
+reverse and balanced cells before generalizing. The planned paired-seed
+test awaits the standard transfers from seeds 1–3.
+
 ### Next experiments in order
 
 | Priority | Proposed comparison | Primary question and decision |

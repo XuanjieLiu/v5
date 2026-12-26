@@ -4,13 +4,15 @@ This ledger contains experiments that are intended to run but have not yet been
 submitted to SLURM. A queued SLURM job belongs in `ACTIVE_RUNS.md`, not here.
 Smoke tests and uncommitted ideas are excluded.
 
-Updated 2026-12-25. Earlier arithmetic proposals below are historical priorities;
+Updated 2026-12-26. Earlier arithmetic proposals below are historical priorities;
 the user currently prioritizes IBI (previously IBP) source controls.
 
 ## Current IBI priorities
 
 The [timing study](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#when-does-internalization-emerge)
-has four completed ResNet-18 source trajectories. The 12 epoch-100 transfers and
+has six completed ResNet-18 source trajectories, including two new seed-1
+replicas. The [ongoing 42-job batch](ACTIVE_RUNS.md) has ten completions.
+The 12 pilot epoch-100 transfers and
 [matched BN checks](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#epoch-100-transfer-results-and-bn-controls) are complete.
 Keep all 38 ages per arm protected through downstream review.
 
