@@ -2,17 +2,14 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-12-26 (Asia/Dubai).
+Updated 2026-12-27 (Asia/Dubai).
 
 [IBI-R18-NEXT-S1](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#paired-replication-and-bn-interventions)
-submitted 42 jobs on Dec 25. The Dec 26 review confirms 10 completions
-(424558–424567), including both seed-1 sources and eight seed-0 BN controls.
-Seed 2 is training (424568/9). Eighteen jobs await slots, including all
-six seed-1 transfers. Twelve await successful parent jobs. See the
-[interim comparison](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#december-26-interim-results),
-[queue snapshot and results](../experiment_records/ibi_r18_next_review_20261226.json),
+completed all 42 jobs (424558–424599) by 07:07 on Dec 27. None remain
+in the queue. See the [final decision](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#december-27-final-results),
+[final results](../experiment_records/ibi_r18_next_results_20261227.json),
 [original receipts](../experiment_records/ibi_r18_next_20261225.json) and
-[VVI ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+[VVI archive](../../variance-versus-invariance/experiment_log/ARCHIVE.md).
 All existing and new checkpoints remain on HOLD.
 
 The 12 R18 epoch-100 OOD transfers in [RQ6](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#matched-transfers-from-epoch-100)

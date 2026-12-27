@@ -317,6 +317,67 @@ depends on training conditions and incurs a new-domain cost. Complete the
 reverse and balanced cells before generalizing. The planned paired-seed
 test awaits the standard transfers from seeds 1–3.
 
+### December 27 final results
+
+**All 42 jobs finished.** Six sources reached 250,000 steps and 36
+transfers reached 10,000 steps. [Verified results and per-job paths](../../experiment_records/ibi_r18_next_results_20261227.json).
+The last exit was 07:07:22 Dubai. With sacct unavailable, verification
+used all receipts, exit codes, empty stderr, completion records, training
+counts and evaluation histories. The three source pairs shared initial
+weights and all 100 epoch permutations within each pair. The 36 transfer
+jobs matched their pilot masks, images and sampling sequence. All 23 BN
+layers per job passed their audits. Compute job 436279 verified the hashes
+of all 306 indexed model files. All stay on HOLD, including 228 fixed
+source snapshots. No cleanup or additional training.
+
+**Registered replication.** Use the same final 256 visible batches for
+both source and endpoint, each initialized with source running buffers.
+Numbers are percentage points of held swap joint improvement. Average
+masks within each pair, then weight the three new pairs equally.
+
+| Pair | F gain | E gain | F−E checker | Reverse | Balanced | F−E mean | Raw F−E mean |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pilot 0 | 20.83 | 12.66 | 8.49 | 8.11 | 7.92 | 8.17 | 16.27 |
+| 1 | 41.93 | 2.96 | 37.21 | 37.96 | 41.73 | 38.97 | 22.34 |
+| 2 | 35.25 | 30.40 | 1.45 | 3.37 | 9.72 | 4.85 | −11.74 |
+| 3 | 34.34 | 32.54 | 1.74 | 3.97 | −0.28 | 1.81 | 3.28 |
+| New only | 37.17 | 21.97 | 13.47 | 15.10 | 17.06 | 15.21 | 4.63 |
+
+Every new pair mean is positive and the balanced mean is positive, meeting
+the registered directional rule. Magnitudes span 1.81–38.97 points.
+Removing pair 1 in a sensitivity check gives +3.33 points. These are
+three independent pairs. The single reverse direction on seed 3 balanced
+and the raw reversal on seed 2 matter. For seed 2 the native trajectories
+are F 34.45→59.72% and E 17.06→54.08%. Matched calibration yields F
+24.91→60.16% and E 23.96→54.36%. The sign changes largely at the start.
+
+On average matched swaps were F 31.10→68.27% and E 19.82→41.79%.
+The gain contrast is +14.87 points for color and +0.17 for character.
+Both fixed probes reached 100% and matched held self generation reached
+99.98% in both arms. Final native visible MSE averaged .001826 vs .001851.
+Source validation swap scores were F 99.56, 93.46, 99.17% and E 25.61,
+77.05, 88.38% in seed order. E varies substantially despite fixed labels.
+The experiment supports a conditional adaptation difference in color
+composition. Its size and mechanism remain open.
+
+**Seed 0 BN interventions.** The table uses raw endpoints and raw gain
+contrasts averaged over all three masks. The last two columns give results
+on copies recalibrated with 100 old train batches. Each pair is F / E.
+
+| Frozen | Held swap % | Raw gain difference (pp) | Old color % | Old color after % | Held swap after % |
+|---|---:|---:|---:|---:|---:|
+| None | 64.86 / 28.80 | 16.27 | 68.07 / 97.87 | 75.69 / 81.44 | 34.80 / 22.98 |
+| Affine | 64.70 / 28.54 | 16.37 | 68.50 / 97.84 | 76.20 / 81.93 | 35.24 / 22.90 |
+| Statistics | 71.72 / 28.01 | 23.92 | 62.87 / 88.88 | 91.87 / 92.24 | 50.12 / 27.36 |
+| Both | 71.77 / 29.36 | 22.62 | 62.92 / 92.02 | 91.81 / 89.87 | 51.42 / 25.93 |
+
+The extra gain persists with both frozen in all masks (+17.96, +19.67,
++30.23). This excludes a requirement for BN updates in this pilot. The
+normalization itself and the forward/gradient effects of eval mode remain.
+On the three new standard pairs, old recalibration changes old color
+64.82→74.87% vs 77.83→82.09% and held swaps 67.98→29.59% vs 41.64→22.56%.
+Individual outcomes vary. Old-domain recovery is partial and has costs.
+
 ### Next experiments in order
 
 | Priority | Proposed comparison | Primary question and decision |
@@ -324,7 +385,7 @@ test awaits the standard transfers from seeds 1–3.
 | P0 | Frozen source probes and independent recon-only transfers across matched ages | Remove all heads, fresh optimizer, no replay. Track step 0, learning curves, held-out gains, swaps and old retention. Fixed probes are primary, refits diagnostic. Check full, complementary masks and matched-size controls. |
 | P0 | Gradually reconnect the two checkerboard blocks | Hold 64 training cells, sample count and marginal frequencies fixed. Exchange cells in 2×2 blocks. Use 0, 2, 8, 16, 32 cross-block cells with 32 common test cells and common visible donors. Rotate splits and control color difficulty. |
 | P0 | MPI3D-Real and shared latent | Validate the [physical data](../../../variance-versus-invariance/manuals/mpi3d_real.md) first. Balance size, position, viewpoint and background, reserve unseen colors and combinations. Repeat with both heads reading one representation. Use fixed probes when swaps lack a defined subspace. |
-| P1 | Characterize timing across independent trajectories | Three new pairs submitted for the endpoint. Target five for primary reporting. Treat downstream seeds as nested repeats. Compare trajectories using source and initial OOD fit, never select by final test. |
+| P1 | Characterize timing across independent trajectories | Three new pairs finished. Target five for primary reporting. Treat downstream seeds as nested repeats. Compare trajectories using source and initial OOD fit, never select by final test. |
 | P1 | Freeze or reinitialize encoder and decoder | Review BN controls first. Remeasure step 0 after intervention. Quantify decoder dependence and feature updates independently. |
 | P1 | SmallNORB and ViT; V3 and RD under the new protocol | Change one factor at a time. Test a different visual transformation and backbone, then compare grouped, supervised and distilled sources. |
 | P2 | UT-Zappos and NSynth; Ada-GVAE | Test real attribute combinations and new instruments with balanced support. Check pair-based learning without pair aggregation. |
