@@ -426,6 +426,17 @@ to audit children individually. For local copies or a Slurm compute node,
 checks trace integrity and reports matched gains only for complete pairs.
 All checkpoints remain on HOLD until review.
 
+**First in-progress pair, 16:45 Dubai.** Both children reached step
+3,950. The shared 3,000-step cut below uses native BN only. The fixed
+source color probe declines even as swap joint improves. This is one
+mask and one seed, with no terminal BN matching. The trajectories are
+included under `pilot_progress` in the launch record above.
+
+| Job | Arm | Held color probe, 0 to 3k | Swap joint, 0 to 3k | Visible MSE at 3k |
+|---|---|---:|---:|---:|
+| 447977 | F | 100.00% → 79.96% | 11.23% → 70.77% | 0.003183 |
+| 447978 | E | 98.36% → 63.40% | 12.63% → 27.56% | 0.003212 |
+
 ### Next experiments in order
 
 | Priority | Proposed comparison | Primary question and decision |
