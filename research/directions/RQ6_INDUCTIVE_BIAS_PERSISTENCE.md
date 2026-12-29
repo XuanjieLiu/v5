@@ -9,7 +9,7 @@ implementation, configuration and run lifecycle:
 
 ## When does internalization emerge?
 
-Updated 2026-12-25. The study asks whether a learned factorization changes
+Updated 2026-12-29. The study asks whether a learned factorization changes
 the solution selected during subsequent learning. Disentanglement provides a
 controlled test of this broader hypothesis. V3, its rank variants, RD and
 music are existing evidence and later generality checks. No claim covers
@@ -378,11 +378,59 @@ On the three new standard pairs, old recalibration changes old color
 64.82→74.87% vs 77.83→82.09% and held swaps 67.98→29.59% vs 41.64→22.56%.
 Individual outcomes vary. Old-domain recovery is partial and has costs.
 
+### Bidirectional OOD time course
+
+**IBI-R18-AGE-S1 · 2026-12-29 16:38 Dubai.** Submitted 45 bundles,
+447977–448021. Two running and 43 pending under the user concurrency cap.
+The first pair starts with balanced A–F, seed 1, source epoch 0.5.
+[All receipts, child directories and source SHA-256 pins](../../experiment_records/ibi_r18_age_20261229.json)
+· [Protocol and decision rule](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-r18-age-s1--bidirectional-time-course)
+· [Project view](https://ibi-research-lab.duskyhotel4.chatgpt.site/#ages).
+
+At source epochs 0, 0.1, 0.5, 1, 5, 20, 50 and 100, compare F and E
+from seeds 1–3 on each of three half-coverage masks. The source F
+validation swap joint mean at 0.5 is 99.61%. The question is whether
+a later snapshot with similar source skill behaves differently in
+unsupervised adaptation. Static source scores alone cannot date IBI.
+
+| Shift | Inputs | Training cells | Held test | Frozen probe |
+|---|---|---:|---:|---|
+| COLOR | 16 familiar glyphs × 8 novel colors | 64 × 256 | 16,384 | 16-way character |
+| CHAR | 6 novel uppercase A–F × 8 familiar colors | 24 × 256 | 6,144 | 8-way color |
+
+Each job independently restarts each child transfer from a pinned source.
+The complete design has 288 slots. Initial F and E weights match exactly,
+so the 18 random baselines each count once. Reuse the 18 completed
+epoch-100 COLOR transfers. 252 new transfers remain, 135 CHAR and 117
+COLOR. All 48 source snapshot hashes, initializations and paired
+permutation histories passed GPU preflight. Source heads are removed.
+No replay, no labels in FT, no extra codes. Use 510 images per update
+for 10,000 updates. The two support sizes imply different exposure per
+image. Compare ages and arms within each direction.
+
+Follow fixed readouts before, throughout and after FT on full features
+and both halves. Score swaps separately from direct reconstructions.
+Contrast same-batch BN-calibrated endpoint gains, retain raw trajectories,
+old retention and random controls. For each metric separately, look for
+two adjacent nonzero source ages with positive F minus E differences
+for each seed after averaging masks, positive balanced mean and positive
+mean F gain. Report continuous trajectories, failures and censoring.
+A difference in gain does not isolate a learning mechanism. The known
+100-epoch COLOR endpoint is reused evidence. Do not count masks or
+shared baselines as independent replication.
+
+In VVI the launcher is `scripts/submit_r18_age.sh`. Each receipt lives in
+`slurm_logs/IBI-R18-AGE-S1`. Use the recorded paths under `logs/`
+to audit children individually. For local copies or a Slurm compute node,
+`python scripts/review_r18_age.py --root logs --output /tmp/age-review.json`
+checks trace integrity and reports matched gains only for complete pairs.
+All checkpoints remain on HOLD until review.
+
 ### Next experiments in order
 
 | Priority | Proposed comparison | Primary question and decision |
 |---|---|---|
-| P0 | Frozen source probes and independent recon-only transfers across matched ages | Remove all heads, fresh optimizer, no replay. Track step 0, learning curves, held-out gains, swaps and old retention. Fixed probes are primary, refits diagnostic. Check full, complementary masks and matched-size controls. |
+| Active | Bidirectional F/E transfers at eight ages | Remove all heads, fresh optimizer, no replay. Track step 0, learning curves, held-out gains, swaps and old retention. Fixed probes are primary, refits diagnostic. Check full, complementary masks and matched-size controls. |
 | P0 | Gradually reconnect the two checkerboard blocks | Hold 64 training cells, sample count and marginal frequencies fixed. Exchange cells in 2×2 blocks. Use 0, 2, 8, 16, 32 cross-block cells with 32 common test cells and common visible donors. Rotate splits and control color difficulty. |
 | P0 | MPI3D-Real and shared latent | Validate the [physical data](../../../variance-versus-invariance/manuals/mpi3d_real.md) first. Balance size, position, viewpoint and background, reserve unseen colors and combinations. Repeat with both heads reading one representation. Use fixed probes when swaps lack a defined subspace. |
 | P1 | Characterize timing across independent trajectories | Three new pairs finished. Target five for primary reporting. Treat downstream seeds as nested repeats. Compare trajectories using source and initial OOD fit, never select by final test. |

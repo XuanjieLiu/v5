@@ -4,7 +4,7 @@ This ledger contains experiments that are intended to run but have not yet been
 submitted to SLURM. A queued SLURM job belongs in `ACTIVE_RUNS.md`, not here.
 Smoke tests and uncommitted ideas are excluded.
 
-Updated 2026-12-27. Earlier arithmetic proposals below are historical priorities;
+Updated 2026-12-29. Earlier arithmetic proposals below are historical priorities;
 the user currently prioritizes IBI (previously IBP) source controls.
 
 ## Current IBI priorities
@@ -15,10 +15,11 @@ has ten completed ResNet-18 source trajectories. The
 The 12 pilot epoch-100 transfers and
 [matched BN checks](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#epoch-100-transfer-results-and-bn-controls) are complete.
 Keep all 38 ages per arm protected through downstream review.
+The eight-age F/E comparison in both directions is now [active](ACTIVE_RUNS.md).
 
 | Priority | Pending study | Prerequisite |
 |---|---|---|
-| P0 | Earlier source ages and controlled bridge counts | Predefine onset and retention tests that handle ceiling effects |
+| P0 | Controlled bridge counts | Hold data volume and margins fixed after the age comparison |
 | P0 | Shared latent and [MPI3D-Real](directions/IBI_MPI3D_REAL_PROTOCOL.md) | Verify the visual factor IDs and disjoint row manifests, then register the source pair |
 | P1 | Replicate BN interventions across seeds | Seed 0 passed the frozen-BN control. Test sensitivity to source structure and old-domain recovery across independent pairs. |
 | P1 | SmallNORB, ViT, V3 and RD | Compare one change at a time |

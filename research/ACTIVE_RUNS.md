@@ -2,7 +2,13 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-12-27 (Asia/Dubai).
+Updated 2026-12-29 16:38 (Asia/Dubai).
+
+[Bidirectional time course](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#bidirectional-ood-time-course)
+uses Slurm 447977–448021 in VVI. 45 bundles submitted, 2 running and 43 pending.
+See [receipts and all child paths](../experiment_records/ibi_r18_age_20261229.json)
+and [per-transfer status](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+No new source training. Keep all source and downstream checkpoints on HOLD.
 
 [IBI-R18-NEXT-S1](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#paired-replication-and-bn-interventions)
 completed all 42 jobs (424558–424599) by 07:07 on Dec 27. None remain
