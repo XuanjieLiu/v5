@@ -4,8 +4,8 @@ This ledger contains experiments that are intended to run but have not yet been
 submitted to SLURM. A queued SLURM job belongs in `ACTIVE_RUNS.md`, not here.
 Smoke tests and uncommitted ideas are excluded.
 
-Updated 2026-12-29. Earlier arithmetic proposals below are historical priorities;
-the user currently prioritizes IBI (previously IBP) source controls.
+Updated 2026-12-30. Earlier arithmetic proposals below are historical priorities.
+The user currently prioritizes IBI (previously IBP) source controls.
 
 ## Current IBI priorities
 
@@ -15,7 +15,11 @@ has ten completed ResNet-18 source trajectories. The
 The 12 pilot epoch-100 transfers and
 [matched BN checks](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#epoch-100-transfer-results-and-bn-controls) are complete.
 Keep all 38 ages per arm protected through downstream review.
-The eight-age F/E comparison in both directions is now [active](ACTIVE_RUNS.md).
+The eight-age F/E comparison remains [active](ACTIVE_RUNS.md).
+Both shifts show a swap gain advantage by the earliest sampled age of
+0.1 epoch. Keep the snapshots before step 250 for finer timing.
+The [interim review](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#december-30-interim-results)
+leaves recognition onset open.
 
 | Priority | Pending study | Prerequisite |
 |---|---|---|

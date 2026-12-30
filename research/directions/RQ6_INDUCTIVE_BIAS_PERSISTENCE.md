@@ -9,7 +9,7 @@ implementation, configuration and run lifecycle:
 
 ## When does internalization emerge?
 
-Updated 2026-12-29. The study asks whether a learned factorization changes
+Updated 2026-12-30. The study asks whether a learned factorization changes
 the solution selected during subsequent learning. Disentanglement provides a
 controlled test of this broader hypothesis. V3, its rank variants, RD and
 music are existing evidence and later generality checks. No claim covers
@@ -380,9 +380,8 @@ Individual outcomes vary. Old-domain recovery is partial and has costs.
 
 ### Bidirectional OOD time course
 
-**IBI-R18-AGE-S1 · 2026-12-29 16:38 Dubai.** Submitted 45 bundles,
-447977–448021. Two running and 43 pending under the user concurrency cap.
-The first pair starts with balanced A–F, seed 1, source epoch 0.5.
+**IBI-R18-AGE-S1 · 2026-12-29 launch.** Submitted 45 bundles,
+447977–448021. See the [December 30 review](#december-30-interim-results).
 [All receipts, child directories and source SHA-256 pins](../../experiment_records/ibi_r18_age_20261229.json)
 · [Protocol and decision rule](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-r18-age-s1--bidirectional-time-course)
 · [Project view](https://ibi-research-lab.duskyhotel4.chatgpt.site/#ages).
@@ -426,7 +425,7 @@ to audit children individually. For local copies or a Slurm compute node,
 checks trace integrity and reports matched gains only for complete pairs.
 All checkpoints remain on HOLD until review.
 
-**First in-progress pair, 16:45 Dubai.** Both children reached step
+**First pair, December 29 at 16:45 Dubai.** Both children reached step
 3,950. The shared 3,000-step cut below uses native BN only. The fixed
 source color probe declines even as swap joint improves. This is one
 mask and one seed, with no terminal BN matching. The trajectories are
@@ -436,6 +435,51 @@ included under `pilot_progress` in the launch record above.
 |---|---|---:|---:|---:|
 | 447977 | F | 100.00% → 79.96% | 11.23% → 70.77% | 0.003183 |
 | 447978 | E | 98.36% → 63.40% | 12.63% → 27.56% | 0.003212 |
+
+#### December 30 interim results
+
+At 21:10:09 Dubai, 28 bundles had finished, 2 were running and 15 were
+pending. The [audit](../../experiment_records/ibi_r18_age_review_20261230.json)
+accepted 154 new transfers and 18 reused COLOR results. Epoch 20 has
+10 of 36 transfers complete. Epochs 1 and 50 are pending. No comparison
+below bridges a missing age.
+
+**Both shifts show a swap advantage by 0.1 epoch (250 source updates).**
+The first two positive ages, 0.1 and 0.5, both pass the registered rule.
+The onset is left-censored. These data cannot distinguish an earlier
+onset or establish a lag behind source composition. The table gives
+F minus E in percentage points of improvement from step 0 to 10,000
+after matching BN calibration. Each seed contributes one three-mask mean.
+
+| Source epoch | COLOR swap joint | COLOR character probe | CHAR swap joint | CHAR color probe |
+|---|---:|---:|---:|---:|
+| 0.1 | +31.34 | −1.27 | +32.33 | +34.48 |
+| 0.5 | +21.31 | +0.08 | +42.15 | +1.09 |
+| 5 | +24.90 | +0.29 | +48.47 | +13.23 |
+| 100 | +15.21 | +1.19 | +15.46 | +6.31 |
+
+At epoch 5, held self joint accuracy reached 99.96/98.20% for COLOR
+and 99.99/99.58% for CHAR (F/E). Swaps reached 74.67/15.42% and
+70.07/18.59%, respectively. Random initialization reached 7.78% and
+7.50% on swaps. The advantage can weaken later. At epoch 100 the CHAR
+swap contrast reversed in seed 3 (−9.86 points).
+
+At 0.1 epoch, matched final visible MSE is close (F/E 0.002174/0.002185
+on COLOR, 0.002495/0.002507 on CHAR), though held self scores differ.
+All nine mask-by-seed gain contrasts favor F at both early ages and
+epoch 5 in each direction. These are three source pairs. With native BN
+the swap contrast at epochs 0.1 and 0.5 is +28.92/+26.36 points on COLOR
+and +31.70/+42.85 on CHAR. Some native curves decline after early gains.
+For COLOR at epoch 0.1, F averages 77.42% at 100 FT steps and 57.40% at
+10,000. Keep the fixed endpoint and report that decline separately.
+
+**Neither fixed probe establishes recognition onset.** COLOR character
+readouts approach ceiling in both arms. At epoch 0.1 the CHAR color
+probe fell from 100% to 81.54% in F and from 90.68% to 37.74% in E.
+The large positive contrast reflects less loss. F had negative mean
+color-probe gains at every complete positive age. These results support
+an early difference in composition under adaptation. Reuse of an existing
+factorization and changes in representation alignment remain possible.
 
 ### Next experiments in order
 
