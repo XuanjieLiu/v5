@@ -2,16 +2,23 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-12-30 21:10:09 (Asia/Dubai).
+Updated 2026-12-31 11:37:42 (Asia/Dubai).
 
-[Bidirectional time course](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#bidirectional-ood-time-course)
-uses Slurm 447977–448021 in VVI. Of 45 bundles, 28 finished, 2 are running
-(448005 and 448006 at source epoch 20) and 15 are pending.
-The [interim review](../experiment_records/ibi_r18_age_review_20261230.json)
-verified 154 of 252 new transfers plus 18 reused epoch-100 COLOR results.
-See [receipts and paths](../experiment_records/ibi_r18_age_20261229.json)
-and [remaining transfers](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
-No new source training. Keep all source and downstream checkpoints on HOLD.
+[Early bidirectional transfers](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#december-31-early-transfers)
+use 30 Slurm jobs (451394–451395 and 451401–451428) in VVI.
+451394 and 451395 are running the first CHAR balanced transfer from
+source step 1, seed 1, at FT steps 1,100 (F) and 2,450 (E). The other 28
+jobs and the five epoch-50 replacements (451396–451400) are queued.
+See the [35 receipts and 210 paths](../experiment_records/ibi_r18_early_20261231.json)
+and [VVI ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+Each job runs six separate 10k transfers sequentially. Keep all weights on HOLD.
+
+[Original grid](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#december-31-original-grid-audit)
+447977–448021 has exited. 40 jobs succeeded. Five ran out of GPU memory
+before their first logged update. [Audit](../experiment_records/ibi_r18_age_review_20261231.json)
+accepted 222/252 transfers and 18 historical COLOR transfers.
+[Original receipts](../experiment_records/ibi_r18_age_20261229.json).
+Only the 30 missing epoch-50 transfers are being repeated.
 
 [IBI-R18-NEXT-S1](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#paired-replication-and-bn-interventions)
 completed all 42 jobs (424558–424599) by 07:07 on Dec 27. None remain

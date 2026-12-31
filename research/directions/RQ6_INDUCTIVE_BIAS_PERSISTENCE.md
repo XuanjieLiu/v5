@@ -9,7 +9,7 @@ implementation, configuration and run lifecycle:
 
 ## When does internalization emerge?
 
-Updated 2026-12-30. The study asks whether a learned factorization changes
+Updated 2026-12-31. The study asks whether a learned factorization changes
 the solution selected during subsequent learning. Disentanglement provides a
 controlled test of this broader hypothesis. V3, its rank variants, RD and
 music are existing evidence and later generality checks. No claim covers
@@ -381,7 +381,7 @@ Individual outcomes vary. Old-domain recovery is partial and has costs.
 ### Bidirectional OOD time course
 
 **IBI-R18-AGE-S1 · 2026-12-29 launch.** Submitted 45 bundles,
-447977–448021. See the [December 30 review](#december-30-interim-results).
+447977–448021. See the [original grid audit](#december-31-original-grid-audit) and [early extension](#december-31-early-transfers).
 [All receipts, child directories and source SHA-256 pins](../../experiment_records/ibi_r18_age_20261229.json)
 · [Protocol and decision rule](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-r18-age-s1--bidirectional-time-course)
 · [Project view](https://ibi-research-lab.duskyhotel4.chatgpt.site/#ages).
@@ -400,7 +400,7 @@ unsupervised adaptation. Static source scores alone cannot date IBI.
 Each job independently restarts each child transfer from a pinned source.
 The complete design has 288 slots. Initial F and E weights match exactly,
 so the 18 random baselines each count once. Reuse the 18 completed
-epoch-100 COLOR transfers. 252 new transfers remain, 135 CHAR and 117
+epoch-100 COLOR transfers. The original plan added 252 transfers, 135 CHAR and 117
 COLOR. All 48 source snapshot hashes, initializations and paired
 permutation histories passed GPU preflight. Source heads are removed.
 No replay, no labels in FT, no extra codes. Use 510 images per update
@@ -481,11 +481,83 @@ color-probe gains at every complete positive age. These results support
 an early difference in composition under adaptation. Reuse of an existing
 factorization and changes in representation alignment remain possible.
 
+#### December 31 original grid audit
+
+[Audit and paired contrasts](../../experiment_records/ibi_r18_age_review_20261231.json)
+at 11:26 Dubai matched 45 receipts and found 40 clean exits.
+222/252 transfers passed the full 10,000-step audit, including 46 evaluation
+points and both BN recalibrations. For 444 downstream files, index byte
+counts matched disk sizes. Model hashes were not recomputed in this log
+audit. With 18 earlier COLOR runs, 240 of 270 design cells are available.
+
+Jobs 448017–448021 all failed with CUDA OOM on ws-l3-013 during their
+first CHAR balanced transfer after the baseline. Five baselines and
+25 unstarted transfers are excluded. Only F seed 1 at epoch 50 finished
+all six transfers. Leave this age blank until every pair is present.
+
+Newly complete ages, F minus E difference in gains, in percentage points.
+Both endpoints use the same final 256 batches for BN calibration.
+
+| Source epoch | COLOR swap | COLOR character | CHAR swap | CHAR color |
+|---:|---:|---:|---:|---:|
+| 1 | +16.18 | +0.34 | +48.03 | +13.40 |
+| 20 | +23.16 | −1.46 | +17.99 | +18.41 |
+
+Both swap comparisons pass at all five sampled ages from 0.1 through
+20 epochs. The advantage is nonmonotonic. The first observed positive
+age was 250 updates on this grid. The actual onset could be earlier.
+Neither recognition metric passes at two adjacent ages. At epoch 20
+the matched CHAR color probe starts at 100% in F and ends at 97.69%.
+E drops from 99.82% to 79.11%. The positive contrast measures less
+forgetting. Both COLOR character endpoints exceed 99.8%.
+
+#### December 31 early transfers
+
+[Registered protocol](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-r18-early-s1--early-source-snapshots)
+· [Job IDs, paths, launch status and hashes](../../experiment_records/ibi_r18_early_20261231.json)
+· [Interactive view](https://ibi-research-lab.duskyhotel4.chatgpt.site/#ages).
+
+IBI-R18-EARLY-S1 adds 180 transfers, 90 per direction. Each source age
+crosses F/E, three paired source seeds, two directions and three masks.
+The following scores are validation percentages **before OOD adaptation**.
+Joint label accuracy requires both targets to be correct. The second target
+is color for F and (character + color) mod 8 for E. A successful label
+prediction alone need not yield a usable swap.
+
+| Source step | Epoch | Training images | Own label accuracy F / E | Source swap F / E |
+|---:|---:|---:|---:|---:|
+| 1 | 0.0004 | 512 | 1.01 / 0.93 | 0.78 / 0.78 |
+| 10 | 0.004 | 5,120 | 19.91 / 4.95 | 0.78 / 0.76 |
+| 25 | 0.01 | 12,800 | 66.03 / 87.58 | 1.16 / 1.04 |
+| 50 | 0.02 | 25,600 | 100.00 / 100.00 | 17.63 / 11.34 |
+| 100 | 0.04 | 51,200 | 100.00 / 100.00 | 50.50 / 12.04 |
+
+Slurm compute check 451390 verified 36 source hashes and all pairings,
+including the six epoch-50 sources, and both probe directions. Submit
+using VVI `scripts/submit_r18_early.sh`, pinned revision `e3ba943`.
+451394–451395 and 451401–451428 cover the early grid. Replacements
+451396–451400 correspond in order to 448017–448021, use the same
+AGE-S1 protocol and distinct RETRY directories, and preserve every
+original file. The launch excluded ws-l3-013. Receipts are in
+`slurm_logs/IBI-R18-EARLY-S1/` and outputs in
+`logs/20261231__IBI-R18-{EARLY,RETRY}-*/` under the VVI clone.
+
+The analysis is exploratory because the original time course motivated
+these five earlier points. Apply the same paired screen to each outcome
+on the expanded 13-age grid. Missing ages interrupt adjacency. If steps
+1 and 10 pass, report an upper bound of one update. No unique onset can
+be inferred from a disconnected positive point or a ceiling-limited probe.
+Keep the original results available separately. Run
+`python scripts/review_r18_age.py --include-early --root logs --output /tmp/early-review.json`
+in VVI locally or on a Slurm worker. The 450 unique cells include
+the shared random baselines and 18 reused endpoints once. Every
+checkpoint remains on HOLD.
+
 ### Next experiments in order
 
 | Priority | Proposed comparison | Primary question and decision |
 |---|---|---|
-| Active | Bidirectional F/E transfers at eight ages | Remove all heads, fresh optimizer, no replay. Track step 0, learning curves, held-out gains, swaps and old retention. Fixed probes are primary, refits diagnostic. Check full, complementary masks and matched-size controls. |
+| Active | Bidirectional F/E transfers at 13 ages | Remove all heads, fresh optimizer, no replay. Track step 0, learning curves, held-out gains, swaps and old retention. Fixed probes are primary, refits diagnostic. Check full, complementary masks and matched-size controls. |
 | P0 | Gradually reconnect the two checkerboard blocks | Hold 64 training cells, sample count and marginal frequencies fixed. Exchange cells in 2×2 blocks. Use 0, 2, 8, 16, 32 cross-block cells with 32 common test cells and common visible donors. Rotate splits and control color difficulty. |
 | P0 | MPI3D-Real and shared latent | Validate the [physical data](../../../variance-versus-invariance/manuals/mpi3d_real.md) first. Balance size, position, viewpoint and background, reserve unseen colors and combinations. Repeat with both heads reading one representation. Use fixed probes when swaps lack a defined subspace. |
 | P1 | Characterize timing across independent trajectories | Three new pairs finished. Target five for primary reporting. Treat downstream seeds as nested repeats. Compare trajectories using source and initial OOD fit, never select by final test. |
