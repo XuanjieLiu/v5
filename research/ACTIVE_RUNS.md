@@ -2,23 +2,29 @@
 
 Smoke and exploratory runs are excluded.
 
-Updated 2026-12-31 11:37:42 (Asia/Dubai).
+Updated 2027-01-01 06:09:20 (Asia/Dubai).
 
-[Early bidirectional transfers](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#december-31-early-transfers)
-use 30 Slurm jobs (451394–451395 and 451401–451428) in VVI.
-451394 and 451395 are running the first CHAR balanced transfer from
-source step 1, seed 1, at FT steps 1,100 (F) and 2,450 (E). The other 28
-jobs and the five epoch-50 replacements (451396–451400) are queued.
-See the [35 receipts and 210 paths](../experiment_records/ibi_r18_early_20261231.json)
-and [VVI ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
-Each job runs six separate 10k transfers sequentially. Keep all weights on HOLD.
+[Early bidirectional review](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#january-1-early-review)
+covers 35 Slurm jobs in VVI. Twelve exited cleanly, two are running
+and 21 are queued. The audit accepted 47/180 early transfers
+(36/36 at source step 1 and 11/36 at step 10) and all 30 epoch-50
+replacements. Source steps 25, 50 and 100 are pending.
+
+| Job | Current transfer | Accepted in job | FT updates of 10,000 |
+|---|---|---|---:|
+| 451406 | E-T10-S1-CHAR-REVERSE | 4/6 | 4,500 |
+| 451407 | F-T10-S2-COLOR-BALANCED | 1/6 | 1 |
+
+[January 1 results](../experiment_records/ibi_r18_early_review_20270101.json)
+· [All receipts and child paths](../experiment_records/ibi_r18_early_20261231.json)
+· [VVI active ledger](../../variance-versus-invariance/experiment_log/ACTIVE_RUNS.md).
+Each job runs six independent transfers sequentially. Keep all weights on HOLD.
 
 [Original grid](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#december-31-original-grid-audit)
-447977–448021 has exited. 40 jobs succeeded. Five ran out of GPU memory
-before their first logged update. [Audit](../experiment_records/ibi_r18_age_review_20261231.json)
-accepted 222/252 transfers and 18 historical COLOR transfers.
-[Original receipts](../experiment_records/ibi_r18_age_20261229.json).
-Only the 30 missing epoch-50 transfers are being repeated.
+is now complete, with 222 original transfers, 30 replacements
+(451396–451400) and 18 reused epoch-100 COLOR transfers.
+The [original failures](../experiment_records/ibi_r18_age_review_20261231.json)
+remain archived and do not contribute extra observations.
 
 [IBI-R18-NEXT-S1](directions/RQ6_INDUCTIVE_BIAS_PERSISTENCE.md#paired-replication-and-bn-interventions)
 completed all 42 jobs (424558–424599) by 07:07 on Dec 27. None remain

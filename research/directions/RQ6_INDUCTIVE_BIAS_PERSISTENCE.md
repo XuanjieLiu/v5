@@ -9,7 +9,7 @@ implementation, configuration and run lifecycle:
 
 ## When does internalization emerge?
 
-Updated 2026-12-31. The study asks whether a learned factorization changes
+Updated 2027-01-01. The study asks whether a learned factorization changes
 the solution selected during subsequent learning. Disentanglement provides a
 controlled test of this broader hypothesis. V3, its rank variants, RD and
 music are existing evidence and later generality checks. No claim covers
@@ -381,7 +381,7 @@ Individual outcomes vary. Old-domain recovery is partial and has costs.
 ### Bidirectional OOD time course
 
 **IBI-R18-AGE-S1 · 2026-12-29 launch.** Submitted 45 bundles,
-447977–448021. See the [original grid audit](#december-31-original-grid-audit) and [early extension](#december-31-early-transfers).
+447977–448021. See the [latest early review](#january-1-early-review) for the completed original grid and denser sampling.
 [All receipts, child directories and source SHA-256 pins](../../experiment_records/ibi_r18_age_20261229.json)
 · [Protocol and decision rule](../../../variance-versus-invariance/experiment_log/SETTINGS.md#ibi-r18-age-s1--bidirectional-time-course)
 · [Project view](https://ibi-research-lab.duskyhotel4.chatgpt.site/#ages).
@@ -552,6 +552,74 @@ Keep the original results available separately. Run
 in VVI locally or on a Slurm worker. The 450 unique cells include
 the shared random baselines and 18 reused endpoints once. Every
 checkpoint remains on HOLD.
+
+#### January 1 early review
+
+At 2027-01-01 06:09:20 Dubai, jobs 451394–451405 had exited successfully.
+451406 and 451407 were running and 451408–451428 queued.
+[Combined audit and matched pairs](../../experiment_records/ibi_r18_early_review_20270101.json)
+· [Job paths](../../experiment_records/ibi_r18_early_20261231.json)
+· [Progress](../ACTIVE_RUNS.md)
+· [Interactive curves](https://ibi-research-lab.duskyhotel4.chatgpt.site/#ages).
+
+Each of the 77 accepted children in this batch completed 10,000 updates
+and 46 evaluations. All 154 downstream checkpoint sizes matched their
+HOLD records. The 30 replacements restore the original 270 design
+cells. Including 47 early transfers, the expanded grid has 317/450 valid
+cells. No invalid completed runs. Matches use the same final 256
+visible batches to calibrate both endpoints. Numbers below are F minus E
+differences in gain, in percentage points. The probe reads the familiar
+factor. The swap must recover both factors. Each complete row averages
+three masks within each of three source seed pairs.
+
+| Pretraining updates | COLOR swap | COLOR character probe | CHAR swap | CHAR color probe |
+|---:|---:|---:|---:|---:|
+| 1 | −0.18 | −2.65 | +0.76 | −0.55 |
+| 10 | incomplete | incomplete | incomplete | incomplete |
+| 25 / 50 / 100 | pending | pending | pending | pending |
+| 250 | +31.34 | −1.27 | +32.33 | +34.48 |
+| 1,250 | +21.31 | +0.08 | +42.15 | +1.09 |
+| 125,000 (epoch 50) | +16.34 | −0.62 | +7.50 | +7.14 |
+
+**Timing.** For both shifts the earliest observed adjacent passing swap
+pair is 250 and 1,250 source updates. The evidence places a sustained
+difference by 250 updates. The earlier gap prevents dating its onset.
+COLOR fails at step 1 with seed contrasts +0.45, −0.60 and −0.40.
+CHAR passes only the single-point screen at step 1 with +1.07,
++0.49 and +0.74. Balanced gives +1.59, checker +1.53 and reverse
+−0.82. Terminal CHAR swap accuracy is 7.96% F, 7.17% E and 7.50%
+from the matched random start. The F gain exceeds random by only
+0.47 points on average and in 5/9 mask by seed comparisons. At step
+250 both shifts exceed their random gains in all nine comparisons.
+Treat those as paired observations from three seeds.
+
+**Partial evidence at step 10.** Of 11 completed early transfers at this
+age, the following comparisons pair F and E on the same seed and mask.
+Only seed 1 has matched pairs. Do not aggregate these as a complete age.
+
+| Shift | Seed 1 balanced swap | Seed 1 checker swap |
+|---|---:|---:|
+| COLOR | +7.49 | +5.98 |
+| CHAR | −0.16 | +4.04 |
+
+**Recognition.** Neither fixed probe has consecutive qualifying ages.
+At step 1 even the F starting probe is sensitive to BN recalibration.
+It reads 81.07% before and 6.67% after calibration on COLOR and 82.51%
+before and 19.66% after on CHAR. The readout stays frozen. A loss of
+transfer accuracy cannot establish that information has disappeared
+from the representation. At step 250 the CHAR color probe loses
+18.46 points for F versus 52.94 for E. The positive difference measures
+relative retention.
+
+**Later ages.** The completed epoch-50 replacements extend the COLOR
+swap streak through epoch 100. CHAR passes at all sampled ages from
+epoch 0.1 through 20. At epoch 50 the three CHAR seed contrasts are
++28.74, +5.06 and −11.31. Seed 3 reverses again at epoch 100 (−9.86).
+A positive average does not imply a stable advantage.
+
+Next, wait for all three source pairs at 10, 25, 50 and 100 updates.
+Re-evaluate the registered adjacency rule, including 1/10 and 100/250.
+Do not infer a specific first step across any missing measurements.
 
 ### Next experiments in order
 
